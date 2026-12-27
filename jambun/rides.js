@@ -73,18 +73,18 @@ export const RIDES={
       for(const an of[-585,-512,-440,-630]){const r=an*Math.PI/180,s=(r+3.5*Math.PI)/(3*Math.PI),h=lerp(H,.56,s-Math.sin(TAU*s)/TAU*.5)+.06;for(let i=0,n=Math.ceil(h/.22);i<n;i++)g.add(cy(.075,.075,h/n,i%2?P.w:P.a,Math.sin(r)*3.0,(i+.5)*h/n,Math.cos(r)*3.0,14));g.add(ba(.12,'#ffd166',Math.sin(r)*3.0,h+.04,Math.cos(r)*3.0))}}},
 
   // ---- two rainbow slides side by side, for racing into the ball pool
-  racer:{name:'Race slide',d:1.8,tall:3.2,still:1,c:[[-.95,-2.4,1.0],[.95,-2.4,1.0],[-.95,-1,1.0],[.95,-1,1.0],[-.95,.5,1.0],[.95,.5,1.0],[-.8,1.6,1.0],[.8,1.6,1.0],[0,3.35,1.62],[-.86,-3.85,.6],[.86,-3.85,.6]],cam:{y:1.35,zoom:1.38,pitch:.3,yaw:.42},
-    use:{many:4,from:()=>[0,0,-5.15],ready:u=>{const L=[...u.crew||[]].filter(o=>(o.d.st|0)<5);return L.length<2},run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0;
+  racer:{name:'Race slide',d:1.8,tall:3.2,still:1,c:[[-.95,-2.4,1.0],[.95,-2.4,1.0],[-.95,-1,1.0],[.95,-1,1.0],[-.95,.5,1.0],[.95,.5,1.0],[-.8,1.6,1.0],[.8,1.6,1.0],[0,3.35,1.62],[-.86,-4.3,.6],[.86,-4.3,.6]],cam:{y:1.35,zoom:1.38,pitch:.3,yaw:.42},
+    use:{many:4,from:()=>[0,0,-5.6],ready:u=>{const L=[...u.crew||[]].filter(o=>(o.d.st|0)<5);return L.length<2},run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0;
       if(d.lane===undefined){const L=[...u.crew].filter(o=>o!==c&&(o.d.st|0)<5).map(o=>o.d.lane);d.lane=L.includes(0)?1:L.includes(1)?0:p.baby?1:0;if(L.length)G.say(`${c.me.name} wants to race!`)}
       const x=lane(d.lane),mate=[...u.crew].find(o=>o!==c&&o.d.lane!==d.lane&&(o.d.st|0)<5),pad=u.pads[d.lane].userData;
-      if(!d.st){if(leap(X,u.at(x,.42,-3.85),.42,.35,{yaw:0})){next(d,c.t);pad.k=1;sfx.boing()}return}
-      if(d.st===1){seat(X,x,.42-.17*Math.sin(clamp(t/.2)*Math.PI),-3.85,0);if(t>.2){next(d,c.t);sfx.yip(p.pitch);d.spin=Math.random()<.4?1:0}return}
+      if(!d.st){if(leap(X,u.at(x,.42,-4.3),.42,.35,{yaw:0})){next(d,c.t);pad.k=1;sfx.boing()}return}
+      if(d.st===1){seat(X,x,.42-.17*Math.sin(clamp(t/.2)*Math.PI),-4.3,0);if(t>.2){next(d,c.t);sfx.yip(p.pitch);d.spin=Math.random()<.4?1:0}return}
       if(d.st===2){if(leap(X,u.at(x,u.H,-2.62),.95,1.15,{yaw:u.o.rotation.y,spin:d.spin}))next(d,c.t);else{p.mood='star'}return}
       if(d.st===3){seat(X,x,u.H,-2.62,0);d.s=.32;T.sit=1;T.wag=2.6;p.look=mate?mate.pet.headPos(d.v3||(d.v3=new V3())):null;p.mood=mate?'focus':'star';T.hx=.15;const wait=mate&&(mate.d.st|0)<3&&t<4.5;if(t>.8&&!wait&&(!mate||mate.d.st!==3||mate.t-mate.d.t0>.7)){next(d,c.t);sfx.whee(p.pitch);if(c.star||mate?.star)G.say(mate?'Ready, steady, GO!':'Wheeeee!')}return}
       if(d.st===4){const end=glide(X,u.cv,u.L,{x,back:style(X),top:p.baby?5.1:5.0,drag:d.dr??=rand(.25,.5)});if(end){next(d,c.t);if(mate&&mate.d.st===4)G.say(`${c.me.name} wins the race!`)}return}
       if(d.st===5){d.px??=p.baby?(d.lane?.72:-.72)+rand(-.12,.12):0;d.pz??=p.baby?3.35+rand(-.45,.45):3.4;if(leap(X,u.at(d.px,p.baby?.2:.09,d.pz),.5,.45,{yaw:u.o.rotation.y})){next(d,c.t);u.balls.splash(d.px,d.pz-3.35,p.baby?3.4:5);sfx.splash?.();sfx.pop();G.fx.emit('berry',u.at(d.px,.6,d.pz),p.baby?3:7,{size:.24,out:1.6,up:2.8,g:7,life:.8,spread:.5})}return}
       if(d.st===6){seat(X,d.px,p.baby?.2:.09,d.pz,0,0,5);T.sit=.8;T.tuck=1;T.wag=2.4;p.mood=t%1.4<.9?'star':'happy';p.look=G.camera.position;if(Math.floor(t/.62)!==d.b){d.b=Math.floor(t/.62);if(d.b&&d.b<4){p.sq.v+=4;u.balls.splash(d.px,d.pz-3.35,1.7);sfx.pop()}}if(t>2.6)next(d,c.t);return}
-      return off(X,[p.baby?(d.lane?1.0:-1.0):0,0,p.baby?5.55:6.0],.75,.62)}},
+      return off(X,[p.baby?(d.lane?1.0:-1.0):0,0,p.baby?5.2:5.6],.75,.62)}},
     make(g,P,u){const H=u.H=2.95,pts=[[-3.15,H],[-2.4,H],[-1.75,2.62],[-1.0,1.98],[-.35,1.66],[.2,1.56],[.8,1.1],[1.35,.68],[1.8,.56],[2.05,.56]],cv=u.cv=curve(pts.map(([z,y])=>[0,y,z]));u.L=cv.getLength();const edge=Array.from({length:40},(_,i)=>{cv.getPointAt(i/39,A);return[A.z,A.y]});
       for(const i of[0,1]){const m=mesh(sweep(cv,90,chute(.7,i?RB:[...RB].reverse(),i?'#ff8fb3':'#8ecbf2',.27)),M('#ffffff'));m.position.x=lane(i);g.add(m)}
       g.add(slab(edge,3.3,'#fff3e6',.12));for(const s of[-1,1])for(let i=0;i<13;i++){const e=edge[Math.floor(i/12*36)],y=e[1]-.42;if(y>.2)g.add(put(mesh(surface(se(.12,.12,.03,2),12,8),M(RB[i%6])),s*1.68,y*(i%3===1?.5:.86),e[0]+.12,0,Math.PI/2,0))}
@@ -92,7 +92,7 @@ export const RIDES={
       for(const s of[-1,1]){for(let i=0;i<9;i++)g.add(cy(.075,.075,.26,i%2?P.w:P.a,s*1.72,H+.25+i*.26,-3.05,14));g.add(ba(.13,'#ffd166',s*1.72,H+2.62,-3.05))}g.add(tube([[-1.72,H+2.5,-3.05],[0,H+2.28,-3.05],[1.72,H+2.5,-3.05]],.03,P.w));for(let i=0;i<9;i++){const x=-1.4+i*.35,s=new THREE.Shape();s.moveTo(-.15,0);s.lineTo(.15,0);s.lineTo(0,-.32);s.closePath();g.add(put(ext(s,.01,RB[i%6],.01),x,H+2.27+.2*(x/1.6)**2,-3.05))}
       // the pool
       g.add(to(1.42,.2,'#ff9dbb',0,.2,3.35),to(1.42,.17,'#fff3e6',0,.46,3.35),mesh(new THREE.CylinderGeometry(1.42,1.42,.07,48),M('#ffd3e0'),0,.035,3.35));for(let i=0;i<14;i++){const an=i/14*TAU;g.add(put(ext(heartShape(.075),.02,'#ffffff',.012),Math.sin(an)*1.61,.2,3.35+Math.cos(an)*1.61,0,an,0))}
-      u.balls=new Balls(1.24,.17,130);u.balls.o.position.z=3.35;g.add(u.balls.o);u.pads=[0,1].map(i=>{const b=bouncer(.55,.4,i?'#ff8fb3':'#8ecbf2','#7a4aa8','#ffd76a');b.position.set(lane(i),0,-3.85);g.add(b);return b});
+      u.balls=new Balls(1.24,.17,130);u.balls.o.position.z=3.35;g.add(u.balls.o);u.pads=[0,1].map(i=>{const b=bouncer(.55,.4,i?'#ff8fb3':'#8ecbf2','#7a4aa8','#ffd76a');b.position.set(lane(i),0,-4.3);g.add(b);return b});
       u.tick=dt=>{const L=[];for(const o of u.crew||[]){if((o.d.st|0)<5)continue;const w=u.i.worldToLocal(a.copy(o.pet.pos).setY(o.pet.pos.y+o.pet.y));L.push({x:w.x,y:w.y,z:w.z-3.35,r:.66*o.pet.z+.02})}u.balls.step(Math.min(dt,.033),L);u.pads.forEach(b=>dip(b,dt))}}},
 
   // ---- a slice of melon, just right for a kitten

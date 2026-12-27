@@ -11,7 +11,7 @@ import {Shop,MAKER,ROOM as PARLOUR,treat,kiosk,optIcon} from './shop.js';
 import {Kit,NAMES} from './kits.js';
 import {PERS,FEEL,ANTIC} from './antics.js';
 import {berry} from './berry.js';
-import {Brain,TRICK} from './brain.js';
+import {Brain,TRICK} from './brain.js';import {Way} from './way.js';
 import {FRUIT,TOY,make,block,trampoline,musicBox,crate,smallBerry,FX,Bubble} from './items.js';
 import * as phys from './physics.js';
 import {pushers,finish,burst,ripple} from './gfx.js';
@@ -44,6 +44,8 @@ const pet=new Pet(scene),fx=new FX(scene),look=finish(renderer,scene,camera),cub
 
 // ---------- game state shared with the brain
 const G={scene,camera,world,fx,things:[],bubs:[],save:S,held:null,tramp:null,music:null,t:0,focus:new V3(0,.8,.6),
+  // a map for finding the way round things, drawn again when something was moved
+  way(){const L=G.solids(true),R=place.room?place.room.r:10.6,k=where+L.length+':'+L.reduce((s,c)=>s+c.x*7.13+c.z*3.71+c.r,0).toFixed(2);if(G._wk!==k){G._wk=k;G._way=new Way(R,inside,L)}return G._way},
   solids(big){if(place.room)return where==='shop'?[...deco.solids(),STOOL]:place.room.isle?[...deco.solids(big),...place.room.isle.extra]:deco.solids();const c=[...world.colliders,...deco.solids()];if(this.tramp)c.push(this.tramp);if(this.music||musicObj)c.push({x:MUS.x,z:MUS.z,r:.45,tall:.9});return c},
   // room to put furniture: keep clear of all this
   still:()=>[...world.colliders,...world.fixed,TRP,{...MUS,r:.5},{x:BOX.x,z:BOX.z,r:1.12},{...world.shop,r:.6},...world.homes.filter(h=>h.on).map(h=>({x:h.door.x,z:h.door.z,r:.5}))],
@@ -109,7 +111,7 @@ const LONG={sleep:1e9,guest:1e9,use:55,stuffed:45,house:40,ride:40,idle:70};
 function rescue(o,why){const p=o.pet,q=p.pos,it=o.d.item;G.rescues=(G.rescues||0)+1;G.lastRescue=`${o.me.name} ${o.s} ${why}`;if(it?.carried)it.carried=false;if(G.brain.rider===o)G.brain.rider=null;o.reset();const ok=isFinite(q.x+q.y+q.z),x=ok?q.x:0,z=ok?q.z:0;for(const k in p.P)if(typeof p.P[k]==='number'&&!isFinite(p.P[k]))p.P[k]=0;if(!isFinite(p.yaw))p.yaw=0;const r=p.baby?.3:.6;let f=free(x,z,r,p);const twice=G.t-(o.resT??-99)<14,mid=place.room?.isle?isles.plan[where].start:{x:0,z:where==='shop'?-1.6:.6};o.resT=G.t;if(twice||!inside(f.x,f.z,r)||G.solids(!p.baby).some(c=>Math.hypot(c.x-f.x,c.z-f.z)<c.r))f=free(mid.x,mid.z,r,p);const far=!ok||Math.hypot(f.x-x,f.z-z)>.25;q.set(f.x,0,f.z);p.ox=f.x;p.oz=f.z;o.w=null;if(far){p.pop.x=.05;p.pop.v=6;fx.emit('puff',{x:f.x,y:.4,z:f.z},6,{size:.4,out:1.1});sfx.pop()}}
 function guard(o,dt){const p=o.pet,q=p.pos,w=o.w||(o.w={t:0,m:0,c:0,x:q.x,z:q.z}),at=/use|tramp|box|hopout|guest|house|ride|hop|sleep|toBed|born/i.test(o.s);if(!isFinite(q.x+q.y+q.z+p.yaw+p.y+(o.seatY||0)))return rescue(o,'lost');
   if(w.d!==o.d||o.holding||hug?.own===o||G.t-(o.touch??-9)<2||G.held||G.lure){w.d=o.d;w.t=0}else if((w.t+=dt)>(LONG[o.s]||32))return rescue(o,'too long');
-  if(Math.hypot(q.x-w.x,q.z-w.z)>.25||p.speed<.35||/trick|antic/.test(o.s)){w.x=q.x;w.z=q.z;w.m=0}else if((w.m+=dt)>3.5)return rescue(o,'walking on the spot');
+  if(Math.hypot(q.x-w.x,q.z-w.z)>.25||p.speed<.35||/trick|antic/.test(o.s)){w.x=q.x;w.z=q.z;w.m=0}else if((w.m+=dt)>2.2&&(o!==star&&o.s==='use'&&!o.k||/^(follow|nuzzle|tag|tail|wander|zoom|butterfly|lick|pick|ball|nudge)$/.test(o.s))){w.m=0;o.calm()}else if(w.m>3.5)return rescue(o,'walking on the spot');
   const bad=q.y<-3||q.y>7||!inside(q.x,q.z,-.2)||!at&&o.seatY==null&&G.solids().some(c=>Math.hypot(c.x-q.x,c.z-q.z)<c.r-.08);w.c=bad?w.c+dt:0;if(w.c>2.5)rescue(o,'wedged')}
 // nobody stands between you and whoever you are playing with
 function clearView(dt,star=G.star||brain){const s=star.pet.pos,c=camera.position,dx=c.x-s.x,dz=c.z-s.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;for(const o of here()){if(o===star||o.pet.baby&&!star.pet.baby)continue;const q=o.pet.pos,x=q.x-s.x,z=q.z-s.z,k=x*ux+z*uz,l=x*uz-z*ux,w=(o.pet.baby?.32:.72)+(star.pet.baby?.28:.5);if(!/^(idle|antic|follow|nuzzle|wander|sleep|petted)$/.test(o.s)||o.s==='sleep'&&world.target||k<(where==='shop'&&!editing()?-1.9:.2)||k>L-.6||Math.abs(l)>w){o.block=0;if(o.s!=='wander')o.aside=false;continue}if((o.block=(o.block||0)+dt)<.5||o.s==='wander'&&o.aside)continue;o.block=0;const d0=l<0?-1:1;for(const e of[d0,-d0]){const m=e*(w+.5),px=s.x-ux*.25+uz*m,pz=s.z-uz*.25-ux*m;if(inside(px,pz,o.pet.baby?.4:.9)&&G.solids(!o.pet.baby).every(b=>Math.hypot(b.x-px,b.z-pz)>b.r+(o.pet.baby?.3:.55))){o.go('wander',{x:px,z:pz});o.aside=true;break}}}}
@@ -304,7 +306,7 @@ const topBar=()=>{const f=$('fam');G.top=1-2*(f.hidden?$('meters').getBoundingCl
 let pull=1,lift=0,hid=0,swing=0;
 // how far along the line from the pet (F) towards the camera (C) something gets in the way, or 1
 function clearTo(F,C,B){let k=1;const vx=C.x-F.x,vy=C.y-F.y,vz=C.z-F.z,A=vx*vx+vz*vz;for(const b of B){const r=b.r+.3,bx=F.x-b.x,bz=F.z-b.z,q=bx*vx+bz*vz,C0=bx*bx+bz*bz-r*r,D=q*q-A*C0;if(D<=0||C0<0&&!b.low)continue;const s=Math.sqrt(D),out=(s-q)/A;let e=Math.max(0,(-q-s)/A);if(b.low){const lo=b.low+(b.gy||0)-.2;if(F.y+vy*e<lo){if(vy<=0)continue;e=(lo-F.y)/vy}}if(e<=0||e>=1||e>=out||F.y+vy*e>b.tall)continue;k=Math.min(k,e)}return k}
-const blocks=()=>afar()?deco.list.filter(u=>u.def.tall>.9&&!u.isBalloon&&!(G.glance&&Math.hypot(u.data.x-G.glance.x,u.data.z-G.glance.z)<.6)).flatMap(u=>[...u.spots.map(c=>({x:c.x,z:c.z,r:c.r*.75,tall:u.def.tall*.92})),...u.big.map(c=>({x:c.x,z:c.z,r:c.r*.92,low:c.low||.6,gy:u.o.position.y,tall:u.o.position.y+u.def.tall*.86}))]):[{x:TREE.x,z:TREE.z,r:.55,tall:2.4},{x:world.shop.x-Math.sin(world.shop.yaw)*1.5,z:world.shop.z-Math.cos(world.shop.yaw)*1.5,r:1.15,tall:3.6},...world.homes.filter(h=>h.on).map(h=>({x:h.h.x,z:h.h.z,r:h.h.r*.85,tall:h.h.tall*.95})),{x:-5.6,z:3.9,r:.55,tall:1.2},{x:5.4,z:4.7,r:.55,tall:1.1},...deco.list.filter(u=>!u.wall&&u.def.tall>1.6&&!u.def.front&&!u.isBalloon).map(u=>({x:u.data.x,z:u.data.z,r:.5,tall:u.def.tall}))];
+const blocks=()=>afar()?deco.list.filter(u=>u.def.tall>.9&&!u.isBalloon&&!(G.glance&&(G.glance.u===u||Math.hypot(u.data.x-G.glance.x,u.data.z-G.glance.z)<.6))).flatMap(u=>[...u.spots.map(c=>({x:c.x,z:c.z,r:c.r*.75,tall:u.def.tall*.92})),...u.big.map(c=>({x:c.x,z:c.z,r:c.r*.92,low:c.low||.6,gy:u.o.position.y,tall:u.o.position.y+u.def.tall*.86}))]):[{x:TREE.x,z:TREE.z,r:.55,tall:2.4},{x:world.shop.x-Math.sin(world.shop.yaw)*1.5,z:world.shop.z-Math.cos(world.shop.yaw)*1.5,r:1.15,tall:3.6},...world.homes.filter(h=>h.on).map(h=>({x:h.h.x,z:h.h.z,r:h.h.r*.85,tall:h.h.tall*.95})),{x:-5.6,z:3.9,r:.55,tall:1.2},{x:5.4,z:4.7,r:.55,tall:1.1},...deco.list.filter(u=>!u.wall&&u.def.tall>1.6&&!u.def.front&&!u.isBalloon).map(u=>({x:u.data.x,z:u.data.z,r:.5,tall:u.def.tall}))];
 // the start screen: everybody sits together for a photo, in whatever part of the screen the card leaves free
 let posed=null;const off={x:0,y:.075},tmpV=new V3();
 function gather(){const K=G.kits,n=K.length,R=n>5?1.5:n>2?1.32:1.16,span=n<2?.9:Math.min(1.8,.62+.17*n),need=n?R+.45:.95,L=[...G.solids(true),...world.fixed],tight=(x,z)=>L.reduce((s,c)=>s+Math.max(0,c.r+need-Math.hypot(c.x-x,c.z-z)),0)+(inside(x,z,need+.2)?0:3);
