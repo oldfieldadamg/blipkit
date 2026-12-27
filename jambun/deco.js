@@ -1,7 +1,7 @@
 // Everything you can put in a house or the garden, and the business of moving it about.
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,smooth,rand,pick,Spring,se,surface,mat,mesh,canvasTex} from './util.js';
-import {height,inside,place,BED} from './world.js';
+import {height,inside,place,indoors,BED} from './world.js';
 import {berry,berryGeo,berryMat,blossom,cap,slice,fuse,seedy,leafGeo,leafMat} from './berry.js';
 import {NEST,PATCH} from './home.js';
 import {COAT} from './pet.js';
@@ -19,7 +19,11 @@ const bry=(w,o={})=>berry(w,w*1.15,{seg:24,rings:18,k:.24/w*.8,leaves:6,...o}),t
 const heartShape=r=>{const s=new THREE.Shape();s.moveTo(0,-r*.95);s.bezierCurveTo(-r*1.7,r*.1,-r*.85,r*1.35,0,r*.55);s.bezierCurveTo(r*.85,r*1.35,r*1.7,r*.1,0,-r*.95);return s};
 const ext=(s,d,c,b=.03)=>mesh(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:3,curveSegments:20}),M(c));
 const glow=(c,k=.6)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:k,roughness:.4});
+export {bx,cy,to,ba,la,put,bry,tube,heartShape,ext,glow,M,WD,WL,live,at,Piece};
 const live=o=>{o.userData.live=true;return o};
+// round seen from above, however square its edge is; and a thin tube that does not cost much
+export const disc=(R,h,n)=>d=>{const q=Math.hypot(d.x,d.z)||1e-6,p=se(R,h,R,n)(new V3(q,d.y,0));return new V3(d.x/q*p.x,p.y,d.z/q*p.x)};
+export const thin=(pts,r,c,n=10,k=6)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),n,r,k),M(c));
 // somebody's face, for the picture on the wall and the mirror
 const portrait=(x,W,c,wink)=>{x.save();x.scale(W/48,W/48);const p=(d,f)=>{x.fillStyle=f;x.fill(new Path2D(d))};p('M7 27C4 16 6 8 9 7c3 0 8 4 11 8h8c3-4 8-8 11-8 3 1 5 9 2 20Z',c.a);x.fillStyle=c.cream;x.beginPath();x.ellipse(24,30,19,15,0,0,7);x.fill();p('M5 29C5 17 14 14 24 14s19 3 19 15c-3-6-9-7-14-6-2 0-4 4-5 5-1-1-3-5-5-5-5-1-11 0-14 6Z',c.a);p('m24 17-7-2 4-3-2-5 5 3 5-3-2 5 4 3Z','#5cba5a');x.fillStyle='#4a1d33';x.strokeStyle='#4a1d33';x.lineWidth=1.6;x.lineCap='round';for(const q of[15.5,32.5]){x.beginPath();if(wink&&q>20){x.arc(q,32,3,Math.PI*1.1,Math.PI*1.9);x.stroke();continue}x.ellipse(q,31,2.8,3.7,0,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(q+1,29.5,1.1,0,7);x.fill();x.fillStyle='#4a1d33'}p('M22 34h4l-2 2.4z','#ff4f74');x.lineWidth=1.2;x.beginPath();x.arc(22,37,2,0,2.6);x.stroke();x.beginPath();x.arc(26,37,2,.5,3.1);x.stroke();x.fillStyle='rgba(255,140,165,.75)';for(const q of[10.5,37.5]){x.beginPath();x.ellipse(q,36,2.8,1.7,0,0,7);x.fill()}x.restore()},coat=o=>COAT[o?.data?.coat||o?.pet?.coat]||COAT.berry;
 const paws=(g,c,x,y,z,s)=>{g.add(put(mesh(surface(se(.09*s,.075*s,.02,2.2),14,10),M(c)),x,y-.02*s,z));for(const a of[-.9,-.3,.3,.9])g.add(put(mesh(surface(se(.03*s,.036*s,.018,2),10,8),M(c)),x+Math.sin(a)*.11*s,y+.03*s+Math.cos(a)*.07*s,z))};
@@ -102,7 +106,7 @@ class Piece{constructor(D,data,parent){this.D=D;this.data=data;this.def=DECO[dat
   get wall(){return!!this.def.wall}
   at(x=0,y=0,z=0){return this.i.localToWorld(new V3(x,y,z))}
   set(){const d=this.data;if(this.wall){const r=this.D.room.rAt(d.y)-.03;this.o.position.set(Math.sin(d.a)*r,d.y,Math.cos(d.a)*r);this.o.rotation.y=d.a+Math.PI;if(!this.bent)this.bend(r)}
-    else{let y=height(d.x,d.z);if(!place.room){const R=this.def.d*.8,e=(x,z)=>height(d.x+x,d.z+z);if(this.def.flat){const n=new V3(e(-R,0)-e(R,0),2*R,e(0,-R)-e(0,R)).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),n.applyAxisAngle(new V3(0,1,0),-d.r));this.i.quaternion.copy(q);y=(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4+.03}else y=Math.min(y,(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4)-.015}
+    else{let y=height(d.x,d.z);if(!indoors()&&!this.def.still){const R=this.def.d*.8,e=(x,z)=>height(d.x+x,d.z+z);if(this.def.flat){const n=new V3(e(-R,0)-e(R,0),2*R,e(0,-R)-e(0,R)).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),n.applyAxisAngle(new V3(0,1,0),-d.r));this.i.quaternion.copy(q);y=(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4+.03}else y=Math.min(y,(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4)-.015}
       this.o.position.set(d.x,y+(this.def.flat&&place.room?.004*(1+this.D.list.indexOf(this)%4):0),d.z);this.o.rotation.y=d.r}
     this.o.updateMatrixWorld(true);this._c=null}
   // wall things follow the curve of the wall
@@ -117,11 +121,13 @@ export class Deco{
   constructor(G,scene,out,room){Object.assign(this,{G,scene,out,room,garden:[],list:[],sel:null});this.soft=mat({vertexColors:true,paint:berryMat().userData.paint,roughness:.55,envMapIntensity:.7},.4);this.mark=new THREE.Mesh(new THREE.TorusGeometry(1,.03,8,60).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd84d'}));this.mark.visible=false;this.mark.renderOrder=5;scene.add(this.mark)}
   // the garden stays put; a room is filled when you walk in and emptied when you leave
   open(data){this.pick(null);for(const u of this.inside||[])u.drop();this.inside=null;if(!data){this.list=this.garden;return}this.list=this.inside=[];this.data=data;for(const d of[...data.items,...data.walls])if(DECO[d.k])this.list.push(new Piece(this,d,this.room.g));for(const u of this.list){u.set();u.body(true)}}
+  // an island keeps its things from one visit to the next
+  openIsle(list){this.open(null);this.list=list;for(const u of list){u.crew?.clear();u.busy=null;u.set();u.body(true)}}
   plant(list){this.gdata=list;this.list=this.garden=[];for(const d of list)if(DECO[d.k])this.garden.push(new Piece(this,d,this.out));for(const u of this.garden)u.body(true);this.mow()}
   mow(){this.G.world.grass.mow?.(this.garden.flatMap(u=>u.def.flat||/litter|flowers|fountain/.test(u.data.k)?u.spots.map(c=>({...c,r:c.r+(u.def.flat?.22:.12)})):[]))}
   solids(){const o=[];for(const u of this.list)if(!u.wall&&!u.held)o.push(...(u.def.flat?u.ring(u.def.hard):u.spots));return o}
   step(x,z){let y=0;for(const u of this.list)if(u.def.flat&&!u.held)for(const c of u.spots){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r+.12)y=Math.max(y,(u.o.position.y-height(c.x,c.z)+u.def.flat)*smooth(c.r+.12,c.r-.06,d))}return y}
-  ok(u,b){const q=u.def.use;return q&&u.live&&!u.held&&!u.busy&&(!q.baby||b.pet.baby)&&!(b.pet.baby&&q.big)}
+  ok(u,b){const q=u.def.use;return q&&u.live&&!u.held&&!u.busy&&(u.crew?.size||0)<(q.many||1)&&(!q.baby||b.pet.baby)&&!(b.pet.baby&&q.big)}
   find(kind,b){const p=b.pet.pos;return this.list.filter(u=>u.def.use?.kind===kind&&this.ok(u,b)).sort((a,c)=>Math.hypot(a.data.x-p.x,a.data.z-p.z)-Math.hypot(c.data.x-p.x,c.data.z-p.z))[0]}
   uses(b){return this.list.filter(u=>this.ok(u,b))}
   // is there room here?
@@ -143,6 +149,6 @@ export class Deco{
   pick(u){this.sel=u;this.mark.visible=!!u}
   settle(u){u.held=false;u.body(true);u.bump();if(!place.room)this.mow()}
   hit(ray){let best=null;for(const h of ray.intersectObjects(this.list.filter(u=>u.o.visible).map(u=>u.o),true)){let o=h.object;if(!o.visible||!h.object.isMesh)continue;while(o&&!o.userData.piece)o=o.parent;if(o){best={u:o.userData.piece,distance:h.distance};break}}return best}
-  update(dt,t,n){const c=this.G.camera.position,R=place.room;for(const u of this.list){const s=u.w.step(0,dt),rock=u.busy&&u.def.use?.rock?Math.sin(t*2)*.12:0;u.o.scale.set(1-s*.28,1+s*.5,1-s*.28);u.o.rotation.z=rock;if(u.held&&!u.wall)u.o.position.y=height(u.data.x,u.data.z)+.12;if(R&&u.wall)u.o.visible=c.x*Math.sin(u.data.a)+c.z*Math.cos(u.data.a)<this.room.r*.97;u.tick?.(dt,t,n);if(u.wob){u.w.v+=u.wob*1.6;u.wob=0}}
+  update(dt,t,n){const c=this.G.camera.position,R=place.room;for(const u of this.list){const s=u.def.still?0:u.w.step(0,dt),rock=u.busy&&u.def.use?.rock?Math.sin(t*2)*.12:0;u.o.scale.set(1-s*.28,1+s*.5,1-s*.28);u.o.rotation.z=rock;if(u.held&&!u.wall)u.o.position.y=height(u.data.x,u.data.z)+.12;if(R&&u.wall)u.o.visible=c.x*Math.sin(u.data.a)+c.z*Math.cos(u.data.a)<this.room.r*.97;u.tick?.(dt,t,n);if(u.wob){u.w.v+=u.wob*1.6;u.wob=0}}
     if(this.sel){const u=this.sel,r=u.wall?Math.max(u.def.w,u.def.h)+.12:Math.max(...u.def.c.map(([x,z,r])=>Math.hypot(x,z)+r))+.12;this.mark.scale.set(r,1,r);if(u.wall){this.mark.position.copy(u.at(0,0,.12));this.mark.rotation.set(Math.PI/2,0,-u.o.rotation.y,'YXZ');this.mark.rotation.set(Math.PI/2,0,0);this.mark.lookAt(0,u.data.y,0);this.mark.rotateX(Math.PI/2);this.mark.visible=u.o.visible}else{this.mark.rotation.set(0,0,0);this.mark.position.set(u.data.x,height(u.data.x,u.data.z)+.09,u.data.z);this.mark.visible=true}}}
 }

@@ -72,6 +72,8 @@ export const sfx={
   clack(){tone(r(420,560),300,.06,.14,'triangle');hiss(.02,.12,2000,3)},
   star(){[84,88,91,96].forEach((m,i)=>tone(hz(m),hz(m),.22,.08,'sine',i*.05))},
   level(){[67,72,76,79,84,88].forEach((m,i)=>tone(hz(m),hz(m),.4,.13,'triangle',i*.09))},
+  // down a slide: a happy call over a whistle that swoops up and away
+  whee(p=1){call('ask',p,.75,{rate:1.12});tone(620,1500,.42,.055);tone(1500,700,.7,.045,'sine',.4);hiss(1,.045,1500,.5,0,3600)},
   whistle(){tone(1500,2300,.16,.13);tone(1900,2700,.24,.13,'sine',.2)},
   snore(){hiss(.85,.07,190,2.5,0,330);hiss(.8,.04,520,1.4,.95,260)},
   fizz(){hiss(.9,.09,5200,.6);for(let i=0;i<8;i++)tone(r(600,1500),r(1500,2400),.05,.07,'sine',i*.1)},

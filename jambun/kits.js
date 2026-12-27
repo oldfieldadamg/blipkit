@@ -23,13 +23,13 @@ export class Kit extends Brain{
   boop(part){const p=this.pet;if(this.star&&!OWN.test(this.s))return super.boop(part);this.awake=30;if(this.s==='sleep'){sfx.yawn(p.pitch);this.go('idle');return}if(/eat|house/.test(this.s)||this.busy())return;sfx.mew(p.pitch);p.sq.v+=4;this.G.fx.emit('heart',p.headPos(a),2,{spread:.15});this.G.gain(1,{fun:1.5});this.G.say(pick([`Mew! I'm ${this.me.name}!`,`${this.me.name} says mew!`,`Boop! Hello, ${this.me.name}!`]),1600);if(/ride|hop/.test(this.s))return;
     if(part==='nose')this.antic('sneeze');else if(part==='belly')this.go('belly',{},this.touch=this.G.t);else{p.jump(2.2);this.go('idle');this.d.wait=.8}}
   think(){if(this.star)return super.think();if(this.next){const n=this.next;this.next=null;return this.trick(n)}const G=this.G,room=!!place.room,p=this.pet,mum=G.brain,m=mum.pet,k=this.me.pers,far=Math.hypot(m.pos.x-p.pos.x,m.pos.z-p.pos.z);
-    if(this.loo())return;if(G.world.target===1&&this.awake<=0)return this.bedtime();
-    if((this.full||0)>78&&!this.off('stuffed'))return this.go('stuffed');const use=this.pickUse();if(use&&Math.random()<(room?.45:.16))return this.go('use',{u:use});
-    if(far>4.4||(far>2.7&&Math.random()<pers(k).follow))return this.go('follow');
-    const o=['antic','antic','antic','antic','wander',room?'wander':'butterfly','play'],calm=/idle|antic|petted|sleep/.test(mum.s)&&!mum.away&&!G.kits.some(q=>q.s==='ride');if(calm&&!TALL.test(G.save.out?.hat))o.push('ride','ride');if(!/tramp|trick|domino/.test(mum.s))o.push('tail','nuzzle','nuzzle');if(G.things.some(t=>t.cat==='ball'&&!t.held&&!t.carried))o.push('ball','ball','ball');if(!room&&(G.world.homes.filter(h=>h.on).length>1||Math.random()<.4))o.push('house');if(!room&&G.world.plants.some(q=>q.ripe)&&!this.off('pick'))o.push('pick');const pals=G.near().filter(q=>q!==this&&q.data);if(pals.length)o.push('tag','tag');
+    const I=place.room?.isle,fly=room?I?.flies:G.world.flies;if(this.loo())return;if(G.world.target===1&&this.awake<=0)return this.bedtime();
+    if((this.full||0)>78&&!this.off('stuffed'))return this.go('stuffed');const use=this.pickUse();if(use&&Math.random()<(I?.72:room?.45:.16))return this.go('use',{u:use});
+    if(far>(I?12:4.4)||(far>2.7&&Math.random()<pers(k).follow*(I?.3:1)))return this.go('follow');
+    const o=['antic','antic','antic','antic','wander',fly?.length?'butterfly':'wander','play'],calm=/idle|antic|petted|sleep/.test(mum.s)&&!mum.away&&!G.kits.some(q=>q.s==='ride');if(calm&&!TALL.test(G.save.out?.hat))o.push('ride','ride');if(!/tramp|trick|domino/.test(mum.s))o.push('tail','nuzzle','nuzzle');if(G.things.some(t=>t.cat==='ball'&&!t.held&&!t.carried))o.push('ball','ball','ball');if(!room&&(G.world.homes.filter(h=>h.on).length>1||Math.random()<.4))o.push('house');if(!room&&G.world.plants.some(q=>q.ripe)&&!this.off('pick'))o.push('pick');const pals=G.near().filter(q=>q!==this&&q.data);if(pals.length)o.push('tag','tag');
     const c=pick(o);
-    if(c==='antic')return this.antic(chooseAntic(k,this.last));if(c==='wander'){for(let i=0;i<20;i++){const x=m.pos.x+rand(-3,3),z=m.pos.z+rand(-2.4,2.4);if(inside(x,z,1.4)&&G.solids().every(q=>Math.hypot(q.x-x,q.z-z)>q.r+.5))return this.go('wander',{x,z})}}
-    if(c==='butterfly')return this.go('butterfly',{f:pick(G.world.flies)});if(c==='tag'){return this.go('tag',{to:pick(pals)})}
+    if(c==='antic')return this.antic(chooseAntic(k,this.last));if(c==='wander'){for(let i=0;i<20;i++){const o=I?p:m,x=o.pos.x+rand(-3,3),z=o.pos.z+rand(-2.4,2.4);if(inside(x,z,1.4)&&G.solids().every(q=>Math.hypot(q.x-x,q.z-z)>q.r+.5))return this.go('wander',{x,z})}}
+    if(c==='butterfly')return this.go('butterfly',{f:pick(fly)});if(c==='tag'){return this.go('tag',{to:pick(pals)})}
     if(c==='pick'){const q=pick(G.world.plants.filter(q=>q.ripe));return this.go('pick',{q})}
     if(c==='play'){this.go('zoom');return}this.go(c)}
   antic(n){this.last=n;this.go('antic',{n,s:{n:-1}});if(ANTIC[n].say)this.say(ANTIC[n].say,.22)}
