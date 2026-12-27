@@ -11,14 +11,14 @@ let armed=true;
 export async function init(ground,colliders){await RP.init();W=new RP.World({x:0,y:-14,z:0});
   W.createCollider(RP.ColliderDesc.trimesh(new Float32Array(ground.attributes.position.array),new Uint32Array(ground.index.array)).setFriction(.9).setCollisionGroups(groups(G_WORLD,65535)));
   for(const c of colliders)if(c.x!==POND.x)solid(c.x,c.z,c.r*.92,c.tall??3);
-  petBody=W.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-20,0));petBody.col=W.createCollider(RP.ColliderDesc.capsule(.3,.46).setFriction(.4).setCollisionGroups(groups(G_PET,G_BLOCK|G_DOM)),petBody)}
+  petBody=W.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-20,0));petBody.col=W.createCollider(RP.ColliderDesc.capsule(.2,.45).setRotation({x:Math.SQRT1_2,y:0,z:0,w:Math.SQRT1_2}).setTranslation(0,-.3,-.05).setFriction(.4).setCollisionGroups(groups(G_PET,G_BLOCK|G_DOM)),petBody);petBody.top=W.createCollider(RP.ColliderDesc.ball(.62).setTranslation(0,.42,.42).setFriction(.4).setCollisionGroups(groups(G_PET,G_BLOCK|G_DOM)),petBody)}
 export function solid(x,z,r,tall,rest=.2){const y=height(x,z);return W.createCollider(RP.ColliderDesc.cylinder(tall/2,r).setTranslation(x,y+tall/2,z).setRestitution(rest).setRestitutionCombineRule(RP.CoefficientCombineRule.Max).setCollisionGroups(groups(G_WORLD,65535)))}
 // every little kitty nudges blocks and berries too
 const tots=new Map();export function tot(p){const b=W.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-20,0));W.createCollider(RP.ColliderDesc.ball(.27).setCollisionGroups(groups(G_PET,G_BLOCK)),b);tots.set(p,b)}
 export function gone(c){W.removeCollider(c,true)}
 // the pet can walk through dominoes until it means to knock them over
-export function arm(v){if(v===armed)return;armed=v;petBody.col.setCollisionGroups(groups(G_PET,v?G_BLOCK|G_DOM:G_BLOCK))}
-export function step(dt,pet){petBody.setNextKinematicTranslation(pet.hidden?{x:0,y:-20,z:0}:{x:pet.pos.x,y:pet.pos.y+pet.y+pet.P.y+.78,z:pet.pos.z});for(const[p,b]of tots)b.setNextKinematicTranslation({x:p.pos.x,y:p.pos.y+p.y+.3,z:p.pos.z});W.timestep=clamp(dt,1/144,1/30);W.step()}
+export function arm(v){if(v===armed)return;armed=v;for(const c of[petBody.col,petBody.top])c.setCollisionGroups(groups(G_PET,v?G_BLOCK|G_DOM:G_BLOCK))}
+export function step(dt,pet){{const a=pet.yaw+pet.spin;petBody.setNextKinematicRotation({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)})}petBody.setNextKinematicTranslation(pet.hidden?{x:0,y:-20,z:0}:{x:pet.pos.x,y:pet.pos.y+pet.y+pet.P.y+.78,z:pet.pos.z});for(const[p,b]of tots)b.setNextKinematicTranslation({x:p.pos.x,y:p.pos.y+p.y+.3,z:p.pos.z});W.timestep=clamp(dt,1/144,1/30);W.step()}
 
 const q=new THREE.Quaternion(),ID={x:0,y:0,z:0,w:1};
 const SHAPE={ball:()=>RP.ColliderDesc.ball(.23).setRestitution(.72).setDensity(.35).setFriction(.8),fruit:()=>RP.ColliderDesc.ball(.17).setRestitution(.32).setDensity(.6).setFriction(1),disc:()=>RP.ColliderDesc.cylinder(.03,.28).setRestitution(.2).setDensity(.4),block:()=>RP.ColliderDesc.roundCuboid(.145,.145,.145,.025).setRestitution(.08).setDensity(.55).setFriction(.75),berry:()=>RP.ColliderDesc.ball(.135).setRestitution(.55).setDensity(.4).setFriction(.7),wand:()=>RP.ColliderDesc.ball(.12).setRestitution(.2).setDensity(.3).setFriction(1)};

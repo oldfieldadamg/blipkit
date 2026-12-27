@@ -1,4 +1,5 @@
-// Every sound is synthesised here, so there are no audio files to load.
+// Jambun and her kittens speak with recordings of real cats (sound/cats.mp3, all public domain). Everything else is made here in code.
+import {CLIPS,MUM,KIT} from './voices.js';
 let ac,out,mus,noiseBuf,on=true,boxOn=false,step=0,next=0,night=0;
 export const beat={t:0,n:0};
 const hz=m=>440*2**((m-69)/12);
@@ -9,7 +10,11 @@ export function start(){if(ac){ac.resume();return}
   mus=ac.createGain();mus.gain.value=.5;
   const d=ac.createDelay(1),f=ac.createGain(),w=ac.createGain();d.delayTime.value=.32;f.gain.value=.35;w.gain.value=.3;mus.connect(out);mus.connect(d);d.connect(f);f.connect(d);d.connect(w);w.connect(out);
   noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const b=noiseBuf.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1;
-  next=ac.currentTime+.1;setInterval(schedule,60)}
+  next=ac.currentTime+.1;setInterval(schedule,60);const c=ac;ready=file.then(b=>b&&c.decodeAudioData(b.slice(0))).then(b=>{if(b){cats=b;on0=CLIPS.map(onset)}}).catch(()=>{})}
+export let ready=null;let cats=null,on0=[];
+const file=fetch(new URL('./sound/cats.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+// players trim the start of an mp3 differently, so find where each call really begins
+function onset([a]){const d=cats.getChannelData(0),R=cats.sampleRate;for(let i=Math.max(0,Math.floor((a-.05)*R)),e=Math.floor((a+.09)*R);i<e;i++)if(Math.abs(d[i])>.012)return Math.max(0,i/R-.006);return a}
 export function setOn(v){on=v;if(out)out.gain.setTargetAtTime(v?.7:0,ac.currentTime,.05)}
 export function setNight(v){night=v}
 export function setBox(v){boxOn=v;step=0;if(ac)next=ac.currentTime+.05}
@@ -18,33 +23,44 @@ function tone(f0,f1,len,vol=.2,type='sine',t=0,dest){if(!ac)return;t+=ac.current
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.012,len*.2));g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g);g.connect(dest||out);o.start(t);o.stop(t+len+.02)}
 function hiss(len,vol,freq,q=1,t=0,f1,type='bandpass'){if(!ac)return;t+=ac.currentTime;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;f.type=type;f.frequency.setValueAtTime(freq,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+len);f.Q.value=q;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+len+.02)}
-const r=(a,b)=>a+Math.random()*(b-a);
-// a meow: a buzzy voice shaped by two moving mouth sounds (mm-ee-ow). p raises the pitch, so babies sound tiny
+const r=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+// stand-in voice, only heard if the recordings haven't arrived yet: a buzzy voice shaped by two moving mouth sounds (mm-ee-ow). p raises the pitch, so babies sound tiny
 function meow([a,b,c],len,vol,p=1,open=1,t=0){if(!ac)return;t+=ac.currentTime;len*=p>1.3?.72:1;vol*=1.8;const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();o.type='sawtooth';o2.type='triangle';const env=(q,x,y,z)=>{q.setValueAtTime(x,t);q.exponentialRampToValueAtTime(y,t+len*.38);q.exponentialRampToValueAtTime(z,t+len)};env(o.frequency,a*p,b*p,c*p);env(o2.frequency,a*p,b*p,c*p);lfo.frequency.value=6.5;lg.gain.value=b*p*.012;lfo.connect(lg);lg.connect(o.frequency);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+len*.2);g.gain.linearRampToValueAtTime(vol*.75,t+len*.6);g.gain.exponentialRampToValueAtTime(.0008,t+len);const k=p**.55;
   for(const[f0,f1,f2,q,v]of[[480,1050*open,520,3.2,1.5],[1500,2350,1150,4.5,.8]]){const f=ac.createBiquadFilter(),w=ac.createGain();f.type='bandpass';f.Q.value=q;env(f.frequency,f0*k,f1*k,f2*k);w.gain.value=v;o.connect(f);f.connect(w);w.connect(g)}const w=ac.createGain();w.gain.value=.35;o2.connect(w);w.connect(g);g.connect(out);for(const x of[o,o2,lfo]){x.start(t);x.stop(t+len+.03)}}
-// mrrrp: a rolling question
-function trill(a,b,len,vol,p=1){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),m=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(a*p,t);o.frequency.exponentialRampToValueAtTime(b*p,t+len);f.type='bandpass';f.frequency.value=1100*p**.5;f.Q.value=1.2;l.type='sine';l.frequency.value=26;lg.gain.value=.45;m.gain.value=.55;l.connect(lg);lg.connect(m.gain);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*2.6,t+.05);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(f);f.connect(m);m.connect(g);g.connect(out);for(const x of[o,l]){x.start(t);x.stop(t+len+.03)}}
-// one long purr that swells while somebody is happy
-let pg=null,pv=0;export function purring(v){if(!ac||v===pv)return;pv=v;if(!pg){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),m=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),b=ac.createOscillator(),bg=ac.createGain(),br=ac.createOscillator(),brg=ac.createGain();pg=ac.createGain();pg.gain.value=0;s.buffer=noiseBuf;s.loop=true;f.type='lowpass';f.frequency.value=420;f2.type='highpass';f2.frequency.value=70;l.type='sawtooth';l.frequency.value=25;lg.gain.value=.5;m.gain.value=.4;l.connect(lg);lg.connect(m.gain);b.type='triangle';b.frequency.value=92;bg.gain.value=.4;br.frequency.value=.55;brg.gain.value=.16;br.connect(brg);brg.connect(m.gain);s.connect(f);f.connect(f2);f2.connect(m);b.connect(bg);bg.connect(m);m.connect(pg);pg.connect(out);for(const x of[s,l,b,br])x.start()}pg.gain.setTargetAtTime(v*.3,ac.currentTime,.18)}
+// One real call. p is who speaks: 1 is mum, kittens sit well above her. Each kitten leans on a few favourite calls of its own, so you can tell them apart.
+const last=[];
+function call(kind,p=1,vol=1,{t=0,note,rate=1,soft,max=9}={}){if(!ac)return 0;if(!cats)return void meow(kind==='ask'?[420,520,700]:kind==='aww'?[600,520,300]:[470,730,430],kind==='short'?.16:.42,.16*vol,p,1,t);
+  const kid=p>1.3,all=(kid?KIT:MUM)[kind],mine=kid?all.filter((_,i)=>(i*7+Math.round(p*37))%3===0):all,from=Math.random()<.6&&mine.length?mine:all,fresh=from.filter(i=>!last.includes(i)),pick=fresh.length?fresh:from,i=note?(kid?38:19):pick[Math.floor(Math.random()*pick.length)];
+  last.push(i);if(last.length>7)last.shift();const[,len,f]=CLIPS[i],home=kid?1290*(p/2)**.7:625;
+  const k=(note?home*.86*note/f:Math.min(1.75,Math.max(.8,(home/f)**(kid?.8:.6)))*r(.96,1.05))*rate,s=ac.createBufferSource(),g=ac.createGain(),at=ac.currentTime+t,L=Math.min(len,(note?.3:max)*k),d=L/k;s.buffer=cats;s.playbackRate.value=k;
+  const v=vol*(kid?.62:.8);g.gain.setValueAtTime(v,at);if(note||soft||max<9)g.gain.setTargetAtTime(0,at+d*(note?.75:.55),d*.12);let o=g;if(soft){const w=ac.createBiquadFilter();w.type='lowpass';w.frequency.setValueAtTime(3800,at);w.frequency.exponentialRampToValueAtTime(900,at+d);g.connect(w);o=w}s.connect(g);o.connect(out);s.start(at,on0[i],L+.02);return d}
+// A purr is the throat fluttering about 26 times a second, a touch lower and louder breathing in than out. Build four breaths of it and loop them.
+let pg=null,pv=0,ps;
+function purrLoop(){const R=ac.sampleRate,T=6.2,b=ac.createBuffer(1,Math.floor(R*T),R),d=b.getChannelData(0),breath=T/4;let t=.01,lp=0,lp2=0;
+  const wob=[1,.93,1.05,.98];while(t<T-.05){const n=Math.floor(t/breath),q=t/breath-n,inn=q<.46,u=inn?q/.46:(q-.46)/.54,hz0=(inn?24.5:27.5)*wob[n],a=Math.sin(Math.PI*Math.min(1,Math.max(0,u)))**.45*(inn?1:.72)*r(.85,1.1),i0=Math.floor(t*R),f1=(inn?88:104)*r(.97,1.03),f2=(inn?225:262)*r(.95,1.05),f3=r(430,540);
+    for(let j=0;j<R*.045&&i0+j<d.length;j++){const x=j/R,e=Math.exp(-x*62)*Math.min(1,x*320),n1=Math.random()*2-1;lp+=(n1-lp)*.11;lp2+=(lp-lp2)*.11;d[i0+j]+=a*e*(.5*Math.sin(TAU*f1*x)+.34*Math.sin(TAU*f2*x+1)+.13*Math.sin(TAU*f3*x)+1.5*lp2)}
+    t+=1/hz0*r(.95,1.05)}
+  let br=0;for(let i=0;i<d.length;i++){const q=(i/R/breath)%1;br+=((Math.random()*2-1)-br)*.09;d[i]+=br*.09*Math.sin(Math.PI*q)**2}return b}
+export function purring(v){if(!ac||v===pv)return;pv=v;if(!pg){ps=ac.createBufferSource();const h=ac.createBiquadFilter();h.type='highshelf';h.frequency.value=150;h.gain.value=5;pg=ac.createGain();pg.gain.value=0;ps.buffer=purrLoop();ps.loop=true;const w=ac.createBiquadFilter();w.type='lowpass';w.frequency.value=900;w.Q.value=.4;ps.connect(h);h.connect(w);w.connect(pg);pg.connect(out);ps.start()}pg.gain.setTargetAtTime(v*.34,ac.currentTime,.25)}
 export const sfx={
-  chirp(p=1){meow([420,640,600],.2,.16,p)},
-  yip(p=1){meow([560,860,700],.17,.2,p)},
-  ask(p=1){trill(330,620,.34,.16,p)},
-  aww(p=1){meow([600,520,300],.6,.18,p,.8)},
-  mew(p=1){const k=r(.94,1.08);meow([470*k,730*k,430*k],r(.34,.5),.2,p)},
-  giggle(p=1){for(let i=0;i<3;i++)meow([560,820+i*50,700],.1,.15,p,1,i*.12)},
-  love(p=1){trill(360,560,.42,.14,p);[72,76,79,84].forEach((m,i)=>tone(hz(m),hz(m)*1.01,.28,.08,'triangle',i*.08))},
+  chirp(p=1){call('short',p,.8)},
+  yip(p=1){call('short',p,.95,{rate:1.08})},
+  ask(p=1){call('ask',p,.85)},
+  aww(p=1){call('aww',p,.75,{rate:.94})},
+  mew(p=1){call('meow',p,.9)},
+  giggle(p=1){for(let i=0;i<3;i++)call('short',p,.62,{t:i*.15,rate:1.06+i*.05})},
+  love(p=1){call('ask',p,.7);[72,76,79,84].forEach((m,i)=>tone(hz(m),hz(m)*1.01,.28,.06,'triangle',i*.08))},
   purr(){for(let i=0;i<5;i++)hiss(.045,.14,150,2,i*.045)},
   squish(p=1){tone(230*p,430*p,.13,.3);hiss(.1,.1,700,.8,0,1500)},
   squeak(p=1){tone(880*p,1500*p,.09,.22,'triangle')},
   jelly(){tone(190,420,.16,.16);tone(420,210,.18,.12,'sine',.13);tone(230,360,.14,.08,'sine',.28)},
-  sing(p=1){[0,4,7,9,7,4,2,0].forEach((n,i)=>meow([430,470,450].map(f=>f*2**(n/12)),.24,.15,p,1,i*.27))},
+  sing(p=1){[0,4,7,9,7,4,2,0].forEach((n,i)=>call('meow',p,.7,{t:i*.27,note:2**(n/12)}))},
   plip(){tone(r(500,760),r(300,420),.06,.12)},
   pick(){tone(640,1100,.09,.14);tone(960,1500,.12,.1,'triangle',.07)},
   build(){for(let i=0;i<6;i++){hiss(.04,.16,1800+i*200,2,i*.1);tone(260+i*50,220+i*50,.07,.14,'triangle',i*.1)}[72,76,79,84].forEach((m,i)=>tone(hz(m),hz(m),.4,.12,'triangle',.65+i*.09))},
   hatch(){for(let i=0;i<12;i++)tone(hz(72+[0,2,4,7,9,12][i%6]+(i>5?12:0)),hz(72+[0,2,4,7,9,12][i%6]+(i>5?12:0)),.22,.08,'sine',i*.055)},
-  hic(p=1){meow([500,980,620],.09,.18,p)},
+  hic(p=1){call('short',p,.7,{rate:1.25});tone(420*p**.5,900*p**.5,.05,.05)},
   munch(){hiss(.08,.32,900,1.2);hiss(.06,.24,1700,1.5,.05);tone(180,90,.08,.14)},
   gulp(){tone(240,120,.1,.2);tone(190,420,.12,.16,'sine',.1)},
   pop(){tone(r(500,900),1700,.07,.18)},
@@ -57,14 +73,14 @@ export const sfx={
   star(){[84,88,91,96].forEach((m,i)=>tone(hz(m),hz(m),.22,.08,'sine',i*.05))},
   level(){[67,72,76,79,84,88].forEach((m,i)=>tone(hz(m),hz(m),.4,.13,'triangle',i*.09))},
   whistle(){tone(1500,2300,.16,.13);tone(1900,2700,.24,.13,'sine',.2)},
-  snore(){hiss(.8,.05,220,2,0,420);tone(330,250,.5,.03,'sine',.9)},
+  snore(){hiss(.85,.07,190,2.5,0,330);hiss(.8,.04,520,1.4,.95,260)},
   fizz(){hiss(.9,.09,5200,.6);for(let i=0;i<8;i++)tone(r(600,1500),r(1500,2400),.05,.07,'sine',i*.1)},
   brr(){for(let i=0;i<7;i++)tone(900+i%2*120,980,.045,.09,'triangle',i*.06)},
   fire(){hiss(.7,.26,500,.6,0,1400)},
   glitch(){for(let i=0;i<14;i++)tone(r(200,2600),r(200,2600),.035,.07,'square',i*.035)},
-  sneeze(p=1){meow([500,900,800],.18,.14,p);hiss(.18,.3,2600,.7,.2)},
+  sneeze(p=1){call('short',p,.35,{rate:1.15,max:.16});hiss(.05,.1,3400,.8,.13);hiss(.16,.34,p>1.3?4200:2900,.6,.2,1500)},
   ui(){tone(700,900,.05,.08,'triangle')},
-  yawn(p=1){meow([420,760,260],1,.16,p,.9)},
+  yawn(p=1){call('long',p,.5,{rate:.8,soft:true});hiss(.7,.035,1500,.7,.05,600)},
   note(i){const m=[60,62,64,67,69][i%5]+12*Math.floor((i%20)/5);tone(hz(m+12),hz(m+12),.35,.13,'triangle');tone(hz(m+24),hz(m+24),.2,.04)},
   swirl(){for(let i=0;i<30;i++){const m=[60,64,67,71,74][i%5]+12*Math.floor(i/10);tone(hz(m+12),hz(m+12.2),.3,.05,'sine',i*.11)}hiss(3.4,.09,500,.8,0,3400)},
   splash(){hiss(.35,.25,1500,.7,0,500)}};

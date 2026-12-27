@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,rand,pick,mat} from './util.js';
-import {build,height,inside,POND,TREE,U} from './world.js';
+import {build,height,inside,POND,TREE,U,bedH} from './world.js';
 import {Pet,COAT} from './pet.js';
 import * as squish from './squish.js';
 import {STYLE,SLOTS,dress} from './style.js';
@@ -41,10 +41,13 @@ const G={scene,camera,world,fx,things:[],bubs:[],save:S,held:null,tramp:null,mus
   kits:[],get brain(){return brain},gain(xp,d={}){const l=level();S.xp+=xp;for(const k in d)S[k]=clamp(S[k]+d[k],0,100);const m=level();if(m>l){setTimeout(()=>{sfx.level();S.berries+=3;fx.emit('heart',pet.headPos(new V3()),16,{out:1.4,up:1.5});fx.emit('berry',pet.headPos(new V3()),3,{out:1.2,up:1.6});say(`Friendship level ${m}! Here are 3 strawberries.`,3600);hud()},900)}hud()},
   pickBerry(q,n){q.ripe=false;q.t=rand(14,24);S.berries+=n;fx.emit('berry',q.p,n,{up:2.4,out:.3,size:.36,life:.9,spread:.05});fx.emit('spark',q.p,5,{size:.16,out:.8});sfx.pick();hud();if(tab==='home')tray();$('ber').classList.remove('pop');void $('ber').offsetWidth;$('ber').classList.add('pop')},
   say:(t,ms)=>say(t,ms),puffBubble(p){new Bubble(G,p.clone(),new V3(rand(-.4,.4),rand(.2,.7),rand(.2,.6))).own=true},playTune(v){audio.setBox(v||!!G.music)},fruitChanged:()=>tab==='fruit'&&tray(),granted:k=>grant(k)};
-const MUS={x:-2.5,z:-1.3},TRP={x:-3.2,z:2.9,r:1.02,tall:.3,kick:0},BOX={x:2.2,z:-.3,r:.95};let musicObj=null;
+const MUS={x:-2.5,z:-1.3},TRP={x:-3.2,z:2.9,r:1.02,tall:.3,kick:0},BOX={x:2.2,z:-.3,r:1.12};let musicObj=null;
 const brain=new Brain(G,pet);
 // ---------- the family: who lives here, and what everyone is wearing
-pet.root.userData.owner=brain;const family=()=>[brain,...G.kits];let who=brain;
+pet.root.userData.owner=brain;const family=()=>[brain,...G.kits];
+// butterflies rise up and over any cat in their way
+world.over=(x,z,y)=>{for(const f of family()){if(f.pet.hidden||!f.pet._bl)continue;f.pet._bl.forEach((b,i)=>{const r=b.r+.62,d=Math.hypot(x-b.p.x,z-b.p.z)/r;if(d<1){const top=b.p.y+(b.h+(i?.2:.5*f.pet.z))*Math.min(1,1.35*Math.sqrt(1-d*d));y=Math.max(y,top)}})}return y};
+let who=brain;
 const outfit=o=>o===brain?(S.out||(S.out={})):(o.data.out||(o.data.out={}));
 function wear(o,k){const f=outfit(o),i=STYLE[k];if(!i)for(const s of SLOTS)f[s]=null;else if(i.slot==='coat'){if(o!==brain)return false;f.coat=i.coat}else f[i.slot]=f[i.slot]===k?null:k;dress(o.pet,f);return true}
 function addKit(data,at,born){const k=new Kit(G,data,at);G.kits.push(k);k.pet.quality(furN);if(born){k.pet.pop.x=.05;k.pet.pop.v=7;k.pet.jump(4.4);k.go('born')}return k}
@@ -55,7 +58,7 @@ function plant(){const room=beds(S.home);if(world.nest.on){look3(NEST);say('One 
   if(!spend(3))return;world.nest.on=true;world.nest.grow=0;S.nest=0;look3(NEST,4);sfx.hatch();fx.emit('spark2',world.nest.p,14,{out:1.2,up:1});say('A kitty berry! Pat it to help it grow.',3600);store();tray()}
 function spend(n){if(S.berries>=n){S.berries-=n;hud();return true}sfx.aww();say(`You need ${n} strawberries. Pick some in the berry patch!`,3600);look3(PATCH,3.6);return false}
 function hatch(){const N=world.nest;N.on=false;N.grow=0;S.nest=null;const used=S.kits.map(k=>k.coat),cs=Object.keys(COAT),free=cs.filter(c=>!used.includes(c)),names=NAMES.filter(n=>!S.kits.some(k=>k.name===n)),d={name:pick(names)||'Berry',coat:pick(free.length?free:cs),pitch:rand(1.65,2.25),pers:pick(Object.keys(PERS)),out:{}};if(!S.kits.length)d.coat='berry';S.kits.push(d);
-  sfx.hatch();G.shake=.35;for(const t of['star','spark2','heart','spark'])fx.emit(t,N.p,9,{out:2,up:1.9,spread:.3,size:.28});for(let i=0;i<6;i++)fx.emit('crumb',N.p,3,{out:2,up:2,g:6,size:.14,life:.8});const k=addKit(d,new V3(NEST.x+.35,0,NEST.z+.75),true);const gl=look3(k.pet.pos,4.4,.55,{who:k}),rx=Math.cos(gl.yaw),rz=-Math.sin(gl.yaw),sd=(pet.pos.x-k.pet.pos.x)*rx+(pet.pos.z-k.pet.pos.z)*rz<0?-1:1;if(!brain.busy())brain.go('meet',{kit:k,x:k.pet.pos.x+rx*sd*1.25-Math.sin(gl.yaw)*.35,z:k.pet.pos.z+rz*sd*1.25-Math.cos(gl.yaw)*.35});G.gain(8,{fun:20});store();setTimeout(()=>askName(k),3300);tray()}
+  sfx.hatch();G.shake=.35;for(const t of['star','spark2','heart','spark'])fx.emit(t,N.p,9,{out:2,up:1.9,spread:.3,size:.28});for(let i=0;i<6;i++)fx.emit('crumb',N.p,3,{out:2,up:2,g:6,size:.14,life:.8});const k=addKit(d,new V3(NEST.x+.35,0,NEST.z+.75),true);const gl=look3(k.pet.pos,4.4,.55,{who:k}),rx=Math.cos(gl.yaw),rz=-Math.sin(gl.yaw),sd=(pet.pos.x-k.pet.pos.x)*rx+(pet.pos.z-k.pet.pos.z)*rz<0?-1:1;if(!brain.busy())brain.go('meet',{kit:k,x:k.pet.pos.x+rx*sd*1.5-Math.sin(gl.yaw)*.35,z:k.pet.pos.z+rz*sd*1.5-Math.cos(gl.yaw)*.35});G.gain(8,{fun:20});store();setTimeout(()=>askName(k),3300);tray()}
 function build2(){if(S.home>=HOMES.length)return;const h=HOMES[S.home];if(!spend(h.cost))return;S.home++;world.setHomes(S.home);solidHomes();look3(h,4.6,1.15,{home:h,y:1.5,pitch:.24});sfx.build();const c={x:h.x,y:1.2,z:h.z};for(let i=0;i<4;i++)setTimeout(()=>{fx.emit('puff',c,9,{size:.8,out:2.2,up:.8,spread:1});fx.emit(i%2?'star':'spark2',c,9,{out:2.2,up:2,spread:1,size:.34})},i*170);say(`The ${h.name.toLowerCase()} is open! Room for ${beds(S.home)} kitties now.`,4000);G.gain(10,{fun:15});brain.awake=45;if(!brain.busy())brain.antic('bounce');G.kits.forEach(k=>{if(/idle|antic|wander/.test(k.s))k.antic('bounce')});store();tray()}
 let solidN=0;function solidHomes(){for(;solidN<S.home;solidN++){const h=HOMES[solidN];phys.solid(h.x,h.z,h.r*.95,h.tall)}}
 
@@ -115,7 +118,7 @@ function use(k){
   brain.awake=45;if(tab==='toy')grant('toy'+k);if(tab==='fruit'){const f=camDir().multiplyScalar(-1.5).add(pet.pos);if(!inside(f.x,f.z,1)||G.solids().some(c=>Math.hypot(c.x-f.x,c.z-f.z)<c.r+.3))f.set(pet.pos.x*.6,0,pet.pos.z*.6+.6);f.y=height(f.x,f.z)+.2;spawn('fruit',k,hand()).toss(f);sfx.whoosh();return}
   if(k==='wand'){const t=spawn('toy','wand',hand());t.auto=11;t.held=true;t.hub={x:pet.pos.x+Math.sin(cam.yaw)*1.1,z:pet.pos.z+Math.cos(cam.yaw)*1.1};for(let i=0;i<60&&!inside(t.hub.x,t.hub.z,2.6);i++){t.hub.x*=.98;t.hub.z*=.98}sfx.whoosh();say('Swish! Drag it to wave it yourself.',2600);return}
   if(k==='shower'){const l=G.things.filter(t=>t.cat==='berry');l.slice(0,Math.max(0,l.length-8)).forEach(t=>t.remove());for(let i=0;i<24;i++)setTimeout(()=>{const p=new V3(pet.pos.x+rand(-2.1,2.1),rand(4,6.4),pet.pos.z+rand(-1.5,2));if(!inside(p.x,p.z,.6))p.multiplyScalar(.7).setY(5);const t=new Thing(G,'berry','berry',smallBerry(),.14,p,rand(TAU));t.b.setAngvel({x:rand(-6,6),y:rand(-4,4),z:rand(-6,6)},true)},i*70);sfx.fizz();say('It is raining strawberries!');setTimeout(()=>{if(!brain.busy()&&!FEEL.test(brain.s))brain.go('zoom',{n:1});G.kits.forEach(q=>/idle|antic|wander/.test(q.s)&&q.go('zoom'))},1700);return}
-  if(k==='box'){if(G.box){fx.emit('puff',{x:BOX.x,y:.5,z:BOX.z},8,{size:.6,out:1.4});scene.remove(BOX.o);phys.gone(BOX.c);G.box=null;if(brain.s==='boxin')brain.go('giggle');sfx.pop();tray();return}BOX.o=BOX.o||crate();BOX.o.position.set(BOX.x,height(BOX.x,BOX.z),BOX.z);BOX.o.rotation.y=.2;scene.add(BOX.o);BOX.c=phys.solid(BOX.x,BOX.z,.95,.7);G.box=BOX;BOX.s=.01;if(Math.hypot(pet.pos.x-BOX.x,pet.pos.z-BOX.z)<1.5)pet.pos.x-=1.7;sfx.clack();brain.cool.box=0;if(!brain.busy())brain.go('boxin');tray();return}
+  if(k==='box'){if(G.box){fx.emit('puff',{x:BOX.x,y:.5,z:BOX.z},8,{size:.6,out:1.4});scene.remove(BOX.o);phys.gone(BOX.c);G.box=null;if(brain.s==='boxin')brain.go('giggle');sfx.pop();tray();return}BOX.o=BOX.o||crate();BOX.o.position.set(BOX.x,height(BOX.x,BOX.z),BOX.z);BOX.o.rotation.y=.2;scene.add(BOX.o);BOX.c=phys.solid(BOX.x,BOX.z,1.12,.75);G.box=BOX;BOX.s=.01;if(Math.hypot(pet.pos.x-BOX.x,pet.pos.z-BOX.z)<1.5)pet.pos.x-=1.7;sfx.clack();brain.cool.box=0;if(!brain.busy())brain.go('boxin');tray();return}
   if(k==='ball'){const t=spawn('toy',k,hand()),d=camDir(),f=new V3(clamp(G.focus.x*.4+d.x*3.4+rand(-1.6,1.6),-5,3),0,clamp(G.focus.z*.4+d.z*3+rand(-1,1),-2,5));f.y=height(f.x,f.z)+.3;t.toss(f,.95);sfx.whoosh();return}
   if(k==='bubbles'){const d=camDir(),s=new V3(-d.z,0,d.x);for(let i=0;i<13&&G.bubs.length<26;i++)setTimeout(()=>{const p=G.focus.clone().addScaledVector(d,-1.7).addScaledVector(s,rand(-.9,.9));p.y=height(p.x,p.z)+rand(.8,1.4);new Bubble(G,p,d.clone().multiplyScalar(rand(-.4,3)).addScaledVector(s,rand(-4,4)).setY(rand(.6,2.4)))},i*85);sfx.fizz();brain.cool.bub=0;grant('toybubbles');return}
   if(k==='blocks'){G.things.filter(t=>t.cat==='block').forEach(t=>t.remove());const d=camDir(),spots=[[1.9,-.2],[-1.9,-.2],[2.6,.6],[-2.6,.6],[0,1.9],[1.2,-1.4]];let bx=0,bz=0;for(const[q,w]of spots){bx=G.focus.x-d.z*q+d.x*w;bz=G.focus.z+d.x*q+d.z*w;if(inside(bx,bz,2)&&G.solids().every(c=>Math.hypot(c.x-bx,c.z-bz)>c.r+1.35))break}
@@ -140,7 +143,7 @@ const ptr=new Map();let cam={yaw:.32,pitch:.33,zoom:1},pinch=0,intro=true,hug=nu
 // which kitten, and exactly which bit of her, is under the finger
 const loc=new V3();
 function skin(x,y,only){const r=aim(x,y);if(!isFinite(r.direction.x))return null;const roots=only?[only.pet.root]:family().filter(o=>o.pet.pop.x>.4).map(o=>o.pet.root);for(const h of ray.intersectObjects(roots,true)){let o=h.object,node=null,part='body',own=null;for(let q=o;q;q=q.parent){if(q.userData.owner){own=q.userData.owner;break}}if(!own)continue;const p=own.pet;for(let q=o;q&&!node;q=q.parent){if(q===p.head)node=p.head;else if(p.legs.includes(q)){node=q;part='paw'}else if(q===p.torso)node=p.torso}
-    node=node||p.torso;if(node===p.head){p.head.worldToLocal(loc.copy(h.point));part=loc.z>.45&&Math.hypot(loc.x,loc.y+.15)<.15?'nose':loc.y>.34&&Math.abs(loc.x)>.24?'ear':'head'}else if(node===p.torso){p.torso.worldToLocal(loc.copy(h.point));part=loc.z>.12?'belly':'body'}
+    node=node||p.torso;if(node===p.head){p.head.worldToLocal(loc.copy(h.point));part=loc.z>.45&&Math.hypot(loc.x,loc.y+.15)<.15?'nose':loc.y>.34&&Math.abs(loc.x)>.24?'ear':'head'}else if(node===p.torso){p.torso.worldToLocal(loc.copy(h.point));part=loc.y<-.14||loc.z>.42?'belly':'body'}
     const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):r.direction.clone().negate(),dir=r.direction.clone().sub(n).normalize(),c=camDir();return{own,node,part,point:h.point.clone(),dir,distance:h.distance,x:clamp(((h.point.x-p.pos.x)*-c.z+(h.point.z-p.pos.z)*c.x)/(.6*p.z),-1,1)}}return null}
 function hit(x,y){const r=aim(x,y).clone(),best={d:1e9};const test=(p,rad,o)=>{const c=r.closestPointToPoint(p,v2);if(c.distanceTo(p)<rad){const d=c.distanceTo(r.origin);if(d<best.d)Object.assign(best,{d,...o})}};
   for(const b of G.bubs)test(b.p,b.r*1.35,{b});for(const t of G.things)if(!t.carried&&!t.auto)test(t.p,Math.max(t.r*1.5,.27),{t});const s=skin(x,y);if(s&&s.distance<best.d)return{d:s.distance,s};if(best.d<1e9)return best;
@@ -184,21 +187,21 @@ let vw=0,vh=0;function size(){vw=innerWidth;vh=innerHeight;renderer.setPixelRati
 addEventListener('resize',size);size();
 const foc=G.focus,camP=new V3();let last=0;var slow=0;let frames=0,dist=9;
 function step(dt){G.t+=dt;const t=G.t;pet.begin();if(!intro)brain.update(dt);else{pet.look=camera.position;pet.T.sit=1;pet.mood=t%5<3.2?'open':t%5<4?'closed':'happy';pet.T.blep=t%10>7?1:0;pet.T.hz=Math.sin(t*.8)*.12;pet.yaw=damp(pet.yaw,cam.yaw+.15,3,dt)}
-  const on=G.tramp&&/tramp/.test(brain.s)&&Math.hypot(pet.pos.x-TRP.x,pet.pos.z-TRP.z)<.85,bed=brain.s==='sleep'?.19:0;const land=pet.update(dt,t,on?height(TRP.x,TRP.z)+.37:height(pet.pos.x,pet.pos.z)+bed);
-  if(pet.flaps?.length)for(const f of pet.flaps)f.rotation.y=f.userData.s*(-.5+Math.sin(t*(pet.air?24:4))*.28);
+  const on=G.tramp&&/tramp/.test(brain.s)&&Math.hypot(pet.pos.x-TRP.x,pet.pos.z-TRP.z)<.85,bed=bedH(pet.pos.x,pet.pos.z);const land=pet.update(dt,t,on?height(TRP.x,TRP.z)+.37:height(pet.pos.x,pet.pos.z)+bed);
+  if(pet.flaps?.length)for(const f of pet.flaps)f.rotation.y=f.userData.s*(.45+Math.sin(t*(pet.air?24:4))*.28);
   // long presses become a squish, two fingers become a hug
   for(const p of ptr.values())if(p.own){p.own.touch=t;if(!(p.stroked&&t-p.last<.45)&&t-p.at>.32){p.own.holding=true;p.own.squeeze({x:p.hx,part:p.part});p.own.where={x:p.hx,part:p.part}}else p.own.holding=false}
   if(hug){hug.own.touch=t;hug.own.squeeze({x:0});if(hug.own===brain)G.squeezed=hug.k||0;else hug.own.pet.hugT=hug.k||0}
   if(!intro)for(const k of G.kits)k.update(dt);squish.update(dt);{let p=0;for(const o of family())p=Math.max(p,(o.purr||0)*(o===brain?1:.6));audio.purring(intro?0:p)}
   // the wand dances by itself when it was tapped rather than dragged
   G.lure=null;for(const o of[...G.things])if(o.cat==='wand'){if(o.auto>0){o.auto-=dt;o.held=true;const q=o.auto;o.p.set(damp(o.p.x,o.hub.x+Math.cos(q*1.15)*1.3,5,dt),damp(o.p.y,height(o.p.x,o.p.z)+.4+.3*Math.sin(q*3.1),6,dt),damp(o.p.z,o.hub.z+Math.sin(q*1.7)*1.05,5,dt));o.o.rotation.z=Math.sin(q*5)*.25;if(o.auto<=0){fx.emit('puff',o.p,5,{size:.3});o.remove();continue}}if(o.held)G.lure=o}else if(o.cat==='berry'&&o.age>50){fx.emit('spark2',o.p,2,{size:.16});o.remove()}
-  if(BOX.o){BOX.s=damp(BOX.s,1,9,dt);BOX.o.scale.setScalar(BOX.s)}if(S.nest!=null)S.nest=world.nest.grow;
+  if(BOX.o){BOX.s=damp(BOX.s,1.24,9,dt);BOX.o.scale.setScalar(BOX.s)}if(S.nest!=null)S.nest=world.nest.grow;
   if(land&&land<-2.5&&!on){sfx.bounce(.3);fx.emit('puff',{x:pet.pos.x,y:pet.pos.y+.06,z:pet.pos.z},5,{size:.26,out:1,up:.3,life:.5})}
   U.petV.value.set((pet.pos.x-(pet.ox??pet.pos.x))/dt,0,(pet.pos.z-(pet.oz??pet.pos.z))/dt).clampLength(0,6);pet.ox=pet.pos.x;pet.oz=pet.pos.z;U.dt.value=dt;const py=pet.pos.y+pet.y+pet.P.y+(pet.hidden?9:0);U.pet.value.set(pet.pos.x,py,pet.pos.z);
   pushers[0].set(pet.pos.x,py,pet.pos.z,.66);G.kits.slice(0,8).forEach((k,i)=>pushers[11-i].set(k.pet.pos.x,k.pet.pos.y+k.pet.y,k.pet.pos.z,.34*k.pet.pop.x));{const near=G.things.filter(o=>!o.carried).sort((a,b)=>b.v.lengthSq()-a.v.lengthSq());for(let i=1;i<pushers.length-Math.min(8,G.kits.length);i++){const o=near[i-1];o?pushers[i].set(o.p.x,o.p.y-o.r,o.p.z,o.r*1.9):pushers[i].set(0,-99,0,.1)}}
   
   if(G.held){const h=G.held;handPoint(drag.x,drag.y,drag.to);h.p.lerp(drag.to,1-Math.exp(-dt*20));if(h.cat==='block'){const e=new THREE.Quaternion();h.o.quaternion.slerp(e,1-Math.exp(-dt*10))}else h.o.rotation.y+=dt*1.5;for(const b of G.things)if(h.cat==='block'&&b!==h&&b.cat==='block'&&Math.hypot(b.p.x-h.p.x,b.p.z-h.p.z)<.3)h.p.y=Math.max(h.p.y,b.p.y+.55)}
-  for(const o of G.things)o.pre(dt);phys.step(dt,pet);for(const o of[...G.things])o.post(dt);G.shake=Math.max(0,(G.shake||0)-dt*1.4);for(const b of[...G.bubs])b.update(dt);fx.update(dt);world.update(dt,t);
+  for(const o of G.things)o.pre(dt);phys.step(dt,pet);for(const f of family())if(!f.pet.hidden)f.pet.blobs();for(const o of[...G.things])o.post(dt);G.shake=Math.max(0,(G.shake||0)-dt*1.4);for(const b of[...G.bubs])b.update(dt);fx.update(dt);world.update(dt,t);
   if(TRP.o){TRP.s=damp(TRP.s,1,10,dt);TRP.o.scale.setScalar(TRP.s);TRP.kick=damp(TRP.kick,0,7,dt);TRP.o.userData.net.position.y=.35-TRP.kick*.14*Math.cos(t*30)}
   if(musicObj){const{b,cones}=musicObj.userData,k=G.music?Math.max(0,1-(performance.now()/1000-audio.beat.t)/.35):0;b.scale.set(1+k*.05,1+(G.music?k*.09-.04:0),1+k*.05);cones.forEach(c=>c.scale.set(1+k*.15,1+k*.15,.5+k*.3))}
   if(!intro){const z=brain.s==='sleep';S.food=clamp(S.food-dt*(z?.02:.055),0,100);S.fun=clamp(S.fun-dt*(z?0:.075),0,100);if(!z)S.rest=clamp(S.rest-dt*.04,0,100);wishes(dt)}

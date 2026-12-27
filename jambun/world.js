@@ -5,7 +5,9 @@ import {berry,blossom,slice,cap,fuse,leafGeo,leafMat} from './berry.js';
 import {buildHomes,buildPatch,buildNest,NEST,PATCH,HOMES} from './home.js';
 import {float,vec2,sin,cos,exp,mix,smoothstep,length} from 'three/tsl';
 export const R=9.2;                                   // island radius
-export const POND={x:4.5,z:1.7,r:1.75}, HOUSE={x:3.5,z:-4.1}, TREE={x:-4.5,z:-3.7}, BED={x:1.15,z:-2.7};
+export const POND={x:4.5,z:1.7,r:1.75}, HOUSE={x:3.5,z:-4.1}, TREE={x:-4.5,z:-3.7}, BED={x:1.05,z:-2.65};
+// the cushion and its soft rim, so kitties step up onto the bed instead of wading through it
+export const bedH=(x,z)=>{const d=Math.hypot(x-BED.x,z-BED.z);return d>1.42?0:d>1.14?.3*smooth(1.42,1.2,d):lerp(.19,.3,smooth(.92,1.1,d))};
 const rim=a=>R*(1+.045*Math.sin(a*3+1)+.03*Math.sin(a*7+2));
 export function height(x,z){const r=Math.hypot(x,z),t=r/rim(Math.atan2(z,x));
   let h=.2*Math.sin(x*.4+1)*Math.cos(z*.36)+.55*Math.exp(-((x-TREE.x)**2+(z-TREE.z)**2)/5);
@@ -56,7 +58,7 @@ export function build(scene,lite,blades){const deco=new THREE.Group();scene.add(
   const base=new THREE.Mesh(under(rim,7.5,3,64),rock);base.position.y=-.72;scene.add(base);
 
   // ---- grass
-  const list=[],free=(x,z)=>inside(x,z,.12)&&Math.hypot(x-POND.x,z-POND.z)>POND.r+.22&&pathAt(x,z)>.04&&HOMES.every(h=>Math.hypot(x-h.x,z-h.z)>h.r*.8)&&Math.hypot(x-BED.x,z-BED.z)>.85&&Math.hypot(x-NEST.x,z-NEST.z)>.3&&!(Math.abs(x-PATCH.x)<PATCH.w&&Math.abs(z-PATCH.z)<PATCH.d);
+  const list=[],free=(x,z)=>inside(x,z,.12)&&Math.hypot(x-POND.x,z-POND.z)>POND.r+.22&&pathAt(x,z)>.04&&HOMES.every(h=>Math.hypot(x-h.x,z-h.z)>h.r*.8)&&Math.hypot(x-BED.x,z-BED.z)>1.4&&Math.hypot(x-NEST.x,z-NEST.z)>.3&&!(Math.abs(x-PATCH.x)<PATCH.w&&Math.abs(z-PATCH.z)<PATCH.d);
   for(let n=0,tries=0;n<blades&&tries<blades*4;tries++){const a=rnd(TAU),r=Math.sqrt(rnd())*R*1.08,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!free(x,z))continue;const q=noise(x*.5+9,0,z*.5);if(rnd()>.5+q*.7)continue;
     col.copy(g2).lerp(g1,smooth(.3,.7,q)).lerp(g3,smooth(.6,.85,noise(x*.9,3,z*.9))*.6).offsetHSL(rnd(-.018,.018),0,rnd(-.03,.04));list.push(x,height(x,z)-.02,z,rnd(TAU),col.r,col.g,col.b,rnd(.13,.3)*(.7+q*.75));n++}
   W.grass=gfx.grass(list);scene.add(W.grass.mesh);
@@ -86,7 +88,7 @@ export function build(scene,lite,blades){const deco=new THREE.Group();scene.add(
   W.colliders=[{...TREE,r:.75},{...POND,r:POND.r+.1},{x:HOUSE.x-1.75,z:HOUSE.z+1.45,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{...NEST,r:.42}];
   buildHomes(scene,W,height);buildPatch(scene,W,height);buildNest(scene,W,height);
   // bed cushion
-  const bedG=new THREE.Group();bedG.position.set(BED.x,height(BED.x,BED.z),BED.z);bedG.add(mesh(new THREE.TorusGeometry(.7,.2,16,48).rotateX(Math.PI/2),mat({color:'#ff8fa8',roughness:.9},.4),0,.15,0),mesh(surface(se(.68,.14,.68,2.2),36,14),mat({color:'#fff4ea',roughness:.95},.35),0,.11,0));for(let i=0;i<7;i++){const a=i/7*TAU+.3,l=mesh(leafGeo(.34,.14,.2,.2),leafMat(),Math.sin(a)*.74,.24,Math.cos(a)*.74);l.rotation.y=a;deco.add(l);l.position.x+=BED.x;l.position.y+=height(BED.x,BED.z);l.position.z+=BED.z}scene.add(bedG);
+  const bedG=new THREE.Group();bedG.position.set(BED.x,height(BED.x,BED.z),BED.z);bedG.add(mesh(new THREE.TorusGeometry(1.17,.17,16,64).rotateX(Math.PI/2),mat({color:'#ff8fa8',roughness:.9},.4),0,.13,0),mesh(surface(se(1.14,.14,1.14,2.6),44,16),mat({color:'#fff4ea',roughness:.95},.35),0,.11,0));for(let i=0;i<11;i++){const a=i/11*TAU+.3,l=mesh(leafGeo(.34,.14,.2,.2),leafMat(),Math.sin(a)*1.22,.2,Math.cos(a)*1.22);l.rotation.y=a;deco.add(l);l.position.x+=BED.x;l.position.y+=height(BED.x,BED.z);l.position.z+=BED.z}scene.add(bedG);
   // lamp post
   const lp=new THREE.Group();lp.position.set(HOUSE.x-1.75,height(HOUSE.x-1.75,HOUSE.z+1.45),HOUSE.z+1.45);W.lampM=new THREE.MeshStandardMaterial({color:'#ff8c9f',emissive:'#ff7a5a',emissiveIntensity:.15});
   lp.add(mesh(new THREE.CylinderGeometry(.06,.1,1.25,12),plum,0,.62,0),mesh(surface(d=>{const p=se(.22,.26,.22,2.1)(d),t=(p.y+.26)/.52,f=.5+.5*Math.sin(Math.min(1,t*1.3+.1)*1.57);p.x*=f;p.z*=f;return p},24,18),W.lampM,0,1.42,0),cap(.26,7,1.62,.35));scene.add(lp);
@@ -119,7 +121,8 @@ export function build(scene,lite,blades){const deco=new THREE.Group();scene.add(
     for(let j=0;j<3;j++){const t=new THREE.Mesh(new THREE.IcosahedronGeometry(s*.24,2),new THREE.MeshLambertMaterial({color:['#ff5f78','#ff9db0','#ff5f78'][j]}));t.position.set((j-1)*s*.42,s*.36,Math.sin(j*4)*s*.2);q.add(t)}scene.add(q);W.isles.push(q)}
   // ---- butterflies
   const wing=new THREE.Shape();wing.moveTo(0,0);wing.bezierCurveTo(.05,.14,.2,.2,.2,.08);wing.bezierCurveTo(.2,0,.1,-.02,.13,-.09);wing.bezierCurveTo(.12,-.16,.02,-.12,0,0);const wg=new THREE.ShapeGeometry(wing,6).rotateX(-Math.PI/2);
-  W.flies=['#ffe27a','#ffb3c8','#ffffff'].map((c,i)=>{const f=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.25,side:THREE.DoubleSide}),a=new THREE.Mesh(wg,m),b=new THREE.Mesh(wg,m);b.scale.x=-1;const l=new THREE.Group(),r=new THREE.Group();l.add(b);r.add(a);f.add(l,r);f.scale.setScalar(.85);f.userData={l,r,a:i*2.1,p:new V3(i*2-2,1.4,2)};scene.add(f);return f});
+  const bugG=new THREE.CapsuleGeometry(.021,.17,4,8).rotateX(Math.PI/2),bugM=new THREE.MeshLambertMaterial({color:'#7a3b4c'});
+  W.flies=['#ffe27a','#ffb3c8','#ffffff'].map((c,i)=>{const f=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.25,side:THREE.DoubleSide}),a=new THREE.Mesh(wg,m),b=new THREE.Mesh(wg,m);b.scale.x=-1;const l=new THREE.Group(),r=new THREE.Group();l.add(b);r.add(a);const bug=new THREE.Mesh(bugG,bugM);bug.position.z=-.01;f.add(l,r,bug);f.scale.setScalar(.85);f.userData={l,r,a:i*2.1,p:new V3(i*2-2,1.4,2)};scene.add(f);return f});
 
   fuse(deco);
   bake(scene,new Set([sky,top,base,crown,W.grass.mesh,W.petals.mesh,W.motes,water,...W.clouds,...W.isles,...W.flies,...W.homes.map(h=>h.g),...W.plants.map(p=>p.o),W.nest.g]));for(const q of[...W.clouds,...W.isles])bake(q);
@@ -130,5 +133,5 @@ export function build(scene,lite,blades){const deco=new THREE.Group();scene.add(
     for(const c of W.clouds){const u=c.userData,a=u.a+t*u.s;c.position.set(Math.cos(a)*u.r,u.y,Math.sin(a)*u.r);c.rotation.y=-a+Math.PI/2}
     W.isles.forEach((q,i)=>q.children.length&&(q.position.y+=Math.sin(t*.4+i*2)*.0015));W.homesUp(dt);W.patchUp(dt,t);W.nestUp(dt,t);
     W.shake=Math.max(0,W.shake-dt);crown.rotation.z=Math.sin(t*26)*.05*W.shake+Math.sin(t*.9)*.008;
-    for(const f of W.flies){const u=f.userData;f.visible=nt<.6;u.a+=dt*.35;const x=Math.cos(u.a*1.3)*(3.6+Math.sin(u.a*2.1)*1.8),z=Math.sin(u.a)*4+Math.cos(u.a*2.7),y=height(x,z)+1.1+Math.sin(t*2.2+u.a)*.3;f.rotation.y=Math.atan2(x-f.position.x,z-f.position.z);f.position.set(x,y,z);const w=.5+Math.sin(t*17+u.a)*.75;u.l.rotation.z=-w;u.r.rotation.z=w}};
+    for(const f of W.flies){const u=f.userData;f.visible=nt<.6;u.a+=dt*.35;const x=Math.cos(u.a*1.3)*(3.6+Math.sin(u.a*2.1)*1.8),z=Math.sin(u.a)*4+Math.cos(u.a*2.7),low=height(x,z)+1.1+Math.sin(t*2.2+u.a)*.3,up=W.over(x,z,low)-low;u.h=(u.h||0)+(up-(u.h||0))*(1-Math.exp(-dt*(up>(u.h||0)?9:2.5)));const y=low+u.h;f.rotation.y=Math.atan2(x-f.position.x,z-f.position.z);f.position.set(x,y,z);const w=.5+Math.sin(t*17+u.a)*.75;u.l.rotation.z=-w;u.r.rotation.z=w}};
   return W}

@@ -1,6 +1,6 @@
 // The baby kitties: small, squeaky, and always up to something.
-import {TAU,V3,clamp,lerp,damp,rand,pick,angDiff} from './util.js';
-import {height,inside,BED} from './world.js';
+import {TAU,V3,clamp,lerp,smooth,damp,rand,pick,angDiff} from './util.js';
+import {height,inside,BED,bedH} from './world.js';
 import {PATCH} from './home.js';
 import {Pet} from './pet.js';
 import {Brain} from './brain.js';
@@ -11,6 +11,8 @@ import {tot} from './physics.js';
 import {dress} from './style.js';
 const a=new V3(),b=new V3();
 export const NAMES=['Pip','Dot','Jammy','Bean','Truffle','Button','Crumb','Poppet','Tart','Scone','Pudding','Biscuit','Sorbet','Posy','Jelly','Minnow'];
+// where everyone sleeps: the first two snuggle up against mum on the big cushion, the rest make a ring round the bed
+const nook=(i,n)=>{const f=.35;if(i<2){const s=i?-1:1,a=.86*s,b=-.28;return[BED.x+Math.cos(f)*a+Math.sin(f)*b,BED.z-Math.sin(f)*a+Math.cos(f)*b,f-s*.12]}const an=f+(i-2-(n-3)/2)*.72;return[BED.x+Math.sin(an)*1.86,BED.z+Math.cos(an)*1.86,an+1.9]};
 export class Kit extends Brain{
   constructor(G,data,at){const p=new Pet(G.scene,{z:.43,baby:true,coat:data.coat,pitch:data.pitch});super(G,p);this.data=data;p.pos.copy(at);p.yaw=rand(TAU);p.root.userData.owner=this;this.pet=p;tot(p);dress(p,data.out||{});this.go('idle');this.d.wait=rand(.3,2)}
   get me(){return this.data}
@@ -22,14 +24,14 @@ export class Kit extends Brain{
   think(){const G=this.G,p=this.pet,mum=G.brain,m=mum.pet,k=this.me.pers,far=Math.hypot(m.pos.x-p.pos.x,m.pos.z-p.pos.z);
     if(G.world.target===1&&this.awake<=0)return this.go('toBed');
     if(far>4.4||(far>2.7&&Math.random()<pers(k).follow))return this.go('follow');
-    const o=['antic','antic','antic','antic','wander','butterfly','play'],calm=/idle|antic|petted|sleep/.test(mum.s)&&!G.kits.some(q=>q.s==='ride');if(calm)o.push('ride','ride');if(!/tramp|trick|domino/.test(mum.s))o.push('tail','nuzzle','nuzzle');if(G.things.some(t=>t.cat==='ball'&&!t.held&&!t.carried))o.push('ball','ball','ball');if(G.world.homes.filter(h=>h.on).length>1||Math.random()<.4)o.push('house');if(G.world.plants.some(q=>q.ripe)&&!this.off('pick'))o.push('pick');if(G.kits.length>1)o.push('tag','tag');
+    const o=['antic','antic','antic','antic','wander','butterfly','play'],calm=/idle|antic|petted|sleep/.test(mum.s)&&!G.kits.some(q=>q.s==='ride');if(calm&&!/tiara|cake|party/.test(G.save.out?.hat))o.push('ride','ride');if(!/tramp|trick|domino/.test(mum.s))o.push('tail','nuzzle','nuzzle');if(G.things.some(t=>t.cat==='ball'&&!t.held&&!t.carried))o.push('ball','ball','ball');if(G.world.homes.filter(h=>h.on).length>1||Math.random()<.4)o.push('house');if(G.world.plants.some(q=>q.ripe)&&!this.off('pick'))o.push('pick');if(G.kits.length>1)o.push('tag','tag');
     const c=pick(o);
     if(c==='antic')return this.antic(chooseAntic(k,this.last));if(c==='wander'){for(let i=0;i<20;i++){const x=m.pos.x+rand(-3,3),z=m.pos.z+rand(-2.4,2.4);if(inside(x,z,1.4)&&G.solids().every(q=>Math.hypot(q.x-x,q.z-z)>q.r+.5))return this.go('wander',{x,z})}}
     if(c==='butterfly')return this.go('butterfly',{f:pick(G.world.flies)});if(c==='tag'){const o2=pick(G.kits.filter(q=>q!==this));return this.go('tag',{to:o2})}
     if(c==='pick'){const q=pick(G.world.plants.filter(q=>q.ripe));return this.go('pick',{q})}
     if(c==='play'){this.go('zoom');return}this.go(c)}
   antic(n){this.last=n;this.go('antic',{n,s:{n:-1}});if(ANTIC[n].say)this.say(ANTIC[n].say,.22)}
-  update(dt){const G=this.G,p=this.pet,Z=p.z,m=G.brain.pet;p.begin();this.t+=dt;this.awake=Math.max(0,this.awake-dt);const T=p.T,sp=pers(this.me.pers).speed;this.purr=0;let mv=0,floor=height(p.pos.x,p.pos.z);
+  update(dt){const G=this.G,p=this.pet,Z=p.z,m=G.brain.pet;p.begin();this.t+=dt;this.awake=Math.max(0,this.awake-dt);const T=p.T,sp=pers(this.me.pers).speed;this.purr=0;let mv=0,floor=height(p.pos.x,p.pos.z)+bedH(p.pos.x,p.pos.z);
     if(!/antic|trick/.test(this.s)){p.flipA=p.rollA=p.spin=0;p.moon=0}
     // things worth dropping everything for
     if(!/eat|house|ride|sleep|born|toBed/.test(this.s)&&!FEEL.test(this.s)){const h=G.held;if(h?.cat==='fruit'&&this.s!=='beg'&&Math.hypot(h.p.x-p.pos.x,h.p.z-p.pos.z)<3.6)this.go('beg');else if(G.lure&&this.s!=='hunt'&&!this.off('hunt'))this.go('hunt');else if(/idle|antic|wander/.test(this.s)&&!this.off('ball')){const f=G.things.find(t=>t.cat==='ball'&&t.thrown);if(f)this.go('ball')}}
@@ -39,16 +41,17 @@ export class Kit extends Brain{
     case'born':{p.mood=t<.7?'closed':t<1.7?'wow':'happy';T.sit=1;if(this.k===0&&t>.8){this.k=1;sfx.mew(p.pitch)}if(this.k===1&&t>2){this.k=2;sfx.mew(p.pitch*1.05);p.jump(2.4);G.fx.emit('heart',p.headPos(a),6,{spread:.3})}this.face(dt);if(t>3)this.go('nuzzle');break}
     case'idle':{p.look=t%4<2.6?G.camera.position:m.headPos(this._m||(this._m=new V3()));T.sit=1;T.wag=1.4;if(t>(d.wait??1))this.think();break}
     case'antic':{const A=ANTIC[d.n];this.purr=(A.purr||0)*.5;if(A.run(p,T,t,d.s,G)){p.spin=0;p.moon=0;this.go('idle');this.d.wait=rand(.3,1.4)}break}
-    case'follow':{const n=G.kits.length,i=this.slot,an=m.yaw+Math.PI+(i-(n-1)/2)*.62,r=1.25+.32*(i%2),x=m.pos.x+Math.sin(an)*r,z=m.pos.z+Math.cos(an)*r;p.mood='happy';T.wag=2;p.look=m.headPos(b);if(go(x,z,3.1,.25)||t>8)this.go('idle');break}
+    case'follow':{const n=G.kits.length,i=this.slot,an=m.yaw+Math.PI+(i-(n-1)/2)*.62,r=1.4+.36*(i%2),x=m.pos.x+Math.sin(an)*r,z=m.pos.z+Math.cos(an)*r;p.mood='happy';T.wag=2;p.look=m.headPos(b);if(go(x,z,3.1,.25)||t>8)this.go('idle');break}
     case'wander':if(go(d.x,d.z,1.5,.2)||t>7)this.go('idle');break;
     case'zoom':{p.mood='star';T.ear=.5;const an=(d.a??(d.a=Math.atan2(p.pos.z-m.pos.z,p.pos.x-m.pos.x)))+.6,x=m.pos.x+Math.cos(an)*1.9,z=m.pos.z+Math.sin(an)*1.7;if(!inside(x,z,1)||go(x,z,3.9,.5))d.a=an;if(t>3.2)this.antic(Math.random()<.5?'topple':'bounce');break}
     case'tag':{const o=d.to;if(!o||o.s==='house'||t>6){this.go('idle');break}p.mood='star';T.wag=2.6;if(/idle|wander/.test(o.s)&&t>.4){o.go('zoom')}if(go(o.pet.pos.x,o.pet.pos.z,3.6,.62)&&t>.5){sfx.giggle(p.pitch);p.sq.v+=4;o.pet.sq.v+=5;o.pet.jump(2);G.fx.emit('star',p.headPos(a),5,{out:.9,size:.18});this.antic('bounce')}break}
-    case'nuzzle':{p.look=m.headPos(b);const x=m.pos.x+Math.sin(m.yaw+(this.slot%2?1:-1)*1.1)*.95,z=m.pos.z+Math.cos(m.yaw+(this.slot%2?1:-1)*1.1)*.95;if(!this.k){if(go(x,z,2.6,.15)||t>6){this.k=1;this.t=0;sfx.chirp(p.pitch)}}else{this.turn(m.pos.x,m.pos.z,dt,8);p.mood='love';T.cheek=1;T.hz=Math.sin(t*5)*.25;T.pitch=.08;this.purr=.4;if(t>.5&&this.k===1){this.k=2;G.fx.emit('heart',p.headPos(a),3,{spread:.2});if(/idle|antic/.test(G.brain.s)){G.brain.nuzzled=G.t}}if(t>2.4)this.go('idle')}break}
+    case'nuzzle':{p.look=m.headPos(b);const an=m.yaw+(this.slot%2?1:-1)*(.72+.78*(this.slot>>1&1)+.3*(this.slot>>2)),x=m.pos.x+Math.sin(an)*1.15,z=m.pos.z+Math.cos(an)*1.15;if(!this.k){if(go(x,z,2.6,.15)||t>6){this.k=1;this.t=0;sfx.chirp(p.pitch)}}else{this.turn(m.pos.x,m.pos.z,dt,8);p.mood='love';T.cheek=1;T.hz=Math.sin(t*5)*.25;T.pitch=.08;this.purr=.4;if(t>.5&&this.k===1){this.k=2;G.fx.emit('heart',p.headPos(a),3,{spread:.2});if(/idle|antic/.test(G.brain.s)){G.brain.nuzzled=G.t}}if(t>2.4)this.go('idle')}break}
     case'tail':{const c=m.chain[6];p.look=c;p.mood='focus';if(!this.k){if(go(c.x,c.z,2.2,.72)){d.w=(d.w||0)+dt;this.turn(c.x,c.z,dt,9);T.pitch=.2;T.roll=Math.sin(t*24)*.09;T.wag=3;if(d.w>.9){this.k=1;this.t=0;p.jump(2.6);sfx.yip(p.pitch)}}if(t>7)this.go('idle')}else{if(p.air)go(c.x,c.z,3,.2);if(!p.air&&t>.3){if(this.k===1){this.k=2;m.sq.v+=4;sfx.squeak(1);G.fx.emit('star',c,4,{out:.8,size:.18});if(/idle|antic/.test(G.brain.s))G.brain.antic('startle')}p.mood='star';if(t>1.3)this.antic('bounce')}}break}
-    case'ride':{const top=m.topPos(this._t||(this._t=new V3())),hatty=G.save.out?.hat?.12:.1;if(this.k===0){if(!/idle|antic|petted|sleep/.test(G.brain.s)||t>6){this.go('idle');break}p.look=top;if(go(m.pos.x,m.pos.z,2.8,1)){this.k=1;this.t=0;d.x=p.pos.x;d.z=p.pos.z;d.y=floor;sfx.yip(p.pitch);p.sq.v+=5}break}
-      const e=clamp(t/.55);mv=1;p.speed=0;if(this.k===1){p.pos.x=lerp(d.x,top.x,e);p.pos.z=lerp(d.z,top.z,e);p.ground=lerp(d.y,top.y-hatty,e);p.y=Math.sin(e*Math.PI)*.55;floor=p.ground;if(e>=1){this.k=2;this.t=0;p.y=0;p.sq.v-=6;m.sq.v-=4;sfx.squish(p.pitch);G.fx.emit('heart',p.headPos(a),3);G.brain.rider=this;this.say('found the best seat!',.6)}}
-      else{p.pos.x=top.x;p.pos.z=top.z;p.ground=floor=top.y-hatty;p.yaw+=angDiff(p.yaw,m.yaw)*(1-Math.exp(-dt*7));T.lie=.75;T.wag=1.6;T.roll=m.P.roll*.8-m.P.hz*.7;p.mood=t%4<2.4?'happy':'closed';this.purr=.3;if(t>rand(9,14)||!/idle|antic|petted|sleep|wander|giggle|come/.test(G.brain.s)||m.P.belly>.3||m.air||Math.abs(m.spin)>.4){G.brain.rider=null;const f=m.ahead(1.15,a);this.k=3;this.t=0;d.x=p.pos.x;d.z=p.pos.z;d.y=p.ground;d.ax=f.x;d.az=f.z;sfx.chirp(p.pitch);this.go('hop',{...d})}}break}
-    case'hop':{const e=clamp(t/.5);mv=1;p.speed=0;p.pos.x=lerp(d.x,d.ax,e);p.pos.z=lerp(d.z,d.az,e);p.ground=floor=lerp(d.y,height(d.ax,d.az),e*e);p.y=Math.sin(e*Math.PI)*.3;p.mood='wow';if(e>=1){p.y=0;p.sq.v-=6;this.go('idle')}break}
+    case'ride':{const top=m.topPos(this._t||(this._t=new V3())),hatty=.03;if(this.k===0){if(!/idle|antic|petted|sleep/.test(G.brain.s)||t>6){this.go('idle');break}p.look=top;if(go(m.pos.x,m.pos.z,2.8,1)){this.k=1;this.t=0;d.x=p.pos.x;d.z=p.pos.z;d.y=floor;sfx.yip(p.pitch);p.sq.v+=5}break}
+      const e=clamp(t/.55);mv=1;p.speed=0;if(this.k===1){const over=smooth(.3,1,e),rise=smooth(0,.62,e);p.pos.x=lerp(d.x,top.x,over);p.pos.z=lerp(d.z,top.z,over);p.ground=lerp(d.y,top.y-hatty,rise);p.y=Math.sin(e*Math.PI)*.4;floor=p.ground;if(e>=1){this.k=2;this.t=0;p.y=0;p.sq.v-=6;m.sq.v-=4;sfx.squish(p.pitch);G.fx.emit('heart',p.headPos(a),3);G.brain.rider=this;this.say('found the best seat!',.6)}}
+      else{p.pos.x=top.x;p.pos.z=top.z;p.ground=floor=top.y-hatty;p.yaw+=angDiff(p.yaw,m.yaw)*(1-Math.exp(-dt*7));T.lie=.75;T.wag=1.6;T.roll=m.P.roll*.8-m.P.hz*.7;p.mood=t%4<2.4?'happy':'closed';this.purr=.3;if(t>rand(9,14)||!/idle|antic|petted|sleep|wander|giggle|come/.test(G.brain.s)||m.P.belly>.3||m.air||Math.abs(m.spin)>.4){G.brain.rider=null;const w=m.yaw+(this.slot%2?-1:1)*1.75,f=a.set(m.pos.x+Math.sin(w)*1.45,0,m.pos.z+Math.cos(w)*1.45);this.k=3;this.t=0;d.x=p.pos.x;d.z=p.pos.z;d.y=p.ground;d.ax=f.x;d.az=f.z;sfx.chirp(p.pitch);this.go('hop',{...d})}}break}
+    case'hop':{const e=clamp(t/.5);mv=1;p.speed=0;const out=1-(1-e)**2;p.pos.x=lerp(d.x,d.ax,out);p.pos.z=lerp(d.z,d.az,out);p.ground=floor=lerp(d.y,height(d.ax,d.az),e**2.6);p.y=Math.sin(e*Math.PI)*.3;p.mood='wow';// if mum moves into the way, drift clear of her
+      if(!m.hidden&&e<1){const x=p.pos.x,z=p.pos.z;p.aside(m,Math.min(1,dt*20));const q=Math.max(.15,out);d.ax+=(p.pos.x-x)/q;d.az+=(p.pos.z-z)/q}if(e>=1){p.y=0;p.sq.v-=6;this.go('idle')}break}
     case'ball':{const i=G.things.find(t=>t.cat==='ball'&&!t.held&&!t.carried);if(!i||t>9){this.rest('ball',8);this.go('idle');break}p.look=i.p;p.mood='focus';if(go(i.p.x,i.p.z,3.5,.45)&&i.p.y-p.pos.y<.7){i.launch({x:Math.sin(p.yaw)*2.2+rand(-.6,.6),y:rand(1.4,2.4),z:Math.cos(p.yaw)*2.2+rand(-.6,.6)});i.thrown=false;p.sq.v+=4;sfx.squeak(p.pitch*.8);if(++this.k>3){this.rest('ball',14);G.gain(1,{fun:2});this.antic('bounce')}}break}
     case'hunt':this.hunt(dt,go);break;
     case'butterfly':{const f=d.f;if(!f.visible||t>6){this.go('idle');break}p.look=f.position;p.mood='wow';if(inside(f.position.x,f.position.z,1.3))go(f.position.x,f.position.z,2.1,.4);if(!p.air&&t>1&&Math.random()<dt*1.6){p.jump(3);if(Math.random()<.5)sfx.chirp(p.pitch)}break}
@@ -58,13 +61,13 @@ export class Kit extends Brain{
       else if(this.k===2){p.mood='happy';if(t>d.w){const o=d.B.door;p.pos.set(o.x,0,o.z);p.yaw=o.yaw;p.ground=undefined;p.popT=1;p.pop.x=.05;p.pop.v=6;this.k=3;this.t=0;p.jump(3);sfx.mew(p.pitch);G.fx.emit('spark2',a.set(o.x,.6,o.z),8,{out:1,size:.2});if(d.B!==A)this.say(`went in the ${A.h.name.toLowerCase()} and came out of the ${d.B.h.name.toLowerCase()}!`,.6)}}else{p.mood='star';if(t>.9)this.go('idle')}break}
     case'beg':{const h=G.held;if(!h||h.cat!=='fruit'){this.go('idle');break}p.look=h.p;p.mood='star';T.wag=2.6;const dd=Math.hypot(h.p.x-p.pos.x,h.p.z-p.pos.z);if(p.mouth(b).distanceTo(h.p)<.42){h.held=false;G.held=null;G.dragEnd?.();h.carried=true;this.go('eat',{item:h});break}if(dd>.75+.16*this.slot)go(h.p.x,h.p.z,2.8,.7+.16*this.slot);else{this.turn(h.p.x,h.p.z,dt,9);T.sit=1;T.jaw=.4+.2*Math.sin(t*10);T.stretch=.4;if(!p.air&&Math.random()<dt*1.2)p.jump(1.9)}if(!this.k&&t>.3){this.k=1;sfx.ask(p.pitch)}break}
     case'eat':{const i=d.item,n=Math.floor(t/.3);T.sit=.7;p.mood=n%2?'happy':'open';T.jaw=Math.max(0,Math.sin(t/.3*TAU));i.p.lerp(p.mouth(b),1-Math.exp(-dt*14));i.s=lerp(.9,.25,clamp(t/1.5));this.face(dt);if(step2(this,n)&&n<6){sfx.munch();G.fx.emit('crumb',i.p,3,{size:.07,out:.6,up:.6,g:5,life:.5,spread:.04})}if(t>1.6){i.remove();sfx.mew(p.pitch);G.fx.emit('heart',p.headPos(a),6,{spread:.25});G.gain(5,{food:6,fun:6});this.say(pick(['says yum!','licked the plate!','wants more!']));G.granted?.('fruit'+i.type);this.antic(i.type==='catnip'?'bounce':i.type==='milk'?'nap':'pose')}break}
-    case'toBed':{const i=this.slot,an=.2+(i-(G.kits.length-1)/2)*.62,x=BED.x+Math.sin(an)*1.28,z=BED.z+Math.cos(an)*1.28;p.mood='sleepy';if(go(x,z,1.6,.2)||t>10)this.go('sleep',{an});break}
-    case'sleep':{T.lie=1;T.hx=.26;T.hz=this.slot%2?.22:-.22;T.ear=.8;T.wag=.05;p.mood='closed';p.yaw+=angDiff(p.yaw,d.an+.5)*(1-Math.exp(-dt*2));if(t-this.k>3.4){this.k=t;G.fx.emit('z',p.headPos(b).add(a.set(.1,.25,0)),1,{size:.18,up:.35,out:.15,life:2,spread:.04})}if(G.world.target===0||this.awake>0)this.antic('yawn');break}}
+    case'toBed':{const[x,z,an]=nook(this.slot,G.kits.length);p.mood='sleepy';if(go(x,z,1.6,.2)||t>10)this.go('sleep',{an});break}
+    case'sleep':{T.lie=1;T.hx=.26;T.hz=this.slot%2?.22:-.22;T.ear=.8;T.wag=.05;p.mood='closed';p.yaw+=angDiff(p.yaw,d.an)*(1-Math.exp(-dt*2));if(t-this.k>3.4){this.k=t;G.fx.emit('z',p.headPos(b).add(a.set(.1,.25,0)),1,{size:.18,up:.35,out:.15,life:2,spread:.04})}if(G.world.target===0||this.awake>0)this.antic('yawn');break}}
     if(!mv)p.speed=damp(p.speed,0,12,dt);
     if(!/ride|hop|house/.test(this.s)){for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}
-      const push=(o,r)=>{const dx=p.pos.x-o.x,dz=p.pos.z-o.z,q=Math.hypot(dx,dz)||.01;if(q<r){const k=(r-q)*Math.min(1,dt*9);p.pos.x+=dx/q*k;p.pos.z+=dz/q*k}};push(m.pos,.9);for(const o of G.kits)if(o!==this&&!/ride|hop|house/.test(o.s))push(o.pet.pos,.58);
-      for(let i=0;i<30&&!inside(p.pos.x,p.pos.z,.8);i++){p.pos.x*=.99;p.pos.z*=.99}floor=height(p.pos.x,p.pos.z)}
-    if(p.flaps?.length)for(const f of p.flaps)f.rotation.y=f.userData.s*(-.55+Math.sin(G.t*(p.air?26:7)+1)*.32);
+      const e=Math.min(1,dt*18);if(!m.hidden)p.aside(m,e);for(const o of G.kits)if(o!==this&&!/ride|hop|house/.test(o.s))p.aside(o.pet,e*.6);
+      for(let i=0;i<30&&!inside(p.pos.x,p.pos.z,.8);i++){p.pos.x*=.99;p.pos.z*=.99}floor=height(p.pos.x,p.pos.z)+bedH(p.pos.x,p.pos.z)}
+    if(p.flaps?.length)for(const f of p.flaps)f.rotation.y=f.userData.s*(.5+Math.sin(G.t*(p.air?26:7)+1)*.32);
     p.update(dt,G.t+this.slot*1.7,floor)}
 }
 const step2=(o,n)=>o._n===n?false:(o._n=n,true);

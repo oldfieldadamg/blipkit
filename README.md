@@ -6,7 +6,10 @@ A 3D virtual pet for phones and computers. Blipkit is a chubby fox-kit with a gl
 
 - **Game:** `index.html`
 - **Tech demo:** `demo/` is a showcase version with WebGPU graphics (Three.js TSL) and Rapier physics. It falls back to WebGL 2 where WebGPU is missing
-- **Jambun, the strawberry kitten:** `jambun/` is a second game. A plush strawberry cat to pet, squish and dress up, with baby kitties that hatch from berries and strawberry houses to build. Same graphics and physics as the tech demo
+- **Jambun, the strawberry kitten:** `jambun/` is a second game. A plush strawberry cat to pet, squish and dress up, with baby kitties that hatch from berries and strawberry houses to build. The meows are real cats and kittens (public domain, see `jambun/sound/CREDITS.md`). Same graphics and physics as the tech demo
+
+  ![Jambun out for a walk with her kitties](screens/jambun-walk.png)
+
 - **Phone check:** `check/` tests whether a device can run WebGPU and the Rapier physics engine
 
 ## Run it locally

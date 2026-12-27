@@ -16,10 +16,10 @@ export function squishy(m,flat=false){m.positionNode=Fn(()=>{const w=world().toV
   m.normalNode=normalize(cameraViewMatrix.mul(vec4(normalize(bent()),0)).xyz);return m}
 // plush: the same skin drawn again in thin layers, each a little further out, keeping only the hair tips
 export const fluff={wind:uniform(0)};
-export function plush(paint,layers,long=.05,fine=62,flat=false){const m=new THREE.MeshLambertNodeMaterial({transparent:true,depthWrite:false}),h=float(instanceIndex).add(1).div(layers);
+export function plush(paint,layers,long=.05,fine=62,flat=false,moving=false){const m=new THREE.MeshLambertNodeMaterial({transparent:true,depthWrite:false}),h=float(instanceIndex).add(1).div(layers);
   m.positionNode=Fn(()=>{const w=world().toVar(),n=nrm().toVar(),lean=vec3(sin(fluff.wind.mul(1.7).add(w.y.mul(3))).mul(.25),-.55,.1).mul(h).mul(h);return positionLocal.add(modelWorldMatrixInverse.mul(vec4(shove(w,n,flat),0)).xyz).add(normalize(normalLocal.add(modelWorldMatrixInverse.mul(vec4(lean,0)).xyz.mul(.5))).mul(h).mul(long))})();
   m.normalNode=normalize(cameraViewMatrix.mul(vec4(normalize(bent()),0)).xyz);
-  const p=positionGeometry.mul(fine),id=floor(p),rnd=k=>fract(sin(dot(id,vec3(12.99*k,78.23,37.72))).mul(43758.55)),f=fract(p).sub(.5).sub(vec3(rnd(1),rnd(2),rnd(3)).sub(.5).mul(.5)),tall=rnd(4).mul(.55).add(.45),hv=varying(h),thick=clamp(float(1).sub(hv.div(tall)),0,1);
+  const p=(moving?attribute('rest','vec3'):positionGeometry).mul(fine),id=floor(p),rnd=k=>fract(sin(dot(id,vec3(12.99*k,78.23,37.72))).mul(43758.55)),f=fract(p).sub(.5).sub(vec3(rnd(1),rnd(2),rnd(3)).sub(.5).mul(.5)),tall=rnd(4).mul(.55).add(.45),hv=varying(h),thick=clamp(float(1).sub(hv.div(tall)),0,1);
   let base=paint(vertexColor().rgb);const lum=dot(base,vec3(.3,.59,.11)),rb=cos(vec3(0,.33,.67).add(U.t.mul(.35)).add(positionWorld.y.mul(.9)).mul(6.283)).mul(.45).add(.55);base=mix(mix(base,rb.mul(lum.mul(.75).add(.45)),U.prism),vec3(.55,.85,1).mul(lum.mul(.7).add(.4)),U.freeze);
   // hair glows a touch, standing in for the sky light that this cheaper shading leaves out
   m.colorNode=mix(base.mul(.96),mix(base,vec3(1,.97,.95),.22),hv);m.emissiveNode=base.mul(mix(float(.34),float(.5),hv)).mul(U.night.mul(.62).oneMinus());m.opacityNode=smoothstep(float(.62).mul(thick).add(.02),float(.62).mul(thick).mul(.35),length(f)).mul(smoothstep(0,.12,thick)).mul(.92).mul(varying(smoothstep(60,50,attribute('seedA','vec4').y)));m.alphaTest=.04;return m}
