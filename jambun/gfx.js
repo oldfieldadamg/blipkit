@@ -36,9 +36,11 @@ export function skyMat(){const m=new THREE.MeshBasicNodeMaterial({side:THREE.Bac
   m.colorNode=mix(day,ni,U.night);return m}
 
 // ---- grass: every blade has its own springy bend, stored and updated on the graphics chip
-export function grass(list){const n=list.length/8,A=new Float32Array(n*4),B=new Float32Array(n*4);for(let i=0;i<n;i++){A.set(list.slice(i*8,i*8+4),i*4);B.set(list.slice(i*8+4,i*8+8),i*4)}
+// (each field gets a number in its program: WebGL would otherwise give two fields the same buffers)
+let fields=0;
+export function grass(list){const my=fields++*1e-6,n=list.length/8,A=new Float32Array(n*4),B=new Float32Array(n*4);for(let i=0;i<n;i++){A.set(list.slice(i*8,i*8+4),i*4);B.set(list.slice(i*8+4,i*8+8),i*4)}
   const base=instancedArray(A,'vec4'),look=instancedArray(B,'vec4'),bend=instancedArray(n,'vec4');
-  const step1=Fn(()=>{const b=base.element(instanceIndex),s=bend.element(instanceIndex),want=vec2(0,0).toVar(),hit=float(0).toVar();
+  const step1=Fn(()=>{const b=base.element(instanceIndex),s=bend.element(instanceIndex),want=vec2(my,0).toVar(),hit=float(0).toVar();
     Loop(PUSH,({i})=>{const q=push.element(i),d=b.xz.sub(q.xz),l=length(d).add(.001),k=smoothstep(q.w,q.w.mul(.3),l).mul(smoothstep(.55,.1,abs(q.y.sub(b.y))));want.addAssign(d.div(l).mul(k).mul(1.25));hit.assign(max(hit,k))});
     // springs down fast, comes back slowly with a little wobble, so Blipkit leaves a trail
     const stiff=mix(float(16),float(190),hit),drag=mix(float(2.6),float(20),hit),v=s.zw.add(want.sub(s.xy).mul(stiff).sub(s.zw.mul(drag)).mul(U.dt)).toVar();

@@ -64,6 +64,7 @@ export const sfx={
   munch(){hiss(.08,.32,900,1.2);hiss(.06,.24,1700,1.5,.05);tone(180,90,.08,.14)},
   gulp(){tone(240,120,.1,.2);tone(190,420,.12,.16,'sine',.1)},
   pop(){tone(r(500,900),1700,.07,.18)},
+  boop(){tone(330,250,.09,.22);tone(660,880,.12,.13,'sine',.07);hiss(.14,.05,900,.8,.05,1500)},
   bounce(v=1){tone(170+60*v,75,.13,.22*v)},
   boing(){tone(140,520,.32,.22,'triangle');tone(145,300,.4,.08,'square')},
   whoosh(){hiss(.32,.2,400,.8,0,1800)},
@@ -72,6 +73,8 @@ export const sfx={
   clack(){tone(r(420,560),300,.06,.14,'triangle');hiss(.02,.12,2000,3)},
   star(){[84,88,91,96].forEach((m,i)=>tone(hz(m),hz(m),.22,.08,'sine',i*.05))},
   level(){[67,72,76,79,84,88].forEach((m,i)=>tone(hz(m),hz(m),.4,.13,'triangle',i*.09))},
+  // down a slide: a happy call over a whistle that swoops up and away
+  whee(p=1){call('ask',p,.75,{rate:1.12});tone(620,1500,.42,.055);tone(1500,700,.7,.045,'sine',.4);hiss(1,.045,1500,.5,0,3600)},
   whistle(){tone(1500,2300,.16,.13);tone(1900,2700,.24,.13,'sine',.2)},
   snore(){hiss(.85,.07,190,2.5,0,330);hiss(.8,.04,520,1.4,.95,260)},
   fizz(){hiss(.9,.09,5200,.6);for(let i=0;i<8;i++)tone(r(600,1500),r(1500,2400),.05,.07,'sine',i*.1)},

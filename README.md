@@ -8,11 +8,9 @@ Two 3D virtual pet games for phones, tablets and computers. They run in the brow
 
 [![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/jambun/)
 
-A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes for them in the Berry Parlour.
+A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes for them in the Berry Parlour. Fly the strawberry balloon to Wobble Island, which is full of slides, trampolines and other rides, or to Yum-Yum Grove, where the plants grow snacks. Zoom out to see a whole island at once, and look around wherever you like.
 
 **To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen, and works without an internet connection after the first visit.
-
-**[Try the test release](https://oldfieldadamg.github.io/blipkit/jambun-test/):** two new islands to fly to, Wobble Island (slides, trampolines and more rides) and Yum-Yum Grove (plants that grow snacks), and a new camera that zooms out to the whole island and lets you look around. It starts from a copy of your save and keeps its own, so nothing you do there changes the main game.
 
 ### 🦊 [Play Blipkit](https://oldfieldadamg.github.io/blipkit/)
 
@@ -36,8 +34,7 @@ There is no build step. Serve the folder and open the address it prints:
 | Folder | What is in it |
 |---|---|
 | top level | Blipkit: `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
-| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens) and `sw.js` (offline play) |
-| `jambun-test/` | Jambun's test release: a full copy of the game with the new islands and camera (`isles.js`, `rides.js`, `grove.js`, `way.js`, `view.js`) |
+| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera) and `sw.js` (offline play) |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
 

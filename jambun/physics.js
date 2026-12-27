@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import * as mod from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.0/rapier.mjs';
 import {V3,clamp,lerp,rand} from './util.js';
-import {height,inside,place,POND,R as ISLE} from './world.js';
+import {height,inside,place,POND as POND0,R as R0} from './world.js';
+const FAR={x:1e4,z:1e4,r:1};
 import {ripple} from './gfx.js';
 import {sfx} from './audio.js';
 const RP=mod.default?.init?mod.default:mod;let W,petBody;
@@ -10,11 +11,11 @@ const G_WORLD=1,G_TOY=2,G_BLOCK=4,G_DOM=8,G_PET=16,groups=(me,hits)=>(me<<16)|hi
 let armed=true;const OUT=new Set(),IN=new Set();let mine=OUT;
 export async function init(ground,colliders){await RP.init();W=new RP.World({x:0,y:-14,z:0});
   const land=W.createCollider(RP.ColliderDesc.trimesh(new Float32Array(ground.attributes.position.array),new Uint32Array(ground.index.array)).setFriction(.9).setCollisionGroups(groups(G_WORLD,65535)));OUT.add(land);
-  for(const c of colliders)if(c.x!==POND.x)solid(c.x,c.z,c.r*.92,c.tall??3);
+  for(const c of colliders)if(c.x!==POND0.x)solid(c.x,c.z,c.r*.92,c.tall??3);
   petBody=W.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-20,0));petBody.col=W.createCollider(RP.ColliderDesc.capsule(.2,.45).setRotation({x:Math.SQRT1_2,y:0,z:0,w:Math.SQRT1_2}).setTranslation(0,-.3,-.05).setFriction(.4).setCollisionGroups(groups(G_PET,G_BLOCK|G_DOM)),petBody);petBody.top=W.createCollider(RP.ColliderDesc.ball(.62).setTranslation(0,.42,.42).setFriction(.4).setCollisionGroups(groups(G_PET,G_BLOCK|G_DOM)),petBody)}
 export function solid(x,z,r,tall,rest=.2){const y=height(x,z),c=W.createCollider(RP.ColliderDesc.cylinder(tall/2,r).setTranslation(x,y+tall/2,z).setRestitution(rest).setRestitutionCombineRule(RP.CoefficientCombineRule.Max).setCollisionGroups(groups(G_WORLD,65535)));mine.add(c);return c}
 // inside a house the whole garden steps out of the way, and there is just a floor
-export function room(r){if(r){mine=IN;for(const c of OUT)c.setEnabled(false);IN.add(W.createCollider(RP.ColliderDesc.cylinder(.5,r+1).setTranslation(0,-.5,0).setFriction(.9).setCollisionGroups(groups(G_WORLD,65535))))}else{mine=OUT;for(const c of IN)W.removeCollider(c,true);IN.clear();for(const c of OUT)c.setEnabled(true)}}
+export function room(r,land){if(r){mine=IN;for(const c of OUT)c.setEnabled(false);IN.add(land?W.createCollider(RP.ColliderDesc.trimesh(new Float32Array(land.attributes.position.array),new Uint32Array(land.index.array)).setFriction(.9).setCollisionGroups(groups(G_WORLD,65535))):W.createCollider(RP.ColliderDesc.cylinder(.5,r+1).setTranslation(0,-.5,0).setFriction(.9).setCollisionGroups(groups(G_WORLD,65535))))}else{mine=OUT;for(const c of IN)W.removeCollider(c,true);IN.clear();for(const c of OUT)c.setEnabled(true)}}
 // every little kitty nudges blocks and berries too
 const tots=new Map();export function tot(p){const b=W.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-20,0));W.createCollider(RP.ColliderDesc.ball(.27).setCollisionGroups(groups(G_PET,G_BLOCK)),b);tots.set(p,b)}
 export function gone(c){if(OUT.delete(c)|IN.delete(c))W.removeCollider(c,true)}
@@ -41,13 +42,15 @@ export class Thing{
   post(dt){this.s=lerp(this.s,1,1-Math.exp(-dt*12));if(this.cat==='block'||this.cat==='wand')this.o.scale.setScalar(this.s);else{const j=this.j||(this.j={x:0,v:0});j.v+=(-j.x*420-j.v*13)*dt;j.x+=j.v*dt;this.o.scale.set(this.s*(1-j.x*.5),this.s*(1+j.x),this.s*(1-j.x*.5))}
     if(this.mode==='dyn'){const b=this.b,p=b.translation(),v=b.linvel();this.p.set(p.x,p.y,p.z);this.v.set(v.x,v.y,v.z);this.o.quaternion.copy(b.rotation());this.edges(dt);
       const hit=this.was.distanceTo(this.v);if(hit>1.2&&this.j)this.j.v-=Math.min(9,hit*1.5);if(hit>1.3&&this.hush<0&&this.age>.1){this.hush=.09;const k=clamp(hit/8,.15,1);if(this.cat==='ball')sfx.bounce(k);else if(this.cat==='block'){if(Math.random()<.5)sfx.clack()}else if(this.cat==='berry'){if(Math.random()<.3)sfx.plip()}else if(hit>2.4)sfx.step()}
+      // a snack stays where it landed instead of creeping down the hillside
+      if(this.cat==='fruit'&&place.room?.isle&&this.age>.9&&!this.wet&&!b.isSleeping()&&this.v.lengthSq()<.5&&this.p.y-height(this.p.x,this.p.z)<this.r+.12)b.sleep();
       this.was.copy(this.v);this.rest=b.isSleeping()||this.v.lengthSq()<.02}
     this.o.position.copy(this.p)}
   // put away while everybody is indoors
   stash(v){this.b.setEnabled(!v);this.o.visible=!v;if(!v)this.mode=''}
   walls(){const p=this.p,v=this.v,q=Math.hypot(p.x,p.z)||.01,r=place.room.r-this.r-.08;if(q<r&&p.y>-.05){this.inn=true;return}if(!this.inn&&this.age<1.6&&p.y>-.05)return;const nx=p.x/q,nz=p.z/q,vn=v.x*nx+v.z*nz,k=Math.min(1,r/q);this.put(p.x*k,Math.max(p.y,this.r+.03),p.z*k);this.b.setLinvel({x:v.x-(vn>0?nx*vn*1.5:0),y:Math.max(v.y,p.y<0?0:v.y),z:v.z-(vn>0?nz*vn*1.5:0)},true)}
   // the pond, the rim of the island, and anything that falls off
-  edges(dt){if(place.room)return this.walls();const p=this.p,v=this.v,b=this.b,pd=Math.hypot(p.x-POND.x,p.z-POND.z),line=-.1+this.r*.35;let set=false;
+  edges(dt){const I=place.room?.isle;if(place.room&&!I)return this.walls();const POND=I?I.pond||FAR:POND0,ISLE=I?place.room.r:R0,p=this.p,v=this.v,b=this.b,pd=Math.hypot(p.x-POND.x,p.z-POND.z),line=(I?.pond?I.pond.y:-.12)+.02+this.r*.35;let set=false;
     if(pd<POND.r&&p.y<line+.12){if(!this.wet){this.wet=true;ripple(p.x,p.z,clamp(Math.abs(v.y)*.35,.5,1.6));sfx.splash();this.G.fx.emit('drop',p,12,{up:2.4,out:1.3,g:7,size:.13,life:.7})}
       else if(Math.random()<dt*1.6)ripple(p.x,p.z,.3);
       v.y+=((line-p.y)*46-v.y*5+14)*dt;v.x+=((p.x-POND.x)/(pd+.05)*1.7-v.x*1.4)*dt;v.z+=((p.z-POND.z)/(pd+.05)*1.7-v.z*1.4)*dt;set=true}
