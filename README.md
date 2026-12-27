@@ -5,6 +5,7 @@ A 3D virtual pet for phones and computers. Blipkit is a chubby fox-kit with a gl
 ![Blipkit chasing bubbles](screens/2-bubbles.png)
 
 - **Game:** `index.html`
+- **Tech demo:** `demo/` is a showcase version with WebGPU graphics (Three.js TSL) and Rapier physics. It falls back to WebGL 2 where WebGPU is missing
 - **Phone check:** `check/` tests whether a device can run WebGPU and the Rapier physics engine
 
 ## Run it locally
