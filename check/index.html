@@ -27,9 +27,9 @@ button{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:18px;ba
 <script type="module">
 const $=i=>document.getElementById(i),put=(i,t,ok)=>{$(i).textContent=t;$(i).className=ok===undefined?'':ok?'ok':'no'};
 const msg=e=>String(e?.message||e).slice(0,110),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let gpuOK=false,backOK=false,rapOK=false,best=0;
+let dev=null,lost='',gpuOK=false,backOK=false,rapOK=false,best=0;
 // 1. ask the browser for a real WebGPU device, not just whether the feature is named
-try{if(!navigator.gpu)throw Error('Not offered here');const a=await navigator.gpu.requestAdapter();if(!a)throw Error('No graphics adapter');const d=await a.requestDevice();d.destroy();gpuOK=true;put('gpu','Yes',true)}catch(e){put('gpu','No: '+msg(e),false)}
+try{if(!navigator.gpu)throw Error('Not offered here');const a=await navigator.gpu.requestAdapter();if(!a)throw Error('No graphics adapter');dev=await a.requestDevice();gpuOK=true;put('gpu','Yes',true)}catch(e){put('gpu','No: '+msg(e),false)}
 // 2. physics: drop 150 blocks and time each step
 put('rap','Loading');
 try{const m=await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.0/rapier.mjs'),R=m.default?.init?m.default:m;await R.init();const w=new R.World({x:0,y:-9.81,z:0});w.createCollider(R.ColliderDesc.cuboid(20,.5,20));let b;
@@ -38,19 +38,19 @@ try{const m=await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat
 // 3. graphics: cubes moved by a compute shader, adding more until it stops being smooth
 put('back','Starting');
 try{const T=await import('three/webgpu'),{Fn,instancedArray,instanceIndex,hash,uniform,vec3,float,sin,cos,positionLocal,color,mix,time}=await import('three/tsl');
-  const r=new T.WebGPURenderer({antialias:true});await r.init();backOK=!!r.backend.isWebGPUBackend;put('back',backOK?'WebGPU':'WebGL fallback',backOK);
+  const r=new T.WebGPURenderer({antialias:true,...(dev?{device:dev}:{})});await r.init();backOK=!!r.backend.isWebGPUBackend;put('back',backOK?'WebGPU':'WebGL fallback',backOK);
   $('view').append(r.domElement);r.setPixelRatio(Math.min(devicePixelRatio||1,2));const s=new T.Scene(),c=new T.PerspectiveCamera(50,1,.1,60);s.background=new T.Color('#1a0e36');
   const size=()=>{r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.position.set(0,2.4,c.aspect<1?13:9);c.lookAt(0,c.aspect<1?-1.2:-.6,0);c.updateProjectionMatrix()};addEventListener('resize',size);size();
   const MAX=200000,pos=instancedArray(MAX,'vec3'),h=n=>hash(instanceIndex.add(n*MAX));
   const move=Fn(()=>{const a=h(1).mul(6.283).add(time.mul(h(2).mul(.6).add(.25))),y=h(3).mul(2).sub(1),rad=float(1).sub(y.mul(y)).sqrt().mul(h(4).mul(1.1).add(2)).add(sin(time.mul(1.3).add(y.mul(5))).mul(.35));pos.element(instanceIndex).assign(vec3(cos(a).mul(rad),y.mul(2.5).add(sin(a.mul(3).add(time)).mul(.18)),sin(a).mul(rad)))})().compute(MAX);
   const m=new T.MeshBasicNodeMaterial();m.positionNode=positionLocal.mul(h(5).mul(.03).add(.012)).add(pos.element(instanceIndex));m.colorNode=mix(mix(color('#ffae2b'),color('#ff6f61'),h(6)),color('#5ff0ea'),h(7).step(.72).oneMinus());
   const g=new T.InstancedMesh(new T.BoxGeometry(1,1,1),m,MAX);g.frustumCulled=false;s.add(g);
-  let n=0;let busy=0;const q=r.backend.device?.queue;
+  let n=0;let busy=0;const q=r.backend.device?.queue;r.backend.device?.lost.then(i=>lost=i.message||'device lost');
   // count a frame only once the graphics chip has finished it, never more than two waiting
-  r.setAnimationLoop(()=>{if(busy>1)return;r.compute(move);r.render(s,c);if(q){busy++;q.onSubmittedWorkDone().then(()=>{busy--;n++})}else n++});
-  for(const k of[10000,50000,100000,200000]){g.count=k;move.count=k;await sleep(900);n=0;const t=performance.now();await sleep(1800);const f=n/(performance.now()-t)*1000;put('fps',`${k.toLocaleString()} at ${Math.round(f)} fps`);if(f<50){if(!best)best=-Math.round(f);break}best=k;window.last=f}
+  r.setAnimationLoop(()=>{if(busy>1)return;r.compute(move);r.render(s,c);if(q){busy++;q.onSubmittedWorkDone().then(()=>{busy--;n++},e=>lost=msg(e))}else n++});
+  for(const k of[10000,50000,100000,200000]){g.count=k;move.count=k;await sleep(900);n=0;const t=performance.now();await sleep(1800);if(lost)throw Error('graphics stopped, '+lost);const f=n/(performance.now()-t)*1000;put('fps',`${k.toLocaleString()} at ${Math.round(f)} fps`);if(f<50){if(!best)best=-Math.round(f);break}best=k;window.last=f}
   if(best>0)put('fps',`${best.toLocaleString()} at ${Math.round(window.last)} fps`,true);else put('fps',`10,000 at ${-best} fps`,false);if(best>0){g.count=Math.min(best,50000);move.count=g.count}
-}catch(e){put('back','No: '+msg(e),false);put('fps','Not run',false)}
+}catch(e){backOK=false;best=0;put('back','No: '+msg(e),false);put('fps','Not run',false)}
 $('sum').textContent=gpuOK&&backOK&&rapOK&&best>0?'All good. This phone can run the full tech demo.':gpuOK&&backOK&&rapOK?'Everything works, but slowly. If Low Power Mode is on, turn it off and reload.':'Something is missing here. Send the results to Claude.';
 $('copy').disabled=false;$('copy').onclick=async()=>{const t=[...document.querySelectorAll('dl div')].map(d=>d.children[0].textContent+': '+d.children[1].textContent).join('\n')+'\n'+navigator.userAgent;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Take a screenshot instead'}};
 window.done=true;
