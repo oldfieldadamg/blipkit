@@ -2,7 +2,7 @@
 // directly over its web address, so there is no library to load). There is no login: whoever has the code has the cats.
 // Every device keeps its own save and stays playable without internet. It remembers the save as it was when it last
 // spoke to the cloud (base), so it can send just what has changed since, and two devices never undo each other.
-export const CLOUD={project:'ford-drift-app',at:'https://firestore.googleapis.com/v1',...window.DEMO_CLOUD};
+export const CLOUD={project:'',at:'https://firestore.googleapis.com/v1',...window.DEMO_CLOUD};
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LONG=12;
 export const tidy=t=>t.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,LONG),pretty=c=>c.match(/.{1,4}/g)?.join('-')||'',good=c=>new RegExp(`^[${ABC}]{${LONG}}$`).test(c);
 export const newCode=()=>{let s='';while(s.length<LONG)for(const n of crypto.getRandomValues(new Uint8Array(32)))if(n<ABC.length*8&&s.length<LONG)s+=ABC[n%ABC.length];return s};
