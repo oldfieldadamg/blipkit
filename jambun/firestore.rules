@@ -1,13 +1,15 @@
 rules_version = '2';
+// Jambun's saves live in the Firebase project ford-drift-app, next to the drift app's own data. Do not publish this file there:
+// it would replace the drift app's rules. Only the "match /families" part goes in, right under "match /databases/...".
 service cloud.firestore {
   match /databases/{db}/documents {
     // One small save per game for each family code. The code is the key: it can be opened, but never listed or deleted.
     match /families/{code}/games/{game} {
-      function ok() {
+      function familyOk() {
         return code.matches('^[A-HJKMNP-Z2-9]{12}$') && game.matches('^[a-z0-9-]{1,24}$');
       }
-      allow get: if ok();
-      allow create, update: if ok()
+      allow get: if familyOk();
+      allow create, update: if familyOk()
         && request.resource.data.keys().hasOnly(['save'])
         && request.resource.data.save is string
         && request.resource.data.save.size() < 200000;
