@@ -3,6 +3,7 @@ import {TAU,V3,clamp,lerp,smooth,seeded,noise,se,surface,mat,mesh,canvasTex,bake
 import * as gfx from './gfx.js';
 import {berry,blossom,slice,cap,fuse,leafGeo,leafMat} from './berry.js';
 import {buildHomes,buildPatch,buildNest,NEST,PATCH,HOMES} from './home.js';
+import {kiosk} from './shop.js';
 import {float,vec2,sin,cos,exp,mix,smoothstep,length} from 'three/tsl';
 export const R=9.2;                                   // island radius
 export const POND={x:4.5,z:1.7,r:1.75}, HOUSE={x:3.5,z:-4.1}, TREE={x:-4.5,z:-3.7}, BED={x:1.05,z:-2.65};
@@ -17,9 +18,9 @@ export function height(x,z){if(place.room)return 0;const r=Math.hypot(x,z),t=r/r
   h=lerp(h,-.02,smooth(3,1.9,Math.hypot(x-POND.x,z-POND.z)));
   h-=.6*smooth(POND.r,POND.r-.8,Math.hypot(x-POND.x,z-POND.z));
   return h-.7*smooth(.9,1.03,t)**2}
-export const inside=(x,z,m=0)=>Math.hypot(x,z)<(place.room?place.room.r:rim(Math.atan2(z,x)))-m;
+export const inside=(x,z,m=0)=>Math.hypot(x,z)<(place.room?place.room.r:rim(Math.atan2(z,x)))-m&&!(place.room?.z<z+m);
 // nudge a point back on to the island, or back into the room
-export function keepIn(p,m=0){for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98}return p}
+export function keepIn(p,m=0){if(place.room?.z<p.z+m)p.z=place.room.z-m;for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98}return p}
 export const U=gfx.U;
 // the same hills, written for the graphics chip
 const groundT=(x,z)=>{const d2=(p)=>x.sub(p.x).mul(x.sub(p.x)).add(z.sub(p.z).mul(z.sub(p.z)));let h=sin(x.mul(.4).add(1)).mul(cos(z.mul(.36))).mul(.2).add(exp(d2(TREE).div(-5)).mul(.55));h=mix(h,float(.12),exp(d2(HOUSE).div(-6)));const pd=d2(POND).sqrt();h=mix(h,float(-.02),smoothstep(1.9,3,pd).oneMinus());return h.sub(smoothstep(POND.r-.8,POND.r,pd).oneMinus().mul(.04))};
@@ -91,7 +92,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
 
   // ---- strawberry houses, the patch and the kitty nest
   W.winM=new THREE.MeshStandardMaterial({color:'#ffe9c4',emissive:'#ffb04a',emissiveIntensity:.12,roughness:.15});
-  W.colliders=[{...TREE,r:.75},{...POND,r:POND.r+.1},{x:HOUSE.x-1.75,z:HOUSE.z+1.45,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{...NEST,r:.42}];
+  W.colliders=[{...TREE,r:.75},{...POND,r:POND.r+.1},{x:HOUSE.x-1.75,z:HOUSE.z+1.45,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{...NEST,r:.42},{x:SHOP.x,z:SHOP.z,r:1.3,tall:3}];{const k=kiosk();k.position.set(SHOP.x,height(SHOP.x,SHOP.z)-.03,SHOP.z);k.rotation.y=SHOP.yaw;k.scale.setScalar(.92);deco.add(k);W.shop={x:SHOP.x+Math.sin(SHOP.yaw)*1.5,z:SHOP.z+Math.cos(SHOP.yaw)*1.5,yaw:SHOP.yaw}}
   buildHomes(scene,W,height);buildPatch(scene,W,height);buildNest(scene,W,height);
   // bed cushion
   const bedG=new THREE.Group();bedG.position.set(BED.x,height(BED.x,BED.z),BED.z);bedG.add(mesh(new THREE.TorusGeometry(1.17,.17,16,64).rotateX(Math.PI/2),mat({color:'#ff8fa8',roughness:.9},.4),0,.13,0),mesh(surface(se(1.14,.14,1.14,2.6),44,16),mat({color:'#fff4ea',roughness:.95},.35),0,.11,0));for(let i=0;i<11;i++){const a=i/11*TAU+.3,l=mesh(leafGeo(.34,.14,.2,.2),leafMat(),Math.sin(a)*1.22,.2,Math.cos(a)*1.22);l.rotation.y=a;deco.add(l);l.position.x+=BED.x;l.position.y+=height(BED.x,BED.z);l.position.z+=BED.z}scene.add(bedG);
@@ -140,7 +141,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
   const sD=C('#ffe2b0'),sN=C('#8ea0ff'),hD=C('#d8eeff'),hN=C('#5a62c8'),gD=C('#f3d2c4'),gN=C('#3b3a7c'),fD=C('#f3dcdc'),fN=C('#3b3570');let nt=0;W.target=0;
   W.update=(dt,t)=>{U.t.value=t;nt+=(W.target-nt)*(1-Math.exp(-dt*1.6));U.night.value=nt;
     const inn=!!place.room;sun.color.lerpColors(sD,sN,nt);sun.intensity=inn?lerp(2,.7,nt):lerp(3.1,1.15,nt);hemi.color.lerpColors(hD,hN,nt);hemi.groundColor.lerpColors(gD,gN,nt);hemi.intensity=inn?lerp(1.02,.72,nt):lerp(1.5,1,nt);root.fog.color.lerpColors(fD,fN,nt);root.environmentIntensity=inn?lerp(.5,.2,nt):lerp(.8,.22,nt);
-    {const q=place.room;lamp.position.set(q?0:HOUSE.x-1.75,q?2.7:1.75,q?.2:HOUSE.z+1.45);lamp.distance=q?11:7;lamp.intensity=q?1+nt*13:nt*14}W.lampM.emissiveIntensity=.15+nt*4;W.winM.emissiveIntensity=.12+nt*2.6;cloudM.color.setScalar(lerp(1,.42,nt));cloudM.emissiveIntensity=lerp(.35,.12,nt);
+    {const q=place.room;lamp.position.set(q?0:HOUSE.x-1.75,q?.z?3.9:q?2.7:1.75,q?.z?1.7:q?.2:HOUSE.z+1.45);lamp.distance=q?11:7;lamp.intensity=q?1+nt*13:nt*14}W.lampM.emissiveIntensity=.15+nt*4;W.winM.emissiveIntensity=.12+nt*2.6;cloudM.color.setScalar(lerp(1,.42,nt));cloudM.emissiveIntensity=lerp(.35,.12,nt);
     for(const c of W.clouds){const u=c.userData,a=u.a+t*u.s;c.position.set(Math.cos(a)*u.r,u.y,Math.sin(a)*u.r);c.rotation.y=-a+Math.PI/2}
     W.isles.forEach((q,i)=>q.children.length&&(q.position.y+=Math.sin(t*.4+i*2)*.0015));W.homesUp(dt);W.patchUp(dt,t);W.nestUp(dt,t);
     if(place.room)return;W.shake=Math.max(0,W.shake-dt);crown.rotation.z=Math.sin(t*26)*.05*W.shake+Math.sin(t*.9)*.008;

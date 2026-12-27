@@ -19,7 +19,7 @@ export class Kit extends Brain{
   get me(){return this.data}
   get slot(){return this.G.kits.indexOf(this)}
   calm(){this.go('idle');this.d.wait=1.2}
-  say(line,odds=1){if(Math.random()<odds)this.G.say(`${this.me.name} ${line}`)}
+  say(line,odds=1){if(Math.random()<odds&&place.room?.id!=='shop')this.G.say(`${this.me.name} ${line}`)}
   boop(part){const p=this.pet;if(this.star&&!OWN.test(this.s))return super.boop(part);this.awake=30;if(this.s==='sleep'){sfx.yawn(p.pitch);this.go('idle');return}if(/eat|house/.test(this.s)||this.busy())return;sfx.mew(p.pitch);p.sq.v+=4;this.G.fx.emit('heart',p.headPos(a),2,{spread:.15});this.G.gain(1,{fun:1.5});this.G.say(pick([`Mew! I'm ${this.me.name}!`,`${this.me.name} says mew!`,`Boop! Hello, ${this.me.name}!`]),1600);if(/ride|hop/.test(this.s))return;
     if(part==='nose')this.antic('sneeze');else if(part==='belly')this.go('belly',{},this.touch=this.G.t);else{p.jump(2.2);this.go('idle');this.d.wait=.8}}
   think(){if(this.star)return super.think();if(this.next){const n=this.next;this.next=null;return this.trick(n)}const G=this.G,room=!!place.room,p=this.pet,mum=G.brain,m=mum.pet,k=this.me.pers,far=Math.hypot(m.pos.x-p.pos.x,m.pos.z-p.pos.z);

@@ -17,7 +17,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   bubs(){return this.G.bubs.filter(b=>!b.own)}
   get me(){return this.G.save}
   calm(){this.go('idle');this.idleKind='sit'}
-  antic(n){if(this.d.item?.carried)return;this.last=n;this.go('antic',{n,s:{n:-1}});if(Math.random()<.5)this.G.say(`${this.me.name} ${ANTIC[n].say}`)}
+  antic(n){if(this.d.item?.carried)return;this.last=n;this.go('antic',{n,s:{n:-1}});if(Math.random()<.5&&place.room?.id!=='shop')this.G.say(`${this.me.name} ${ANTIC[n].say}`)}
   // walk towards a point, steering round trees and ponds; true once there
   walk(x,z,sp,stop,dt){const p=this.pet,dx=x-p.pos.x,dz=z-p.pos.z,d=Math.hypot(dx,dz);if(d<stop){p.speed=damp(p.speed,0,14,dt);return true}
     let ux=dx/d,uz=dz/d;for(const c of this.G.solids()){const cx=c.x-p.pos.x,cz=c.z-p.pos.z,cd=Math.hypot(cx,cz),f=(cx*ux+cz*uz)/cd;if(cd<c.r+1.15&&f>.1&&cd<d+c.r){const s=(cx*uz-cz*ux)>0?-1:1,w=smooth(c.r+1.15,c.r+.45,cd)*1.7;ux+=(-cz/cd*-s)*w;uz+=(cx/cd*-s)*w}}
@@ -132,7 +132,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if(!sp)p.speed=damp(p.speed,0,12,dt);
     // never walk through scenery or off the edge
     if(!/ramp|box|hopout/.test(this.s)&&!(this.s==='use'&&this.k>0))for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),m=c.r+(p.baby?.2:.42);if(q<m&&q>0){p.pos.x=c.x+dx/q*m;p.pos.z=c.z+dz/q*m}}
-    if(!(this.s==='use'&&this.k>0))keepIn(p.pos,p.baby?.5:.9);
+    if(!((this.s==='use'||this.s==='guest')&&this.k>0))keepIn(p.pos,p.baby?.5:.9);
     if(this.hint>0)this.hint-=dt}
   dance(dt){const p=this.pet,T=p.T,now=performance.now()/1000,ph=clamp((now-beat.t)/.5),n=beat.n,b4=Math.floor(n/4)%4;p.mood=b4===3?'love':'happy';T.wag=2.6;this.face(dt);T.y=Math.abs(Math.sin(ph*Math.PI))*.11;const s=n%2?1:-1;if(b4===0){T.roll=s*.17;T.hz=-s*.28}else if(b4===1){T.hy=s*.6;T.paw=n%2;T.roll=s*.1}else if(b4===2){p.spin=((n%4+ph)/4)*TAU}else{T.sit=n%2;T.hx=-.25;T.ear=n%2?.8:-.1}if(n!==this.bn){this.bn=n;this.G.fx.emit(pick(['note1','note2','note3']),p.headPos(b),1,{size:.34,up:1.1,spread:.6,life:1.4})}}
   doTrick(dt){const G=this.G,p=this.pet,T=p.T,t=this.t,n=this.d.n,K=TRICK[n],e=clamp(t/K.len),fin=()=>{if(this.k===9)return;this.k=9;p.flipA=p.rollA=p.spin=0;const fresh=!this.off('t'+n);p.hugT=0;G.gain(fresh?5:1,{fun:8,rest:-2});this.rest('t'+n,25);sfx.star();G.fx.emit('star',p.headPos(a),7,{out:1.2,up:1.2});this.go('giggle')};

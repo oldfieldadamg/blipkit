@@ -95,8 +95,10 @@ export class Pet{
     cal.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,0,0],[.01,.11,0],[.05,.2,.01],[.13,.24,.02]].map(p=>new V3(...p))),14,.028,9),leafM));if(!baby){const b=blossom(.12);b.traverse(m=>{if(m.isMesh)m.material=plain('#'+m.material.color.getHexString())});b.position.set(-.24,.03,.3);b.rotation.set(.6,0,.4);cal.add(b)}
     this.hat=this.wear.hat;this.hat.position.set(0,.56,.02);this.wear.face.position.set(0,-.045,.62);head.add(cal,this.hat,this.wear.face);
     const W=new Set(Object.values(this.wear)),E=new Set(this.ears.map(e=>e.o));
+    this.fluff=baby?[]:this.legs.map(l=>l.userData.paw.children[0].children[0]);
     if(baby){for(const l of this.legs){fuse(l.userData.limb,M.skin);fuse(l.userData.paw,M.skin)}fuse(jaw,M.skin);fuse(cal,M.skin);fuse(ruff,M.skin);const h=fuse(head,M.skin,new Set([jaw,cal,this.visor,...W])),t=fuse(torso,M.skin,new Set([neck,ruff,...this.legs,...W]));head.add(this.shell(h.geometry));const ts=this.shell(t.geometry);torso.add(ts);this.barrel=[t,ts];for(const e of this.ears)e.still=true}
     else{const F=new Set(this.fuzz);for(const l of this.legs)bake(l.userData.paw,F);for(const e of this.ears)bake(e.o,F);bake(jaw,new Set([this.tongue]));bake(cal);bake(ruff);bake(head,new Set([jaw,cal,this.visor,...W,...E,...F]))}
+    this.wear.paws=this.legs.map(l=>{const g=new THREE.Group();l.userData.paw.add(g);return g});
     // a plump tail that follows on springs and ends in a berry
     this.chain=Array.from({length:7},()=>this.pos.clone());const R=this.tR=baby?16:34,Q=this.tQ=baby?10:20,n=(R+1)*(Q+1),tg=this.tailG=new THREE.BufferGeometry(),ix=[],sa=[],sb=[],tt=[],re=[];
     for(let i=0;i<=R;i++)for(let j=0;j<=Q;j++){const t=i/R,an=j/Q*TAU;tt.push(lerp(.6,-.02,smooth(.16,.5,t))+smooth(.62,.68,t)*.5+smooth(.8,1,t)*.25);re.push(t*1.3,Math.sin(an)*.13,Math.cos(an)*.13);sa.push(Math.sin(an),Math.cos(an),t*1.25,smooth(.7,.73,t)*smooth(.985,.95,t));sb.push(.15,99);if(i<R&&j<Q){const a=i*(Q+1)+j,b=a+Q+1;ix.push(a,a+1,b,b,a+1,b+1)}}
@@ -104,7 +106,7 @@ export class Pet{
     const tm=mesh(tg,M.skin);tm.frustumCulled=false;scene.add(tm);this.tail=[tm];if(!baby){const tf=this.shell(tg);tf.material=M.brush;tf.frustumCulled=false;scene.add(tf);this.tail.push(tf)}this.curve=new THREE.CatmullRomCurve3(this.chain);
     this.side=Math.random()<.5?-1:1;this.T={};this.P={...EMPTY};this.look=null;this.sq=new Spring(220,13);this.wagT=Math.random()*9;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.hug=new Spring(150,9);this.hugT=0;this.kneadT=Math.random()*9;this.pop=new Spring(170,11,1);this.popT=1;this.quality(12)}
   shell(g){const f=new THREE.Mesh(g,this.M.fuzz);f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
-  quality(n){const c=this.baby?Math.round(n/2):n;for(const f of this.fuzz){f.count=Math.max(1,c);f.visible=c>0}}
+  quality(n){const c=this.baby?Math.round(n/2):n;for(const f of this.fuzz){f.count=Math.max(1,c);f.visible=c>0&&!f.off}}
   tint(g,t){const c=new THREE.Color(),{a,b,milk,cream}=this.pal,A=C(a),B=C(b),M=C(milk),K=C(cream),col=g.attributes.color;for(let i=0;i<t.length;i++){const r=t[i];c.copy(K).lerp(M,smooth(-.12,.2,r)).lerp(A,smooth(.14,.28,r)).lerp(B,smooth(.5,1.2,r)*.6);col.setXYZ(i,c.r,c.g,c.b)}col.needsUpdate=true}
   dye(coat){this.coat=COAT[coat]?coat:'berry';this.pal=COAT[this.coat];this.M.seed.value.set(...this.pal.seed);for(const[g,t]of this.tones)this.tint(g,t)}
   leave(){this.scene.remove(this.root,...this.tail)}

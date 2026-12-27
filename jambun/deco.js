@@ -94,7 +94,7 @@ export const DECO={
   cloudy:{wall:1,name:'Cloud friends',cost:2,w:.95,h:.4,y:2.3,make(g,P){for(const[X,Y,s,c]of[[-.45,.08,1,'#ffffff'],[.5,-.1,.75,P.l]]){for(const[x,y,r]of[[-.26,-.03,.16],[0,.06,.23],[.26,-.02,.17],[0,-.08,.2]])g.add(put(mesh(surface(se(r*s,r*s*.9,.09,2.3),18,14),M(c)),X+x*s,Y+y*s,.05));for(const q of[-1,1])g.add(ba(.022*s,'#4a1d33',X+q*.08*s,Y+.02*s,.145),ba(.026*s,'#ff9db0',X+q*.15*s,Y-.04*s,.13))}}},
   hatch:{wall:1,name:'Heart glass',cost:3,w:.55,h:.55,y:1.8,make(g,P){g.add(put(ext(heartShape(.5),.05,P.a,.05),0,0,0),live(mesh(new THREE.ShapeGeometry(heartShape(.42),20),new THREE.MeshStandardMaterial({color:'#dff1ff',metalness:1,roughness:.04,envMapIntensity:1.7}),0,.005,.105,false)),put(blossom(.1),.36,.4,.08,1.4,0,0))}}};
 
-export const GARDEN=()=>[{k:'litter',x:-4.45,z:-1.3,r:1.3,c:0},{k:'lantern',x:1.9,z:4.1,r:.4,c:0},{k:'lantern',x:-3,z:5.6,r:2.4,c:2}];
+export const GARDEN=()=>[{k:'litter',x:4.3,z:-1.15,r:-.8,c:0},{k:'lantern',x:1.9,z:4.1,r:.4,c:0},{k:'lantern',x:-3,z:5.6,r:2.4,c:2}];
 
 // ---------- one thing in its place
 const see=g=>{const s=new Set();g.traverse(m=>{if(m.userData.live)s.add(m);else if(m.isMesh&&(m.material.metalness>.3||m.material.transparent))s.add(m)});return s};

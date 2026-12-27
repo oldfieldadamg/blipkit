@@ -3,6 +3,8 @@
 <title>Jambun, the strawberry kitten</title>
 <meta name="claude:search" content="A cuddly 3D virtual pet game for kids. Pet, squish, hug and feed Jambun, a soft strawberry kitten who purrs, kneads and rolls over for belly rubs. Works by touch on phones.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7c9cf"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jambun"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/app-180.png"><link rel="icon" href="icons/app-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -25,6 +27,7 @@
   <div id="wish" hidden><img alt=""></div>
   <p id="say" role="status"></p>
   <div id="edit" hidden><button id="eturn"><svg viewBox="0 0 24 24"><path d="M18.500 7.500A8 8 0 1 0 20 12"/><path d="M20 3.500v5h-5"/></svg>Turn</button><button id="ecol"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6zM11 7l6 6"/></svg>Colour</button><button id="eaway"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4zM3 5h18v4H3zM9.500 13h5"/></svg>Put away</button><button id="edone"><svg viewBox="0 0 24 24"><path d="M4.500 12.500l5 5L20 7"/></svg>Done</button></div>
+  <div id="cook" hidden><button id="cundo"><svg viewBox="0 0 24 24"><path d="M8 5L3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/></svg>Undo</button><button id="ckeep"><svg viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM7 10a5 6 0 0 1 10 0M9 14v2.500M15 14v2.500"/></svg>Keep</button><button id="cserve"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0zM2.500 20h19M12 9V6.500"/></svg>Serve!</button></div>
   <footer>
     <div id="sub" hidden></div>
     <div id="tabs" role="tablist"><button role="tab" data-t="trick">Cuddle</button><button role="tab" data-t="fruit">Treats</button><button role="tab" data-t="toy">Toys</button><button role="tab" data-t="home">Home</button><button role="tab" data-t="hat">Style</button></div>
@@ -33,7 +36,8 @@
 </div>
 <div id="wipe"></div>
 <form id="start"><div><h1 id="h">Jambun</h1><p id="blurb">A very soft strawberry kitten lives in this garden. Pet her, squish her cheeks, and see what makes her purr.</p>
-  <label for="name">What will you call her?</label><input id="name" maxlength="12" autocomplete="off" value="Jambun"><fieldset id="pers"></fieldset><p id="pnote"></p><button id="play" disabled>Waking up…</button></div></form>
+  <label for="name">What will you call her?</label><input id="name" maxlength="12" autocomplete="off" value="Jambun"><fieldset id="pers"></fieldset><p id="pnote"></p><button id="play" disabled>Waking up…</button><button id="add" type="button" hidden>Add to Home Screen</button></div></form>
+<div id="how" hidden><div><h2>Put Jambun on your Home Screen</h2><ol id="steps"></ol><button id="howok">Done</button></div></div>
 <script>addEventListener('error',()=>{const b=document.getElementById('play');if(b.disabled){document.getElementById('blurb').textContent="The garden couldn't load. Check the internet connection, then reopen this page. If it still won't start, this device may not support 3D graphics.";b.textContent='Not ready'}},true)</script>
 <script type="module" src="main.js"></script>
 </body></html>
