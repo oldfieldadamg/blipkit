@@ -39,8 +39,8 @@ export class View{
     if(x!=null&&r!==1){const vx=this.v.x,vz=this.v.z;this.slide(-x*(1-r),-y*(1-r));this.v.x=vx;this.v.z=vz}
     if(f<1&&c.zoom<1.25&&!this.tour){const p=this.api.star().pet.pos;if(Math.hypot(p.x-this.at.x,p.z-this.at.z)<2.4)this.lock()}}
   // two fingers: pinch, push along and twist, all at once
-  two(a,b,vw,vh,dt){const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)},o=this.mid;this.mid=m;if(!o){this.twist=0;this.push=0;return}
-    this.zoomBy(o.d/Math.max(20,m.d),m.x-vw/2,m.y-vh/2);const dx=m.x-o.x,dy=m.y-o.y,da=angDiff(o.a,m.a);this.push=(this.push||0)+Math.hypot(dx,dy);if(!this.free&&this.push>30)this.loose();if(this.free)this.slide(dx,dy,dt,m.x,m.y);
+  two(a,b,vw,vh,dt){const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)},o=this.mid;this.mid=m;if(!o){this.twist=0;this.from=m;return}
+    this.zoomBy(o.d/Math.max(20,m.d),m.x-vw/2,m.y-vh/2);const dx=m.x-o.x,dy=m.y-o.y,da=angDiff(o.a,m.a);/* fingers report one after the other, so the middle wobbles during any pinch: only a real push counts */if(!this.free&&Math.hypot(m.x-this.from.x,m.y-this.from.y)>38)this.loose();if(this.free)this.slide(dx,dy,dt,m.x,m.y);
     this.twist+=da;if(Math.abs(this.twist)>.26||this.spun){this.spun=true;this.cam.yaw+=da}}
   lift2(){this.mid=null;this.spun=false}
   // is she in the picture?
@@ -48,10 +48,10 @@ export class View{
   // any touch: the tour stops on the spot and the touch does what it would always do
   poke(){this.quiet=0;if(!this.tour)return;this.tour=null;this.v.set(0,0,0);this.rest=Math.max(this.rest,30);this.cam.zoom=this.dist/this.base;this.at.set(this.G.focus.x,0,this.G.focus.z);const p=this.api.star().pet.pos;if(Math.hypot(p.x-this.at.x,p.z-this.at.z)<Math.min(1.6,this.half*.6)&&this.cam.zoom<=CLOSE)this.lock()}
   // where to look while following: she may move about in the middle of the picture before the view comes along, and kittens beside her are drawn in
-  follow(dt,p,k,busy){const f=this.G.focus,hw=Math.min(this.half,4),run=p.speed>.25;this.still=run?0:this.still+dt;const rest=this.still>.7;this.dz=damp(this.dz,rest?0:Math.min(.85,.24*hw),rest?.9:6,dt);
+  follow(dt,p,k,busy){const f=this.G.focus,hw=Math.min(this.half,4),run=p.speed>.25;this.still=run?0:this.still+dt;const rest=this.still>.7,near=smooth(.42,.85,this.cam.zoom);this.dz=damp(this.dz,rest?0:Math.min(.85,.24*hw)*near,rest?.9:6,dt);
     let mx=0,mz=0,n=0;for(const o of this.api.here()){const q=o.pet;if(q===p||q.hidden)continue;const x=q.pos.x-p.pos.x,z=q.pos.z-p.pos.z,d=Math.hypot(x,z);if(d<3.4){const w=1-d/3.4;mx+=x*w;mz+=z*w;n+=w}}
     if(n&&!busy){const l=Math.hypot(mx,mz)/n||1,m=Math.min(l*.3,.2*hw)/l/n;mx*=m;mz*=m}else mx=mz=0;this.mate.x=damp(this.mate.x,mx,.8,dt);this.mate.z=damp(this.mate.z,mz,.8,dt);
-    const a=run?Math.min(.22*hw,p.speed*.16):0,tx=p.pos.x*k+this.mate.x+Math.sin(p.yaw)*a,tz=p.pos.z*k+this.mate.z+Math.cos(p.yaw)*a,dx=tx-f.x,dz=tz-f.z,L=Math.hypot(dx,dz),e=L>this.dz?1-this.dz/L:0;return{x:f.x+dx*e,z:f.z+dz*e}}
+    const a=run?Math.min(.3*hw,p.speed*.2):0;let ox=p.pos.x*(k-1)+this.mate.x+Math.sin(p.yaw)*a,oz=p.pos.z*(k-1)+this.mate.z+Math.cos(p.yaw)*a;/* never so far to the side that she leaves a narrow screen */const O=Math.hypot(ox,oz),lim=.42*hw*near;if(O>lim){ox*=lim/O;oz*=lim/O}const tx=p.pos.x+ox,tz=p.pos.z+oz,dx=tx-f.x,dz=tz-f.z,L=Math.hypot(dx,dz),e=L>this.dz?1-this.dz/L:0;return{x:f.x+dx*e,z:f.z+dz*e}}
   update(dt,hands){const ok=this.api.tour();this.quiet=hands?0:this.quiet+dt;this.rest-=dt;this.hurry-=dt;if(!this.api.can()){if(this.free||this.tour)this.lock();return}
     const p=this.api.star().pet.pos;if(this.tour){if(ok)this.play(dt);else this.lock()}
     else if(this.free){if(!this.drag&&!hands){this.at.x+=this.v.x*dt;this.at.z+=this.v.z*dt;this.v.multiplyScalar(Math.exp(-dt*5));const l=this.lim,d=Math.hypot(this.at.x,this.at.z);if(d>l){const e=l+(d-l)*Math.exp(-dt*7);this.at.multiplyScalar(e/d)}}

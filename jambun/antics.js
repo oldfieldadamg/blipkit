@@ -1,5 +1,5 @@
 // Personalities and the endless supply of silly things kittens do. Mum and babies share all of these.
-import {TAU,V3,clamp,lerp,smooth,rand,pick} from './util.js';
+import {TAU,V3,clamp,lerp,smooth,rand,pick,angDiff} from './util.js';
 import {sfx} from './audio.js';
 const a=new V3(),b=new V3();
 export const PERS={
@@ -13,6 +13,8 @@ const hop=(p,v)=>p.jump(v*(p.baby?.72:1)),step=(s,n)=>s.n===n?false:(s.n=n,true)
 // each antic runs until it returns true. p = pet, T = pose, t = seconds in, s = scratch, G = game
 export const ANTIC={
   tail:{say:'is chasing that sneaky tail!',run(p,T,t,s,G){if(t<2.3){const k=t*t*2.2;p.mood='focus';p.spin=-k;T.hy=.95;T.hx=.2;T.wag=3;T.roll=.1;if(step(s,Math.floor(k/3)))sfx.step();return}if(t<3.8){p.spin=0;p.mood='dizzy';T.roll=Math.sin(t*7)*.2;T.hz=Math.sin(t*6)*.3;T.blep=1;return}if(!s.f){s.f=1;p.sq.v-=6;sfx.aww(p.pitch)}T.belly=1;p.mood='dizzy';T.blep=1;return t>5.4}},
+  // only when somebody is looking at her from very near
+  boop:{near:1,say:'pressed her nose to the glass!',run(p,T,t,s,G){const c=G.camera.position;p.look=c;p.yaw+=angDiff(p.yaw,Math.atan2(c.x-p.pos.x,c.z-p.pos.z))*.09;p.mood=t<1?'wow':t<2.1?'closed':'happy';T.wag=1.6;T.ear=.1;T.cheek=t>1?.8:0;if(t>.55&&t<1)drift(p,.017*p.z);else if(t>1.9&&t<2.35)drift(p,-.017*p.z);if(t>1.02&&step(s,1)){sfx.boop();p.sq.v-=4;G.smudge(p)}if(t>2.1&&!s.g){s.g=1;sfx.chirp(p.pitch);G.fx.emit('heart',p.headPos(a),3,{spread:.3*p.z+.05,size:.12+.1*p.z})}return t>3.2}},
   sneeze:{say:'did a sneeze!',run(p,T,t,s,G){p.mood=t<.7?'dizzy':t<1?'closed':t<2?'wow':'happy';T.hx=t<.7?-.45*clamp(t*2):t<1?.5:0;T.jaw=t<.8?.7:0;if(t>.7&&step(s,1)){sfx.sneeze(p.pitch);p.sq.v-=6;hop(p,2.4);G.fx.emit('spark',p.mouth(b),10,{out:1.6,size:.14,life:.6})}if(t>.7&&t<1.1)drift(p,-.028*p.z);return t>2.6}},
   tilt:{say:'has a question. Mrrp?',run(p,T,t,s,G){p.look=G.camera.position;p.mood='wow';T.sit=1;const k=Math.floor(t/1.1);T.hz=(k%2?-1:1)*.42;T.ear=-.15;if(step(s,k)&&k<3)sfx.ask(p.pitch*(1+k*.06));return t>3.2}},
   blep:{say:'forgot to put her tongue away.',run(p,T,t){T.sit=1;T.blep=1;p.mood='open';T.hz=Math.sin(t*.9)*.12;return t>3.6}},
