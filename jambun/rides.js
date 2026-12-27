@@ -68,7 +68,7 @@ export const RIDES={
       for(const[an,y]of[[2.4,1.5],[3.9,3.2],[-.9,3.5],[.55,3.1]]){const q=new THREE.Group();q.rotation.y=an;q.position.y=y;q.add(put(cy(.22,.22,.06,P.a),0,0,.99,1.57),put(cy(.16,.16,.07,'#fff0b8'),0,0,.995,1.57));g.add(q)}
       const top=H+1.5;g.add(to(1.0,.13,P.a,0,top));{const b=berry(1.3,1.35,{seg:64,rings:44,k:.42,cap:.92,leaves:9});b.position.y=top+1.12;g.add(b)}
       // the landing at the top, with a little fence
-      g.add(cy(.98,.86,.16,P.l,R-.02,H-.13,.82),to(.96,.05,P.a,R-.02,H-.05,.82));for(let i=0;i<=6;i++){const an=lerp(-.62,Math.PI*.72,i/6);g.add(cy(.032,.032,.5,P.w,R+Math.sin(an)*.93,H+.17,.82+Math.cos(an)*.93,10))}g.add(tube(Array.from({length:9},(_,i)=>{const an=lerp(-.62,Math.PI*.72,i/8);return[R+Math.sin(an)*.93,H+.43,.82+Math.cos(an)*.93]}),.045,P.a));
+      g.add(cy(.98,.86,.16,P.l,R-.02,H-.13,.82),tube(Array.from({length:23},(_,i)=>{const an=lerp(-.72,Math.PI*.78,i/22);return[R-.02+Math.sin(an)*.96,H-.05,.82+Math.cos(an)*.96]}),.05,P.a));for(let i=0;i<=6;i++){const an=lerp(-.62,Math.PI*.72,i/6);g.add(cy(.032,.032,.5,P.w,R+Math.sin(an)*.93,H+.17,.82+Math.cos(an)*.93,10))}g.add(tube(Array.from({length:9},(_,i)=>{const an=lerp(-.62,Math.PI*.72,i/8);return[R+Math.sin(an)*.93,H+.43,.82+Math.cos(an)*.93]}),.045,P.a));
       // candy-striped posts outside the lower turn hold the upper one up
       for(const an of[-585,-512,-440,-630]){const r=an*Math.PI/180,s=(r+3.5*Math.PI)/(3*Math.PI),h=lerp(H,.56,s-Math.sin(TAU*s)/TAU*.5)+.06;for(let i=0,n=Math.ceil(h/.22);i<n;i++)g.add(cy(.075,.075,h/n,i%2?P.w:P.a,Math.sin(r)*3.0,(i+.5)*h/n,Math.cos(r)*3.0,14));g.add(ba(.12,'#ffd166',Math.sin(r)*3.0,h+.04,Math.cos(r)*3.0))}}},
 
@@ -121,8 +121,8 @@ export const RIDES={
     use:{many:3,from:()=>[0,0,2.75],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,Y=.46;if(d.spot===undefined){const L=[...u.crew].filter(o=>o!==c).map(o=>o.d.spot);d.spot=p.baby?[1,2,0].find(i=>!L.includes(i))??1:0}
       const[x,z]=[[0,-.15],[-1.05,.18],[1.05,.18]][d.spot];
       if(!d.st){if(leap(X,u.at(0,Y,1.15),.5,.4)){next(d,c.t);u.puff(0,1.15);sfx.jelly()}return}
-      if(d.st===1){if(leap(X,u.at(x,Y,z),.45,.5)){next(d,c.t);u.puff(x,z);d.n=0;d.len=0;d.left=pick([7,8,9])}return}
-      if(d.st===2){if(!d.air){seat(X,x,Y-.2*Math.sin(clamp(t/.22)*Math.PI),z,d.y0??0);if(t>.22||d.n===0){d.n++;if(d.n>d.left||c.d.len===0){next(d,c.t);return}d.air=1;d.t0=c.t;d.f=null;d.hi=(p.baby?.75:.62)+Math.min(.5,d.n*.08);d.L=2*Math.sqrt(2*d.hi/12);const q=Math.random();d.flip=d.hi>.9&&q<.45?pick([1,-1]):0;d.spin=!d.flip&&q<.75?1:0;d.flop=!d.flip&&!d.spin;sfx.boing();if(Math.random()<.25)sfx.giggle(p.pitch)}return}
+      if(d.st===1){if(leap(X,u.at(x,Y,z),.45,.5)){next(d,c.t);u.puff(x,z);d.n=0;d.left=pick([7,8,9])}return}
+      if(d.st===2){if(!d.air){seat(X,x,Y-.17*(p.baby?.4:1)*Math.sin(clamp(t/.22)*Math.PI),z,d.y0??0);if(t>.22||d.n===0){d.n++;if(d.n>d.left||c.d.len===0){next(d,c.t);return}d.air=1;d.t0=c.t;d.f=null;d.hi=(p.baby?.75:.62)+Math.min(.5,d.n*.08);d.L=2*Math.sqrt(2*d.hi/12);const q=Math.random();d.flip=d.hi>.9&&q<.45?pick([1,-1]):0;d.spin=!d.flip&&q<.75?1:0;d.flop=!d.flip&&!d.spin;sfx.boing();if(Math.random()<.25)sfx.giggle(p.pitch)}return}
         T.wag=2.6;p.mood=d.n%3?'star':'happy';if(d.flop){T.lie=.9;T.stretch=.6}if(leap(X,u.at(x,Y,z),d.L,d.hi,{flip:d.flip,spin:d.spin,yaw:u.o.rotation.y+(d.y0??0)})){d.air=0;d.t0=c.t;u.puff(x,z);d.y0=rand(-.5,.5)}return}
       if(d.st===3){if(leap(X,u.at(0,Y,1.3),.45,.5)){next(d,c.t);u.puff(0,1.3)}return}
       return off(X,[d.spot===1?-.7:d.spot===2?.7:0,0,2.85],.45,.5)}},
