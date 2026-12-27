@@ -107,7 +107,7 @@ class Piece{constructor(D,data,parent){this.D=D;this.data=data;this.def=DECO[dat
   at(x=0,y=0,z=0){return this.i.localToWorld(new V3(x,y,z))}
   set(){const d=this.data;if(this.wall){const r=this.D.room.rAt(d.y)-.03;this.o.position.set(Math.sin(d.a)*r,d.y,Math.cos(d.a)*r);this.o.rotation.y=d.a+Math.PI;if(!this.bent)this.bend(r)}
     else{let y=height(d.x,d.z);if(!indoors()&&!this.def.still){const R=this.def.d*.8,e=(x,z)=>height(d.x+x,d.z+z);if(this.def.flat){const n=new V3(e(-R,0)-e(R,0),2*R,e(0,-R)-e(0,R)).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),n.applyAxisAngle(new V3(0,1,0),-d.r));this.i.quaternion.copy(q);y=(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4+.03}else y=Math.min(y,(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4)-.015}
-      this.o.position.set(d.x,y+(this.def.flat&&place.room?.004*(1+this.D.list.indexOf(this)%4):0),d.z);this.o.rotation.y=d.r}
+      this.o.position.set(d.x,y+(d.up||0)+(this.def.flat&&place.room?.004*(1+this.D.list.indexOf(this)%4):0),d.z);this.o.rotation.y=d.r}
     this.o.updateMatrixWorld(true);this._c=null}
   // wall things follow the curve of the wall
   bend(R){this.bent=true;const v=new V3(),m=new THREE.Matrix4(),n=new THREE.Matrix4();this.i.updateMatrixWorld(true);const inv=this.i.matrixWorld.clone().invert();this.i.traverse(o=>{if(!o.isMesh)return;m.multiplyMatrices(inv,o.matrixWorld);n.copy(m).invert();const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);const a=v.x/R,q=R-v.z;v.x=q*Math.sin(a);v.z=R-q*Math.cos(a);v.applyMatrix4(n);p.setXYZ(i,v.x,v.y,v.z)}p.needsUpdate=true})}

@@ -54,7 +54,7 @@ class Balls{constructor(R,y,n=120,r=.145){this.R=R;const im=this.o=live(new THRE
 const lane=i=>i?.86:-.86;
 export const RIDES={
   // ---- a helter-skelter wound round a strawberry tower
-  skelter:{name:'Swirly slide',d:2.4,tall:6.8,still:1,c:[[0,-.72,2.3],[-1.95,.5,.95],[-1.95,1.45,.95],[1.95,.35,.95],[.78,2.9,.14],[3,0,.14],[2.12,-2.12,.14],[-1.41,-2.65,.14],[-2.95,.52,.14]],cam:{y:2.35,zoom:1.62,pitch:.2,yaw:.3},
+  skelter:{name:'Swirly slide',d:2.4,tall:6.8,still:1,c:[[0,-.72,2.3],[-1.95,.5,.95],[-1.95,1.45,.95],[1.95,.35,.95],[3,0,.14],[2.12,-2.12,.14],[-1.41,-2.65,.14],[-2.95,.52,.14]],cam:{y:2.35,zoom:1.62,pitch:.2,yaw:.3},
     use:{many:3,from:()=>[0,0,2.1],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,H=u.H;
       if(!d.st){const e=clamp(t/.95);seat(X,0,0,lerp(2.1,.72,e),Math.PI,0,9);p.speed=1.5;c.seatY=null;p.mood='happy';if(e>.62)p.popT=0;if(e>=1){next(d,c.t);p.speed=0}return}
       if(d.st===1){seat(X,1.95,H,.62,Math.PI);p.popT=0;p.speed=0;if(t>.55&&![...u.crew].some(o=>o!==c&&o.d.st>1&&(o.d.s||0)<2.6&&o.d.st<4)){p.popT=1;p.pop.x=.05;p.pop.v=6;sfx.pop();sfx.ask(p.pitch);G.fx.emit('spark2',p.headPos(a),6,{out:1,size:.18});next(d,c.t)}return}
@@ -70,7 +70,7 @@ export const RIDES={
       // the landing at the top, with a little fence
       g.add(cy(.98,.86,.16,P.l,R-.02,H-.13,.82),to(.96,.05,P.a,R-.02,H-.05,.82));for(let i=0;i<=6;i++){const an=lerp(-.62,Math.PI*.72,i/6);g.add(cy(.032,.032,.5,P.w,R+Math.sin(an)*.93,H+.17,.82+Math.cos(an)*.93,10))}g.add(tube(Array.from({length:9},(_,i)=>{const an=lerp(-.62,Math.PI*.72,i/8);return[R+Math.sin(an)*.93,H+.43,.82+Math.cos(an)*.93]}),.045,P.a));
       // candy-striped posts outside the lower turn hold the upper one up
-      for(const an of[-585,-512,-440,-345,-630]){const r=an*Math.PI/180,s=(r+3.5*Math.PI)/(3*Math.PI),h=lerp(H,.56,s-Math.sin(TAU*s)/TAU*.5)+.06;for(let i=0,n=Math.ceil(h/.22);i<n;i++)g.add(cy(.075,.075,h/n,i%2?P.w:P.a,Math.sin(r)*3.0,(i+.5)*h/n,Math.cos(r)*3.0,14));g.add(ba(.12,'#ffd166',Math.sin(r)*3.0,h+.04,Math.cos(r)*3.0))}}},
+      for(const an of[-585,-512,-440,-630]){const r=an*Math.PI/180,s=(r+3.5*Math.PI)/(3*Math.PI),h=lerp(H,.56,s-Math.sin(TAU*s)/TAU*.5)+.06;for(let i=0,n=Math.ceil(h/.22);i<n;i++)g.add(cy(.075,.075,h/n,i%2?P.w:P.a,Math.sin(r)*3.0,(i+.5)*h/n,Math.cos(r)*3.0,14));g.add(ba(.12,'#ffd166',Math.sin(r)*3.0,h+.04,Math.cos(r)*3.0))}}},
 
   // ---- two rainbow slides side by side, for racing into the ball pool
   racer:{name:'Race slide',d:1.8,tall:3.2,still:1,c:[[-.95,-2.4,1.0],[.95,-2.4,1.0],[-.95,-1,1.0],[.95,-1,1.0],[-.95,.5,1.0],[.95,.5,1.0],[-.8,1.6,1.0],[.8,1.6,1.0],[0,3.35,1.62],[-.86,-3.85,.6],[.86,-3.85,.6]],cam:{y:1.35,zoom:1.38,pitch:.3,yaw:.42},
@@ -122,7 +122,7 @@ export const RIDES={
       const[x,z]=[[0,-.15],[-1.05,.18],[1.05,.18]][d.spot];
       if(!d.st){if(leap(X,u.at(0,Y,1.15),.5,.4)){next(d,c.t);u.puff(0,1.15);sfx.jelly()}return}
       if(d.st===1){if(leap(X,u.at(x,Y,z),.45,.5)){next(d,c.t);u.puff(x,z);d.n=0;d.len=0;d.left=pick([7,8,9])}return}
-      if(d.st===2){if(!d.air){seat(X,x,Y-.2*Math.sin(clamp(t/.22)*Math.PI),z,d.y0??0);if(t>.22||d.n===0){d.n++;if(d.n>d.left){next(d,c.t);return}d.air=1;d.t0=c.t;d.f=null;d.hi=(p.baby?.75:.62)+Math.min(.5,d.n*.08);d.L=2*Math.sqrt(2*d.hi/12);const q=Math.random();d.flip=d.hi>.9&&q<.45?pick([1,-1]):0;d.spin=!d.flip&&q<.75?1:0;d.flop=!d.flip&&!d.spin;sfx.boing();if(Math.random()<.25)sfx.giggle(p.pitch)}return}
+      if(d.st===2){if(!d.air){seat(X,x,Y-.2*Math.sin(clamp(t/.22)*Math.PI),z,d.y0??0);if(t>.22||d.n===0){d.n++;if(d.n>d.left||c.d.len===0){next(d,c.t);return}d.air=1;d.t0=c.t;d.f=null;d.hi=(p.baby?.75:.62)+Math.min(.5,d.n*.08);d.L=2*Math.sqrt(2*d.hi/12);const q=Math.random();d.flip=d.hi>.9&&q<.45?pick([1,-1]):0;d.spin=!d.flip&&q<.75?1:0;d.flop=!d.flip&&!d.spin;sfx.boing();if(Math.random()<.25)sfx.giggle(p.pitch)}return}
         T.wag=2.6;p.mood=d.n%3?'star':'happy';if(d.flop){T.lie=.9;T.stretch=.6}if(leap(X,u.at(x,Y,z),d.L,d.hi,{flip:d.flip,spin:d.spin,yaw:u.o.rotation.y+(d.y0??0)})){d.air=0;d.t0=c.t;u.puff(x,z);d.y0=rand(-.5,.5)}return}
       if(d.st===3){if(leap(X,u.at(0,Y,1.3),.45,.5)){next(d,c.t);u.puff(0,1.3)}return}
       return off(X,[d.spot===1?-.7:d.spot===2?.7:0,0,2.85],.45,.5)}},
@@ -139,7 +139,7 @@ export const RIDES={
   // ---- teacups on a turning saucer
   cups:{name:'Teacups',d:2.2,tall:1,still:1,c:[[0,0,2.42]],cam:{y:.9,zoom:1.3,pitch:.42,yaw:1.35},
     use:{many:3,from:()=>[0,0,3.05],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0;if(d.cup===undefined){const L=[...u.crew].filter(o=>o!==c).map(o=>o.d.cup),free=[0,1,2].filter(i=>!L.includes(i));d.cup=free.sort((i,j)=>Math.abs(angDiff(0,u.ang+i*TAU/3))-Math.abs(angDiff(0,u.ang+j*TAU/3)))[0]??0}
-      const an=u.ang+d.cup*TAU/3,x=Math.sin(an)*1.32,z=Math.cos(an)*1.32,y=p.baby?.62:.3;
+      const an=u.ang+d.cup*TAU/3,x=Math.sin(an)*1.32,z=Math.cos(an)*1.32,y=p.baby?.66:.45;
       if(!d.st){if(!d.go&&Math.abs(angDiff(an,0))>.55&&t<9){u.want=Math.max(u.want||0,.7);p.look=u.at(x,1,z);T.sit=1;p.mood='star';const o=u.at(0,0,3.05);p.pos.x=damp(p.pos.x,o.x,6,X.dt);p.pos.z=damp(p.pos.z,o.z,6,X.dt);c.seatY=null;c.turn(u.o.position.x,u.o.position.z,X.dt);d.t0=c.t-Math.min(t,9);d.wt=(d.wt||0)+X.dt;if(d.wt<6)return}
         if(!d.go){d.go=1;d.t0=c.t;d.f=null;return}if(leap(X,u.at(x,y,z),.62,1.0)){next(d,c.t);sfx.clack();sfx.squish(p.pitch);d.y0=0}return}
       if(d.st===1){d.sp=damp(d.sp||0,t<6.5?2.4:0,1.2,X.dt);d.y0=(d.y0||0)+d.sp*X.dt;seat(X,x,y,z,an+d.y0,0,9);T.sit=1;T.tuck=1;T.wag=1.6;T.hz=Math.sin(t*3)*.12;T.roll=.07*d.sp/2.4;p.mood=t<2?'happy':t<5.5?'star':t<8?'dizzy':'happy';u.cups[d.cup].userData.v=d.sp;if(Math.floor(t/1.1)!==d.b){d.b=Math.floor(t/1.1);sfx.note(4+(d.b*2+d.cup*3)%11);G.fx.emit(pick(['note1','note2','star']),p.headPos(a),1,{size:.24,up:.9,spread:.3,life:1.1})}
@@ -148,7 +148,7 @@ export const RIDES={
     make(g,P,u){g.add(cy(2.36,2.5,.14,P.w,0,.07,0,64));const s=live(new THREE.Group()),q=new THREE.Group();s.position.y=.14;s.add(q);q.add(mesh(surface(disc(2.3,.075,4),64,12),M('#ffc7d6'),0,.05,0));for(let i=0;i<24;i++){const an=i/24*TAU;q.add(put(mesh(surface(se(.13,.03,.09,2.4),10,6),M(i%2?'#ffffff':'#ffe08a')),Math.sin(an)*2.12,.115,Math.cos(an)*2.12,0,an,0))}
       // a sugar bowl in the middle
       q.add(la([[0,.1],[.24,.1],[.34,.3],[.3,.5],[.2,.56],[0,.58]],P.a),ba(.09,'#ffd166',0,.66,0));for(const k of[-1,1])q.add(put(mesh(new THREE.TorusGeometry(.12,.035,8,20)),k*.36,.36,0));q.children.at(-1).material=q.children.at(-2).material=M(P.w);fuse(q);
-      u.cups=[0,1,2].map(i=>{const c=new THREE.Group(),h=new THREE.Group(),an=i*TAU/3,col=['#ff9dbb','#ffd982','#a9e0c4'][i];h.add(la([[0,.05],[.45,.05],[.5,.1],[.52,.13],[.68,.3],[.8,.56],[.84,.8],[.87,.82],[.83,.85],[.79,.8],[.74,.56],[.62,.33],[.45,.2],[0,.18]],col,0,0,0,48),to(.85,.035,'#ffffff',0,.83));for(let k=0;k<6;k++){const b=k/6*TAU;h.add(put(ext(heartShape(.085),.012,'#ffffff',.01),Math.sin(b)*.765,.5,Math.cos(b)*.765,-.42,b,0));h.children.at(-1).rotation.order='YXZ'}h.add(put(mesh(new THREE.TorusGeometry(.2,.05,10,24),M(col)),.9,.5,0));c.add(h);fuse(h);c.position.set(Math.sin(an)*1.32,.1,Math.cos(an)*1.32);s.add(c);return c});g.add(s);
+      u.cups=[0,1,2].map(i=>{const c=new THREE.Group(),h=new THREE.Group(),an=i*TAU/3,col=['#ff9dbb','#ffd982','#a9e0c4'][i];h.add(la([[0,.05],[.5,.05],[.55,.1],[.57,.13],[.8,.28],[.93,.54],[.97,.8],[1,.82],[.96,.85],[.92,.8],[.88,.56],[.76,.33],[.55,.19],[0,.17]],col,0,0,0,48),to(.98,.037,'#ffffff',0,.83));for(let k=0;k<6;k++){const b=k/6*TAU;h.add(put(ext(heartShape(.085),.012,'#ffffff',.01),Math.sin(b)*.9,.5,Math.cos(b)*.9,-.42,b,0));h.children.at(-1).rotation.order='YXZ'}h.add(put(mesh(new THREE.TorusGeometry(.2,.05,10,24),M(col)),1.03,.52,0));c.add(h);fuse(h);c.position.set(Math.sin(an)*1.32,.1,Math.cos(an)*1.32);s.add(c);return c});g.add(s);
       u.ang=0;u.sp=0;u.tick=dt=>{const n=[...u.crew||[]].filter(o=>o.d.st).length,w=n?.95:Math.max(0,u.want||0);u.want=0;u.sp=damp(u.sp,w,1.1,dt);u.ang=(u.ang+u.sp*dt)%TAU;s.rotation.y=u.ang;for(const c of u.cups){const q=c.userData;c.rotation.y+=(q.v||0)*dt;q.v=0}}}},
 
   // ---- up and down, up and down
@@ -165,10 +165,10 @@ export const RIDES={
         const one=n===1?L[0]:null,w=one?1:.01;if(one)f.position.x=-one.d.side*1.98,f.rotation.y=one.d.side*Math.PI/2;f.scale.setScalar(damp(f.scale.x,w,8,dt));f.visible=f.scale.x>.03;f.position.y=.1}}},
 
   // ---- springy animals to rock on
-  rocker:{name:'Rocking bunny',d:.8,tall:1,still:1,c:[[0,0,.66]],cam:{y:.9,zoom:.86,pitch:.2,yaw:.7},
+  rocker:{name:'Rocking bunny',d:.8,tall:1,still:1,c:[[0,0,.66]],cam:{y:1.15,zoom:1.06,pitch:.2,yaw:.7},
     use:{from:()=>[1.45,0,0],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,s=u.top;const sp=()=>{s.updateWorldMatrix(true,false);return u.i.worldToLocal(s.localToWorld(a.set(0,p.baby?.63:.6,p.baby?.02:-.12)))};
       if(!d.st){const w=sp();if(leap(X,u.at(w.x,w.y,w.z),.5,.75,{yaw:u.o.rotation.y})){next(d,c.t);u.v+=2;sfx.boing()}return}
-      if(d.st===1){const w=sp();seat(X,w.x,w.y,w.z,0,u.x,10);T.sit=1;T.wag=2.2;T.ear=.3;T.jaw=u.v>0?.35:0;p.mood=Math.sin(t*2)>0?'star':'happy';u.go=t<7&&c.d.len!==0?1:0;const b=u.v>0;if(b!==d.b){d.b=b;if(b){sfx.squeak(.6);if(Math.random()<.3)sfx.yip(p.pitch)}}if(t>8)next(d,c.t);return}
+      if(d.st===1){const w=sp();seat(X,w.x,w.y,w.z,0,u.x,10);T.sit=1;T.wag=2.2;T.ear=.3;T.jaw=u.v>0?.35:0;p.mood=Math.sin(t*2)>0?'star':'happy';u.go=t<7&&c.d.len!==0?1:0;const b=u.v>0;if(b!==d.b){d.b=b;if(b){sfx.squeak(.6);if(Math.random()<.3)sfx.yip(p.pitch)}}if(t>8||t>1&&c.d.len===0)next(d,c.t);return}
       return off(X,[p.baby?1.2:1.55,0,0],.4,.5)}},
     make(g,P,u){g.add(cy(.42,.48,.1,P.w,0,.05));{const pts=[];for(let i=0;i<=60;i++){const an=i/60*TAU*4,y=.1+i/60*.32;pts.push([Math.sin(an)*.2,y,Math.cos(an)*.2])}g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new V3(...q))),140,.035,8),M('#ffd166',{roughness:.3})))}
       const s=u.top=live(new THREE.Group()),q=new THREE.Group();s.position.y=.36;s.add(q);q.add(mesh(surface(d=>{const p=se(.42,.3,.72,2.3)(d);if(p.y>0)p.y*=1-.25*Math.exp(-(((p.z+.1)/.4)**2));return p},34,24),M(P.a),0,.34,0),mesh(surface(se(.3,.29,.3,2.2),26,20),M(P.a),0,.74,.82));q.add(mesh(surface(se(.14,.1,.1,2),14,10),M('#ffffff'),0,.67,1.06),ba(.035,'#ff5f7e',0,.73,1.15));
@@ -189,7 +189,7 @@ export const RIDES={
       const K=[0,0,0].map(()=>new Spring(180,7,0));u.zap=i=>{K[i].v+=2.6};u.tick=dt=>K.forEach((s,i)=>{const x=s.step(0,dt);u.o3[i].scale.set(1+x*.2,1+x*.35,1+x*.35)})}},
 
   // ---- hop on the tiles and they sing
-  scotch:{name:'Hopscotch',d:.7,flat:.055,still:1,c:[-3,-2,-1,0,1,2,3].map(i=>[0,i*.98,.62]),cam:{y:.7,zoom:1.05,pitch:.34,yaw:.5},
+  scotch:{name:'Hopscotch',d:.7,flat:.055,still:1,c:[-3,-2,-1,0,1,2,3].map(i=>[0,i*.98,.62]),cam:{y:.8,zoom:1.12,pitch:.56,yaw:.12},
     use:{many:3,from:()=>[0,0,-4.1],ready:u=>![...u.crew||[]].some(o=>(o.d.i|0)<2),run(X){const{c,u,p,T,d,G}=X;d.i??=0;if(d.i<7){const w=u.at(u.tx[d.i],.06,(d.i-3)*.98);if(leap(X,w,.34,p.baby?.5:.42,{yaw:u.o.rotation.y,spin:d.i===3||d.i===6?1:0,soft:3})){sfx.note([0,2,4,5,7,9,11][d.i]+4);u.hit[d.i]=1;G.fx.emit(pick(['note1','note2','note3']),p.headPos(a),1,{size:.26,up:1,spread:.2,life:1.1});d.i++;d.t0=c.t;d.f=null;if(d.i===7&&c.star)G.say('Do re mi fa so la ti… do!')}p.mood='star';T.wag=2.4;return}
       return off(X,[0,0,p.baby?3.95:4.25],.3,.36)}},
     make(g,P,u){u.tx=[0,.1,-.1,.1,-.1,.1,0];u.hit=[0,0,0,0,0,0,0];u.tiles=u.tx.map((x,i)=>{const h=live(new THREE.Group()),q=new THREE.Group();q.add(bx(1.12,.1,.86,RB[i%6],0,0,0,8),put(ext(heartShape(.2),.012,'#ffffff',.008),0,.05,.03,-Math.PI/2));fuse(q);h.add(q);h.position.set(x,.0,(i-3)*.98);g.add(h);return h});u.tick=dt=>u.hit.forEach((k,i)=>{u.hit[i]=damp(k,0,5,dt);u.tiles[i].position.y=-.03*Math.sin(u.hit[i]*Math.PI)})}}
