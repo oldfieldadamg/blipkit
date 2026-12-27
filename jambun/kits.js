@@ -63,7 +63,7 @@ export class Kit extends Brain{
     if(!mv)p.speed=damp(p.speed,0,12,dt);
     if(!/ride|hop|house/.test(this.s)){for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}
       const push=(o,r)=>{const dx=p.pos.x-o.x,dz=p.pos.z-o.z,q=Math.hypot(dx,dz)||.01;if(q<r){const k=(r-q)*Math.min(1,dt*9);p.pos.x+=dx/q*k;p.pos.z+=dz/q*k}};push(m.pos,.9);for(const o of G.kits)if(o!==this&&!/ride|hop|house/.test(o.s))push(o.pet.pos,.58);
-      const r=Math.hypot(p.pos.x,p.pos.z);if(!inside(p.pos.x,p.pos.z,.8)){p.pos.x-=p.pos.x/r*.06;p.pos.z-=p.pos.z/r*.06}floor=height(p.pos.x,p.pos.z)}
+      for(let i=0;i<30&&!inside(p.pos.x,p.pos.z,.8);i++){p.pos.x*=.99;p.pos.z*=.99}floor=height(p.pos.x,p.pos.z)}
     if(p.flaps?.length)for(const f of p.flaps)f.rotation.y=f.userData.s*(-.55+Math.sin(G.t*(p.air?26:7)+1)*.32);
     p.update(dt,G.t+this.slot*1.7,floor)}
 }

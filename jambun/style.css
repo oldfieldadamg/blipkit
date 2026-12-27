@@ -58,3 +58,4 @@ h1{margin:0;font-size:clamp(44px,12vw,58px);line-height:1.05;font-weight:700;col
 #start #pnote{font-size:15px;margin:6px 2px 12px}#start.kit #pers,#start.kit #pnote{display:none}
 @media(max-height:480px){#pnote{display:none}#pers{margin-bottom:10px}.note{font-size:13px}.it em{font-size:12px;top:2px;left:2px}}
 @media(max-width:720px){#start div{padding:16px 20px 20px}#start p{font-size:16px;margin:4px 0 10px}#name{height:46px;margin-bottom:10px}}
+@media(max-width:430px){#tag{font-size:18px;padding-right:14px;gap:6px}#call,#night,#qual,#sound{width:43px;height:43px}}
