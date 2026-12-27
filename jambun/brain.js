@@ -1,11 +1,12 @@
 // What the big kitten decides to do, moment to moment.
+import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,rand,pick,angDiff,smooth} from './util.js';
-import {height,inside,keepIn,place,BED,POND} from './world.js';
+import {height,inside,keepIn,place,bedH,BED,POND} from './world.js';
 import {FRUIT} from './items.js';
 import {sfx,beat} from './audio.js';
 import {ANTIC,FEEL,feel,chooseAntic,pers} from './antics.js';
 export const TRICK={hug:{name:'Big hug',len:2.7},belly:{name:'Belly rub',len:1},knead:{name:'Biscuits',len:5},jelly:{name:'Wobble',len:2.6},loaf:{name:'Be a loaf',len:5},pose:{name:'Pose',len:4},spin:{name:'Twirl',len:1.1},dance:{name:'Dance',len:5},flip:{name:'Backflip',len:1.3},pixel:{name:'Sprinkles',len:4.5}};
-const a=new V3(),b=new V3();
+const a=new V3(),b=new V3(),ID=new THREE.Quaternion();
 export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this.idleKind='look';this.awake=0;this.cool={};this.hint=0}
   go(s,d={}){this.s=s;this.t=0;this.d=d;this.k=0}
   leap(v){this.pet.jump(v*(this.pet.baby?.72:1))}
@@ -105,7 +106,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     case'come':{p.mood='happy';T.ear=-.15;T.wag=2.4;if(moving(d.x,d.z,3.6,.4)||t>6){sfx.yip(this.pet.pitch);G.fx.emit('heart',p.headPos(a),2);this.go('idle');this.idleKind='sit'}break}
     case'beg':{const h=G.held;if(!h||h.cat!=='fruit'){this.go('idle');this.idleKind='look';t>.5&&0;break}p.look=h.p;T.wag=2.2;p.mood='star';const m=p.mouth(b),dd=Math.hypot(h.p.x-p.pos.x,h.p.z-p.pos.z);if(m.distanceTo(h.p)<.5*(p.baby?.84:1)&&!p.air){h.held=false;G.held=null;G.dragEnd?.();this.eat(h);break}if(dd>.95*q)moving(h.p.x,h.p.z,3,.85*q);else{this.turn(h.p.x,h.p.z,dt,9);T.sit=1;T.jaw=.45+.15*Math.sin(t*9);T.paw=.5}if(!this.k&&t>.2){this.k=1;sfx.ask(this.pet.pitch)}break}
     case'toEat':{const i=d.item;if(!i.live||i.held||t>14){this.think();break}p.look=i.p;p.mood='wow';if(moving(i.p.x,i.p.z,3.2,(i.rest||t<1.2?.88:1.1)*q)){if(this.turn(i.p.x,i.p.z,dt,10)&&(i.rest||t>1.4))this.eat(i)}break}
-    case'eat':{const i=d.item;p.speed=damp(p.speed,0,12,dt);const m=p.mouth(b);i.p.lerp(m,1-Math.exp(-dt*12));T.sit=.7;this.face(dt);const c=t-.45,n=Math.floor(c/.5);p.mood=n%2?'happy':'open';T.jaw=c<0?.9:Math.max(0,Math.sin(c/.5*TAU))*.9;i.o.visible=n<3;i.s=lerp(p.baby?.85:1,.35,clamp((n+1)/3));if(n>this.k&&n<4){this.k=n;sfx.munch();G.fx.emit('crumb',m,5,{size:.09,out:.9,up:.8,g:5,life:.6,spread:.06});p.sq.v-=1.5}if(this.k===0&&c>0&&!d.b){d.b=1;sfx.munch();G.fx.emit('crumb',m,5,{size:.09,out:.9,up:.8,g:5,life:.6,spread:.06})}if(c>1.75){sfx.gulp();i.remove();G.granted?.('fruit'+i.type);this.ate(i.type,i)}break}
+    case'eat':{const i=d.item,E=i.o.userData.eat?.();if(E){this.dine(i,E,dt);break}p.speed=damp(p.speed,0,12,dt);const m=p.mouth(b);i.p.lerp(m,1-Math.exp(-dt*12));T.sit=.7;this.face(dt);const c=t-.45,n=Math.floor(c/.5);p.mood=n%2?'happy':'open';T.jaw=c<0?.9:Math.max(0,Math.sin(c/.5*TAU))*.9;i.o.visible=n<3;i.s=lerp(p.baby?.85:1,.35,clamp((n+1)/3));if(n>this.k&&n<4){this.k=n;sfx.munch();G.fx.emit('crumb',m,5,{size:.09,out:.9,up:.8,g:5,life:.6,spread:.06});p.sq.v-=1.5}if(this.k===0&&c>0&&!d.b){d.b=1;sfx.munch();G.fx.emit('crumb',m,5,{size:.09,out:.9,up:.8,g:5,life:.6,spread:.06})}if(c>1.75){sfx.gulp();i.remove();G.granted?.('fruit'+i.type);this.ate(i.type,i)}break}
     case'effect':this.effect(dt);break;
     case'giggle':{p.mood='happy';T.wag=2.6;this.face(dt);T.hz=Math.sin(t*16)*.1;if(t>.9){this.go('idle');this.idleKind='sit'}break}
     case'sneeze':{p.mood=t<.55?'dizzy':t<.8?'closed':'happy';T.hx=t<.55?-.4:t<.8?.5:0;T.jaw=t<.7?.6:0;if(!this.k){this.k=1;sfx.sneeze(this.pet.pitch)}if(t>.55&&this.k===1){this.k=2;p.sq.v-=5;G.fx.emit('spark',p.mouth(b),8,{out:1.4,size:.14,life:.6})}if(t>1.5){this.go('idle');this.idleKind='sit'}break}
@@ -148,6 +149,11 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
       G.hop.at(t/3.9);if(t>1.9&&this.k===1){this.k=2;p.pos.x=d.x;p.pos.z=d.z;p.yaw=d.yaw;p.ground=undefined;sfx.star()}if(t>3.9&&this.k===2){this.k=3;G.hop.end();p.pop.x=.92;p.pop.v=3.4;sfx.yip(this.pet.pitch);G.fx.emit('star',p.headPos(a),14,{out:1.8,up:1.4})}}
     if(e>=1)fin()}
   startle(){this.antic('startle')}
+  // something home-made: only the food goes, the dish is put down and tidied away
+  dine(i,E,dt){const p=this.pet,T=p.T,d=this.d,m=p.mouth(b),B=E.beat,N=E.bites,c=this.t-.45,n=Math.floor(c/B),k=.48*(p.baby?.8:1),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);p.speed=damp(p.speed,0,12,dt);T.sit=1;T.hx=.12;this.face(dt);p.mood=n%2?'happy':'open';T.jaw=c<0?.9:Math.max(0,Math.sin(c/B*TAU))*.8;
+    d.f=damp(d.f||0,clamp((n+1)/N)*(c>0),14,dt);E.at(d.f);d.h=d.h==null?E.top:damp(d.h,E.top,9,dt);i.s=i.s+(k/.48-i.s)*Math.min(1,dt*10);i.o.quaternion.slerp(ID,1-Math.exp(-dt*12));const fl=height(p.pos.x,p.pos.z)+bedH(p.pos.x,p.pos.z)+.17*i.s;a.set(m.x+fx*(.05+.27*k),Math.max(fl,m.y-.04-(d.h*.48-.17)*i.s),m.z+fz*(.05+.27*k));i.p.lerp(a,1-Math.exp(-dt*12));
+    if(n>this.k-1&&c>0&&n<N){this.k=n+1;sfx.munch();this.G.fx.emit('crumb',m,5,{size:.08,out:.9,up:.8,g:5,life:.6,spread:.06});p.sq.v-=1.5}
+    if(c>N*B+.25){E.at(1);sfx.gulp();const o=i.o,s=i.s;i.remove();this.G.leave(o,s);this.G.granted?.('fruit'+i.type);this.ate(i.type,i)}}
   eat(i){i.held=false;i.carried=true;this.go('eat',{item:i})}
   ate(type,i){const G=this.G,S=G.save,F=i?.treat||FRUIT[type],p=this.pet,me=this.me,fav=me.fav===type;this.full=Math.min(125,(this.full||0)+(F.food||16)*1.5);this.need=(this.need||0)+(F.food||16)*1.1;if(this.pet.fxFreeze===undefined)this.pet.fxFreeze=0;S.eaten[type]=(S.eaten[type]||0)+1;G.gain(fav?14:7,{food:F.food,fun:F.fun+(fav?12:0),rest:F.rest||0});G.fx.emit('heart',p.headPos(a),fav?12:4,{out:.8});if(fav){sfx.love(this.pet.pitch);G.say(me.foundFav?`${F.name}! The best one!`:`${me.name} LOVES ${F.name}! That's her favourite!`);me.foundFav=true}else G.say(F.note);G.fruitChanged?.();this.go('effect',{type})}
   effect(dt){const G=this.G,p=this.pet,T=p.T,t=this.t,k=this.d.type;p.look=G.camera.position;p.mood='happy';this.face(dt);T.wag=2;const end=s=>{if(t>s){if(this.full>78&&!this.off('stuffed'))this.go('stuffed');else{this.go('idle');this.idleKind='sit'}}};const once=(at,f)=>{if(t>=at&&this.k<=at){this.k=at+.001;f()}};
