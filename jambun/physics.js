@@ -42,6 +42,8 @@ export class Thing{
   post(dt){this.s=lerp(this.s,1,1-Math.exp(-dt*12));if(this.cat==='block'||this.cat==='wand')this.o.scale.setScalar(this.s);else{const j=this.j||(this.j={x:0,v:0});j.v+=(-j.x*420-j.v*13)*dt;j.x+=j.v*dt;this.o.scale.set(this.s*(1-j.x*.5),this.s*(1+j.x),this.s*(1-j.x*.5))}
     if(this.mode==='dyn'){const b=this.b,p=b.translation(),v=b.linvel();this.p.set(p.x,p.y,p.z);this.v.set(v.x,v.y,v.z);this.o.quaternion.copy(b.rotation());this.edges(dt);
       const hit=this.was.distanceTo(this.v);if(hit>1.2&&this.j)this.j.v-=Math.min(9,hit*1.5);if(hit>1.3&&this.hush<0&&this.age>.1){this.hush=.09;const k=clamp(hit/8,.15,1);if(this.cat==='ball')sfx.bounce(k);else if(this.cat==='block'){if(Math.random()<.5)sfx.clack()}else if(this.cat==='berry'){if(Math.random()<.3)sfx.plip()}else if(hit>2.4)sfx.step()}
+      // a snack stays where it landed instead of creeping down the hillside
+      if(this.cat==='fruit'&&place.room?.isle&&this.age>.9&&!this.wet&&!b.isSleeping()&&this.v.lengthSq()<.5&&this.p.y-height(this.p.x,this.p.z)<this.r+.12)b.sleep();
       this.was.copy(this.v);this.rest=b.isSleeping()||this.v.lengthSq()<.02}
     this.o.position.copy(this.p)}
   // put away while everybody is indoors
