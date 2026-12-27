@@ -26,3 +26,5 @@ There is no build step. Serve the folder and open the address it prints:
 | `audio.js` | Sound effects and music, all synthesised |
 
 Three.js loads from the jsDelivr CDN. Progress is saved in the browser on each device.
+
+- **[Jambun, the strawberry kitten](https://oldfieldadamg.github.io/blipkit/jambun/)** (`jambun/`): a plush strawberry cat to pet, squish and dress up, with a personality of her own, baby kitties that hatch from berries, and a village of strawberry houses to build. WebGPU with a WebGL fallback, Rapier physics, no build step.

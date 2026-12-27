@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Jambun, the strawberry kitten</title>
+<meta name="claude:search" content="A cuddly 3D virtual pet game for kids. Pet, squish, hug and feed Jambun, a soft strawberry kitten who purrs, kneads and rolls over for belly rubs. Works by touch on phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.min.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.min.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sb" viewBox="0 0 48 48"><path fill="#f0435d" d="M24 45C8 34 4 24 9 16c4-6 11-5 15-2 4-3 11-4 15 2 5 8 1 18-15 29Z"/><g fill="#ffd166"><ellipse cx="16" cy="22" rx="1.6" ry="2.6"/><ellipse cx="24" cy="21" rx="1.6" ry="2.6"/><ellipse cx="32" cy="22" rx="1.6" ry="2.6"/><ellipse cx="20" cy="30" rx="1.6" ry="2.6"/><ellipse cx="28" cy="30" rx="1.6" ry="2.6"/><ellipse cx="24" cy="38" rx="1.5" ry="2.4"/></g><path fill="#5cba5a" d="M24 17 9 13l9-3-3-7 8 5 3-6 2 6 8-4-4 7 8 3Z"/></symbol></svg>
+<canvas id="stage" aria-label="A strawberry kitten in a garden. Stroke or press the kitten to pet and squish her, drag elsewhere to look around."></canvas>
+<div id="hud" inert>
+  <header>
+    <button id="tag" aria-label="Rename your kitten"><span id="lv"><svg viewBox="0 0 48 44" aria-hidden="true"><path id="hb" d="M24 43C5 32 2 21 7 13c4-6 12-5 17-1 5-4 13-5 17 1 5 8 2 19-17 30Z"/><path id="hf" d="M24 43C5 32 2 21 7 13c4-6 12-5 17-1 5-4 13-5 17 1 5 8 2 19-17 30Z"/><path fill="#7ccf6d" d="M24 14 10 10l9-3-2-6 7 4 7-4-2 6 9 3Z"/></svg><b id="lvn">1</b></span><span id="nm">Jambun</span></button>
+    <div id="meters"><label>Food<i><b id="mfood"></b></i></label><label>Love<i><b id="mfun"></b></i></label><label>Rest<i><b id="mrest"></b></i></label><span id="ber" aria-label="Strawberries"><svg viewBox="0 0 48 48"><use href="#sb"/></svg><b id="bern">5</b></span></div>
+    <nav>
+      <button id="call" aria-label="Whistle"><svg viewBox="0 0 24 24"><path d="M9 7.5h13V12h-7.1A6.5 6.5 0 1 1 9 7.5Z"/><circle cx="8.8" cy="13.8" r="2.2" class="cut"/><path d="M12 5V2.5h3V5z"/></svg></button>
+      <button id="night" aria-label="Day or night"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></button>
+      <button id="qual" aria-label="Graphics quality"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></button>
+      <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ln" d="M16 9q2.5 3 0 6M18.6 6.5q4.6 5.5 0 11"/></svg></button>
+    </nav>
+  </header>
+  <div id="wish" hidden><img alt=""></div>
+  <p id="say" role="status"></p>
+  <footer>
+    <div id="tabs" role="tablist"><button role="tab" data-t="trick">Cuddle</button><button role="tab" data-t="fruit">Treats</button><button role="tab" data-t="toy">Toys</button><button role="tab" data-t="home">Home</button><button role="tab" data-t="hat">Style</button></div>
+    <div id="tray"></div>
+  </footer>
+</div>
+<form id="start"><div><h1 id="h">Jambun</h1><p id="blurb">A very soft strawberry kitten lives in this garden. Pet her, squish her cheeks, and see what makes her purr.</p>
+  <label for="name">What will you call her?</label><input id="name" maxlength="12" autocomplete="off" value="Jambun"><fieldset id="pers"></fieldset><p id="pnote"></p><button id="play" disabled>Waking up…</button></div></form>
+<script>addEventListener('error',()=>{const b=document.getElementById('play');if(b.disabled){document.getElementById('blurb').textContent="The garden couldn't load. Check the internet connection, then reopen this page. If it still won't start, this device may not support 3D graphics.";b.textContent='Not ready'}},true)</script>
+<script type="module" src="main.js"></script>
+</body></html>
