@@ -6,7 +6,7 @@ Two 3D virtual pet games for phones, tablets and computers. They run in the brow
 
 ### 🍓 [Play Jambun, the strawberry kitten](https://oldfieldadamg.github.io/blipkit/jambun/)
 
-[![Jambun and her kitties in their strawberry garden](screens/jambun-play.png)](https://oldfieldadamg.github.io/blipkit/jambun/)
+[![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/jambun/)
 
 A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes for them in the Berry Parlour.
 
