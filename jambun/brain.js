@@ -28,6 +28,12 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   front(d=3.4){const c=this.G.camera.position,p=this.G.focus,x=c.x-p.x,z=c.z-p.z,l=Math.hypot(x,z)||1;a.set(p.x+x/l*Math.min(d,l-3),0,p.z+z/l*Math.min(d,l-3));if(place.room)return keepIn(a,1.1);const r=Math.hypot(a.x,a.z);if(r>6.6)a.multiplyScalar(6.6/r);if(Math.hypot(a.x-POND.x,a.z-POND.z)<2.6)a.x-=2.4;return a}
   call(){if(this.busy())return;this.awake=45;if(this.s==='carry')return;const f=this.front(1.4);this.go('come',{x:f.x,z:f.z})}
   trick(n){this.awake=45;if(/^(eat|trick|guest)$/.test(this.s))return;if(/house|ride|hop|born/.test(this.s)||this.s==='use'&&this.k>0){this.next=n;this.hurry();return}if(this.d.item?.carried)this.drop();if(n==='belly'){this.touch=this.G.t;this.go('belly');this.G.say('Tummy time! Rub, rub, rub!');return}this.go('trick',{n,s:{n:-1}})}
+  // start afresh, for walking through a door
+  reset(){const p=this.pet,u=this.d.u;if(u?.busy===this)u.busy=null;if(this.s==='trick'&&this.d.n==='pixel')this.G.hop.end();this.seatY=null;this.next=null;this.rider=null;this.hugK=0;this.holding=false;p.y=0;p.vy=0;p.air=false;p.flipA=p.rollA=p.spin=0;p.moon=0;p.speed=0;p.popT=1;p.ground=undefined;p.show(true);this.go('idle');this.idleKind='look';this.d.wait=rand(.3,1.4)}
+  // sit on that, please
+  useNow(u){this.awake=45;if(this.busy()||/ride|hop|house|born|eat/.test(this.s))return false;if(this.d.item?.carried)this.drop();this.go('use',{u});return true}
+  // where to stand before getting on, and where to land afterwards: in front if there is room, otherwise round the side
+  spot(u,out,front){const p=this.pet,o=u.at(...out),{x:cx,z:cz}=u.data,R=Math.hypot(o.x-cx,o.z-cz),A=Math.atan2(o.x-cx,o.z-cz),L=this.G.solids(),w=p.baby?.2:.42,ok=(x,z)=>inside(x,z,p.baby?.5:.95)&&L.every(c=>Math.hypot(c.x-x,c.z-z)>c.r+(c.u===u?w-.14:w+.03));for(const q of front?[0,.3,-.3]:[0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.6,-2.6,Math.PI]){const x=cx+Math.sin(A+q)*R,z=cz+Math.cos(A+q)*R;if(ok(x,z))return{x,z}}return null}
   // finish what you are doing, somebody wants to play
   hurry(){if(this.s==='use')this.d.len=0;else if(this.s==='ride')this.t=99;else if(this.s==='house')this.d.w=0}
   drop(){const i=this.d.item;if(i){i.launch({x:Math.sin(this.pet.yaw)*1.1,y:1.6,z:Math.cos(this.pet.yaw)*1.1});i.thrown=false;i.fly=false}}
@@ -167,10 +173,10 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   useIt(dt,go){const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,t=this.t,z=p.z,stop=()=>{if(u.busy===this)u.busy=null;this.seatY=null;this.lastUse=u;this.rest('use',rand(5,12))};
     if(!u.live||(u.held&&!this.k)||(u.busy&&u.busy!==this)){stop();this.calm();return}if(u.held&&this.k===2)d.len=0;
     const L=(x,y,q)=>u.at(x,y,q),seat=U.seat?U.seat(p.baby,u):null,out=U.out?U.out(p.baby):[0,0,u.def.d+(p.baby?.5:1.05)];
-    if(this.k===0){const o=L(...out);p.look=u.o.position;if(go(o.x,o.z,U.kind==='litter'?3.1:2.3,.22)){u.busy=this;if(!seat){this.k=2;this.t=0}else{this.k=1;this.t=0;d.x=p.pos.x;d.z=p.pos.z;d.y=p.ground;sfx.chirp(p.pitch)}}else if(t>8){stop();this.calm()}return}
+    if(this.k===0){const o=d.at||(d.at=this.spot(u,out,!seat||U.front));if(!o){this.rest('use',8);this.rest('loo',10);if(this.star&&U.kind!=='litter')G.say('There is no room to get there!');stop();this.calm();return}p.look=u.o.position;if(go(o.x,o.z,U.kind==='litter'?3.1:2.3,.22)){u.busy=this;if(!seat){this.k=2;this.t=0}else{this.k=1;this.t=0;d.x=p.pos.x;d.z=p.pos.z;d.y=p.ground;sfx.chirp(p.pitch)}}else if(t>8){stop();this.calm()}return}
     p.speed=0;const face=y=>{p.yaw+=angDiff(p.yaw,u.o.rotation.y+y)*(1-Math.exp(-dt*8))};
     if(this.k===1){const e=clamp(t/.5),s=L(...seat),ov=smooth(.15,1,e),ri=smooth(0,.7,e);p.pos.x=lerp(d.x,s.x,ov);p.pos.z=lerp(d.z,s.z,ov);this.seatY=lerp(d.y,s.y,ri);p.y=Math.sin(e*Math.PI)*.22;face(U.yaw??0);if(e>=1){p.y=0;this.k=2;this.t=0;p.sq.v-=5;sfx.squish(p.pitch);u.bump?.()}return}
-    if(this.k===3){const e=clamp(t/.45),o=L(...out);p.pos.x=lerp(d.x,o.x,1-(1-e)**2);p.pos.z=lerp(d.z,o.z,1-(1-e)**2);this.seatY=lerp(d.y,height(o.x,o.z),e**2.2);p.y=Math.sin(e*Math.PI)*.2;p.mood='happy';if(e>=1){p.y=0;p.sq.v-=4;stop();const loo=U.kind==='litter';this.calm();if(loo){this.go('zoom',{n:1});G.say(pick(['All done… ZOOM!','Poop zoomies!','So much lighter!']))}}return}
+    if(this.k===3){const e=clamp(t/.45),o=d.to||(d.to=this.spot(u,out,U.front)||L(...out));p.pos.x=lerp(d.x,o.x,1-(1-e)**2);p.pos.z=lerp(d.z,o.z,1-(1-e)**2);this.seatY=lerp(d.y,height(o.x,o.z),e**2.2);p.y=Math.sin(e*Math.PI)*.2;p.mood='happy';if(e>=1){p.y=0;p.sq.v-=4;stop();const loo=U.kind==='litter';this.calm();if(loo){this.go('zoom',{n:1});G.say(pick(['All done… ZOOM!','Poop zoomies!','So much lighter!']))}}return}
     // k 2: enjoying it
     if(seat){const s=L(...seat);p.pos.x=s.x;p.pos.z=s.z;this.seatY=s.y;face(U.yaw??0)}else this.turn(u.o.position.x,u.o.position.z,dt,8);
     const len=d.len??(d.len=U.len||7);const n=Math.floor(t/(U.beat||.8)),beat=n!==d.n&&(d.n=n,true);
