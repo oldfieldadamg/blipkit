@@ -8,6 +8,8 @@ const save=async(q,r)=>{if(r&&(r.ok||r.type==='opaque')&&r.status!==206)await (a
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET'||!/^https?:$/.test(u.protocol))return;
   if(FIXED.test(u.host)){e.respondWith((async()=>await caches.match(q)||save(q,await fetch(q)))());return}
   if(u.origin!==location.origin)return;
+  // pictures and sounds: straight from the saved copy, and freshened up behind the scenes
+  if(/\/(icons|sound)\//.test(u.pathname)){e.respondWith((async()=>{const old=await caches.match(q,{ignoreSearch:true}),net=fetch(q,{cache:'no-cache'}).then(r=>save(q,r));if(!old)return net;e.waitUntil(net.catch(()=>{}));return old})());return}
   e.respondWith((async()=>{const old=()=>caches.match(q,{ignoreSearch:true}),wait=new Promise(r=>setTimeout(r,6000));
     const net=fetch(q.mode==='navigate'?q.url.split('#')[0]:q,{cache:'no-cache'}).then(r=>r.ok?save(q,r):r);
     // a very slow connection gets the saved copy too

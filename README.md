@@ -1,16 +1,27 @@
-# Blipkit island
+# Blipkit and Jambun
 
-A 3D virtual pet for phones and computers. Blipkit is a chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up.
+Two 3D virtual pet games for phones, tablets and computers. They run in the browser, with nothing to install.
 
-![Blipkit chasing bubbles](screens/2-bubbles.png)
+## Play
 
-- **Game:** `index.html`
-- **Tech demo:** `demo/` is a showcase version with WebGPU graphics (Three.js TSL) and Rapier physics. It falls back to WebGL 2 where WebGPU is missing
-- **Jambun, the strawberry kitten:** `jambun/` is a second game. A plush strawberry cat to pet, squish and dress up, with baby kitties that hatch from berries and strawberry houses to build. The meows are real cats and kittens (public domain, see `jambun/sound/CREDITS.md`). Same graphics and physics as the tech demo
+### 🍓 [Play Jambun, the strawberry kitten](https://oldfieldadamg.github.io/blipkit/jambun/)
 
-  ![Jambun out for a walk with her kitties](screens/jambun-walk.png)
+[![Jambun and her kitties in their strawberry garden](screens/jambun-play.png)](https://oldfieldadamg.github.io/blipkit/jambun/)
 
-- **Phone check:** `check/` tests whether a device can run WebGPU and the Rapier physics engine
+A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes for them in the Berry Parlour.
+
+**To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen, and works without an internet connection after the first visit.
+
+### 🦊 [Play Blipkit](https://oldfieldadamg.github.io/blipkit/)
+
+[![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/)
+
+A chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up.
+
+### Also here
+
+- [Tech demo](https://oldfieldadamg.github.io/blipkit/demo/): a showcase version of Blipkit with WebGPU graphics (Three.js TSL) and Rapier physics. It falls back to WebGL 2 where WebGPU is missing
+- [Phone check](https://oldfieldadamg.github.io/blipkit/check/): tests whether a device can run WebGPU and the Rapier physics engine
 
 ## Run it locally
 
@@ -20,13 +31,11 @@ There is no build step. Serve the folder and open the address it prints:
 
 ## Files
 
-| File | What it does |
+| Folder | What is in it |
 |---|---|
-| `main.js` | Startup, touch controls, camera, interface, saving |
-| `world.js` | Island, sky, grass, pond, hut, day and night |
-| `pet.js` | Blipkit's model, pixel face and animation |
-| `brain.js` | Behaviour, tricks and reactions to fruit |
-| `items.js` | Fruit, toys, hats, effects and toy physics |
-| `audio.js` | Sound effects and music, all synthesised |
+| top level | Blipkit: `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
+| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens) and `sw.js` (offline play) |
+| `demo/` | The tech demo |
+| `check/` | The phone check |
 
-Three.js loads from the jsDelivr CDN. Progress is saved in the browser on each device.
+Jambun's meows are real cats and kittens (public domain, see `jambun/sound/CREDITS.md`). Other sounds and all the models are made in code. Three.js and Rapier load from the jsDelivr CDN. Progress is saved in the browser on each device.
