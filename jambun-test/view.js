@@ -8,13 +8,13 @@ export class Glide{constructor(){this.v=0}to(x,t,k,dt){if(k>10){const y=damp(x,t
 export class View{
   // api: star(), here(), spots(), can(), tour() and calm
   constructor(G,cam,api){Object.assign(this,{G,cam,api,free:false,wait:false,tour:null,max:CLOSE,base:8,dist:9,full:40,yaw:0,pt:.3,upp:.01,half:2,quiet:0,rest:0,kf:1,k:3,hurry:0,dz:0,still:0,over:0,drag:false,spin:0,twist:0,mid:null,px:0,pz:0,gx:new Glide(),gz:new Glide()});this.at=new V3();this.v=new V3();this.mate=new V3()}
-  get R(){const q=place.room;return q?q.r*(q.isle?1:1.09):10.8}
+  get R(){const q=place.room;return q?q.r*(q.isle?1.06:1.09):10.8}
   get wide(){return this.free&&this.cam.zoom>this.max*.74}
   // so far out that cats are too small to stroke
   get far(){return this.free&&this.dist>15}
   // measure the screen: how far away the whole place fits between the bars
   fit(base,dist,yaw,pt,fov,vw,vh,bars){const t=Math.tan(fov*Math.PI/360),h=t*vw/vh,p=.86,R=this.R;this.base=base;this.dist=dist;this.yaw=yaw;this.pt=pt;this.upp=2*dist*t/vh;this.half=dist*h;
-    this.full=clamp(1.05*Math.max(R*Math.sqrt(1/(h*h)+Math.cos(p)**2),R*(Math.sin(p)/(t*clamp(bars,.68,1))+Math.cos(p))),14,68);this.max=this.api.can()?Math.max(CLOSE,this.full/base):CLOSE;if(this.cam.zoom>this.max)this.cam.zoom=this.max}
+    this.full=clamp(1.05*Math.max(R*Math.sqrt(1/(h*h)+Math.cos(p)**2),R*(Math.sin(p)/(t*clamp(bars,.68,1))+Math.cos(p))),14,80);this.max=this.api.can()?Math.max(CLOSE,this.full/base):CLOSE;if(this.cam.zoom>this.max)this.cam.zoom=this.max}
   // the further out, the more we look down on it
   get rise(){return smooth(9.6,this.full,this.dist)*.55}
   // where the middle of the picture may go: anywhere on the island close up, only its centre from far away
