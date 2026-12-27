@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Blipkit phone check</title>
+<meta name="claude:search" content="A short device test page. It checks whether this browser can run WebGPU graphics and the Rapier physics engine, then swirls thousands of tiny glowing cubes to find how many it can animate smoothly. Shows a plain pass or fail for each check with a button to copy the results.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#1a0e36;color:#fff3dc;font:500 16px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}canvas{display:block}
+main{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:20px 16px;max-width:560px;margin:auto;pointer-events:none}
+h1{margin:0;font-size:clamp(32px,9vw,44px);line-height:1.05;color:#ffb52e;text-shadow:0 2px 12px #1a0e36}
+#sum{margin:6px 0 0;font-size:18px;text-shadow:0 1px 8px #1a0e36}
+section{background:#3a2166;border-radius:24px;padding:8px 18px 18px;box-shadow:0 5px 0 #2a1650;pointer-events:auto}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #553387}dt{font-weight:600}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.ok{color:#5ff0ea}.no{color:#ff9d92}
+button{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:18px;background:#ffb52e;color:#2a1650;font:700 18px Fredoka,"Arial Rounded MT Bold",sans-serif}button:disabled{background:#8d6fbd}button:focus-visible{outline:3px solid #5ff0ea;outline-offset:2px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.min.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.min.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.min.js"}}</script>
+</head><body><div id="view" aria-hidden="true"></div>
+<main><header><h1>Phone check</h1><p id="sum" role="status">Testing, about 15 seconds. Keep this page open.</p></header>
+<section><dl>
+<div><dt>WebGPU available</dt><dd id="gpu">Checking</dd></div>
+<div><dt>Graphics running on</dt><dd id="back">Waiting</dd></div>
+<div><dt>Rapier physics</dt><dd id="rap">Waiting</dd></div>
+<div><dt>Smooth pixel cubes</dt><dd id="fps">Waiting</dd></div>
+</dl><button id="copy" disabled>Copy results</button></section></main>
+<script type="module">
+const $=i=>document.getElementById(i),put=(i,t,ok)=>{$(i).textContent=t;$(i).className=ok===undefined?'':ok?'ok':'no'};
+const msg=e=>String(e?.message||e).slice(0,110),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let gpuOK=false,backOK=false,rapOK=false,best=0;
+// 1. ask the browser for a real WebGPU device, not just whether the feature is named
+try{if(!navigator.gpu)throw Error('Not offered here');const a=await navigator.gpu.requestAdapter();if(!a)throw Error('No graphics adapter');const d=await a.requestDevice();d.destroy();gpuOK=true;put('gpu','Yes',true)}catch(e){put('gpu','No: '+msg(e),false)}
+// 2. physics: drop 150 blocks and time each step
+put('rap','Loading');
+try{const m=await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.0/rapier.mjs'),R=m.default?.init?m.default:m;await R.init();const w=new R.World({x:0,y:-9.81,z:0});w.createCollider(R.ColliderDesc.cuboid(20,.5,20));let b;
+  for(let i=0;i<150;i++){b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(i%5-2+Math.sin(i)*.1,2+Math.floor(i/5)*1.1,Math.cos(i)*.3));w.createCollider(R.ColliderDesc.cuboid(.5,.5,.5),b)}
+  const t=performance.now();for(let i=0;i<180;i++)w.step();const ms=(performance.now()-t)/180;const y=b.translation().y;if(!(y>0&&y<34))throw Error('Blocks fell wrongly');w.free();rapOK=true;put('rap',`Yes, 150 blocks in ${ms.toFixed(1)} ms`,true)}catch(e){put('rap','No: '+msg(e),false)}
+// 3. graphics: cubes moved by a compute shader, adding more until it stops being smooth
+put('back','Starting');
+try{const T=await import('three/webgpu'),{Fn,instancedArray,instanceIndex,hash,uniform,vec3,float,sin,cos,positionLocal,color,mix,time}=await import('three/tsl');
+  const r=new T.WebGPURenderer({antialias:true});await r.init();backOK=!!r.backend.isWebGPUBackend;put('back',backOK?'WebGPU':'WebGL fallback',backOK);
+  $('view').append(r.domElement);r.setPixelRatio(Math.min(devicePixelRatio||1,2));const s=new T.Scene(),c=new T.PerspectiveCamera(50,1,.1,60);s.background=new T.Color('#1a0e36');
+  const size=()=>{r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.position.set(0,2.4,c.aspect<1?13:9);c.lookAt(0,c.aspect<1?-1.2:-.6,0);c.updateProjectionMatrix()};addEventListener('resize',size);size();
+  const MAX=200000,pos=instancedArray(MAX,'vec3'),h=n=>hash(instanceIndex.add(n*MAX));
+  const move=Fn(()=>{const a=h(1).mul(6.283).add(time.mul(h(2).mul(.6).add(.25))),y=h(3).mul(2).sub(1),rad=float(1).sub(y.mul(y)).sqrt().mul(h(4).mul(1.1).add(2)).add(sin(time.mul(1.3).add(y.mul(5))).mul(.35));pos.element(instanceIndex).assign(vec3(cos(a).mul(rad),y.mul(2.5).add(sin(a.mul(3).add(time)).mul(.18)),sin(a).mul(rad)))})().compute(MAX);
+  const m=new T.MeshBasicNodeMaterial();m.positionNode=positionLocal.mul(h(5).mul(.03).add(.012)).add(pos.element(instanceIndex));m.colorNode=mix(mix(color('#ffae2b'),color('#ff6f61'),h(6)),color('#5ff0ea'),h(7).step(.72).oneMinus());
+  const g=new T.InstancedMesh(new T.BoxGeometry(1,1,1),m,MAX);g.frustumCulled=false;s.add(g);
+  let n=0;let busy=0;const q=r.backend.device?.queue;
+  // count a frame only once the graphics chip has finished it, never more than two waiting
+  r.setAnimationLoop(()=>{if(busy>1)return;r.compute(move);r.render(s,c);if(q){busy++;q.onSubmittedWorkDone().then(()=>{busy--;n++})}else n++});
+  for(const k of[10000,50000,100000,200000]){g.count=k;move.count=k;await sleep(900);n=0;const t=performance.now();await sleep(1800);const f=n/(performance.now()-t)*1000;put('fps',`${k.toLocaleString()} at ${Math.round(f)} fps`);if(f<50){if(!best)best=-Math.round(f);break}best=k;window.last=f}
+  if(best>0)put('fps',`${best.toLocaleString()} at ${Math.round(window.last)} fps`,true);else put('fps',`10,000 at ${-best} fps`,false);if(best>0){g.count=Math.min(best,50000);move.count=g.count}
+}catch(e){put('back','No: '+msg(e),false);put('fps','Not run',false)}
+$('sum').textContent=gpuOK&&backOK&&rapOK&&best>0?'All good. This phone can run the full tech demo.':gpuOK&&backOK&&rapOK?'Everything works, but slowly. If Low Power Mode is on, turn it off and reload.':'Something is missing here. Send the results to Claude.';
+$('copy').disabled=false;$('copy').onclick=async()=>{const t=[...document.querySelectorAll('dl div')].map(d=>d.children[0].textContent+': '+d.children[1].textContent).join('\n')+'\n'+navigator.userAgent;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Take a screenshot instead'}};
+window.done=true;
+</script></body></html>
