@@ -18,7 +18,7 @@ export const PLAN={
 };
 // where everything stands: what, x, z, turn, colour set
 const BUNCH=[[-11.0,-1.6],[10.6,-4.6],[-10.9,3.7],[3.7,-10.5],[11.1,.5]];
-const PLAY=[['skelter',-6.3,-5.0,.42,0],['racer',7.15,-3.0,0,0],['castle',-.25,-8.3,0,0],['trio',.55,-3.25,0,0],['cups',-7.6,1.75,.6,1],['saw',5.4,4.75,.35,4],['rocker',9.6,3.35,-1.75,1],['rocker',8.0,7.3,-2.3,3],['hoops',-4.5,7.2,-.35,1],['scotch',1.5,4.9,.12,0],['melon',4.0,9.0,-.25,0]];
+const PLAY=[['skelter',-6.3,-5.0,.42,0],['racer',7.15,-3.0,0,0],['castle',-.25,-8.3,0,0],['trio',.55,-3.25,0,0],['cups',-7.6,1.75,.6,1],['saw',5.4,4.75,.35,4],['rocker',9.6,3.35,-1.75,1],['rocker',8.0,7.3,-2.3,3],['hoops',-3.4,7.9,-.35,1],['scotch',1.5,4.9,.12,0],['melon',4.0,9.0,-.25,0]];
 const GROVE=[['donuts',-6.9,-2.5,.95],['floss',-5.6,-7.2,.5],['gelato',8.1,-1.0,-1.0],['popcorn',7.6,3.6,-1.0],['palm',7.9,-6.3,-.75],['broccoli',-9.0,1.9,1.4],['macarons',-3.6,-3.6,.4],['cupcakes',-5.7,5.4,1.2],['lollies',2.6,7.6,-.1],['eggs',-1.9,8.4,.2],['carrots',5.6,6.7,-.5],['onigiri',4.9,1.35,-.6],['pancakes',-3.75,2.05,.7],['banana',-2.6,5.4,.5],['teapot',HILL.x,HILL.z,Math.atan2(POOL.x-HILL.x,POOL.z-HILL.z)]];
 
 // ---------- ground
@@ -61,7 +61,7 @@ export class Isles{
   icon(k){const g=new THREE.Group(),c=k==='play'?['#eeb673','#ffd3df','#ff9dbb']:['#c98a5e','#8fd07f','#74c884'];g.add(mesh(surface(d=>{const p=se(1,.8,1,2.2)(d);p.y=d.y>0?p.y*.12:p.y;const t=clamp(-p.y/.8);p.x*=1-.75*t;p.z*=1-.75*t;return p},40,24),M(c[0]),0,0,0),mesh(surface(disc(1.03,.12,3),40,12),M(c[1]),0,.06,0),to(1.02,.075,c[2],0,.08));const H=DECO[k==='play'?'skelter':'donuts'],h=new THREE.Group(),u={D:{G:this.G,icon:1},data:{r:0},w:{v:0},i:h,at:()=>new V3()};H.make(h,{a:'#f0435d',b:'#c91f42',l:'#ffb3c6',w:'#fff1e4'},u);h.scale.setScalar(k==='play'?.27:.4);h.position.set(0,.14,k==='play'?-.12:-.1);g.add(h);return g}
   async ready(id){if(this.done[id])return this.done[id];const m=id==='isle:play'?await import('./rides.js'):await import('./grove.js');if(this.done[id])return this.done[id];Object.assign(DECO,m.RIDES||m.PLANTS);const was=place.room,P=PLAN[id];place.room=P;try{const q=this[id==='isle:play'?'play':'grove'](P,m);q.g.visible=false;this.scene.add(q.g);
       const plan=id==='isle:play'?PLAY:GROVE;q.list=plan.map(([k,x,z,r,c])=>new Piece(this.deco,{k,x,z,r,c:c||0,...(k==='teapot'?{fall:P.h(x,z)-POOL.y+.03}:{})},q.g));q.list.push(moored(this.deco,id,q.g));P.isle.extra=P.isle.pond?[{x:P.isle.pond.x,z:P.isle.pond.z,r:P.isle.pond.r+.1}]:BUNCH.map(([x,z])=>({x,z,r:.24}));
-      P.isle.way=new Way(P.r,inside,[...q.list.flatMap(u=>u.def.flat?u.ring(u.def.hard):u.spots),...P.isle.extra]);return this.done[id]=q}finally{place.room=was}}
+      P.isle.way=new Way(P.r,inside,[...q.list.flatMap(u=>u.def.flat?u.ring(u.def.hard):u.spots),...P.isle.extra],q.list.flatMap(u=>u.big));return this.done[id]=q}finally{place.room=was}}
   enter(id){const q=this.now=this.done[id];q.g.visible=true;this.deco.openIsle(q.list);if(q.grass){const w=this.W.grass;q.grass.mesh.count=Math.floor(q.grass.n*Math.min(1,w.mesh.count/w.n))}return q}
   leave(){if(this.now){this.now.g.visible=false;this.now=null}}
   update(dt,t,n){this.now?.tick?.(dt,t,n)}

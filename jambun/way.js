@@ -1,7 +1,7 @@
 // Finding the way round big things: a coarse map of where a cat can stand, searched only when the straight line is blocked.
 const CELL=.3;
 export class Way{
-  constructor(r,inside,solids){this.r=r;this.n=Math.ceil(r*2/CELL);this.maps=[.24,.52].map(m=>{const n=this.n,g=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=this.x(i),z=this.x(j);if(!inside(x,z,m+.45)||solids.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+m))g[j*n+i]=1}return g})}
+  constructor(r,inside,solids,big=[]){const all=[solids,[...solids,...big]];this.r=r;this.n=Math.ceil(r*2/CELL);this.maps=[.24,.52].map((m,w)=>{const n=this.n,g=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=this.x(i),z=this.x(j);if(!inside(x,z,m+.45)||all[w].some(c=>Math.hypot(c.x-x,c.z-z)<c.r+m))g[j*n+i]=1}return g})}
   x(i){return(i+.5)*CELL-this.r}
   i(x){return Math.max(0,Math.min(this.n-1,Math.floor((x+this.r)/CELL)))}
   map(baby){return this.maps[baby?0:1]}

@@ -54,9 +54,9 @@ class Balls{constructor(R,y,n=120,r=.145){this.R=R;const im=this.o=live(new THRE
 const lane=i=>i?.86:-.86;
 export const RIDES={
   // ---- a helter-skelter wound round a strawberry tower
-  skelter:{name:'Swirly slide',d:2.4,tall:6.8,still:1,c:[[0,-.72,2.3],[-1.95,.5,.95],[-1.95,1.45,.95],[1.95,.35,.95],[3,0,.14],[2.12,-2.12,.14],[-1.41,-2.65,.14],[-2.95,.52,.14]],cam:{y:2.35,zoom:1.62,pitch:.2,yaw:.3},
+  skelter:{name:'Swirly slide',d:2.4,tall:6.8,still:1,c:[[0,-.72,2.3],[-1.95,.5,.95],[-1.95,1.45,.95],[1.95,.35,.95],[3,0,.14],[2.12,-2.12,.14],[-1.41,-2.65,.14],[-2.95,.52,.14],[-2.45,-.8,.5]],big:[[2.45,-.95,.55]],cam:{y:2.35,zoom:1.62,pitch:.2,yaw:.3},
     use:{many:3,from:()=>[0,0,2.1],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,H=u.H;
-      if(!d.st){const e=clamp(t/.95);seat(X,0,0,lerp(2.1,.72,e),Math.PI,0,9);p.speed=1.5;c.seatY=null;p.mood='happy';if(e>.62)p.popT=0;if(e>=1){next(d,c.t);p.speed=0}return}
+      if(!d.st){const e=clamp(t/.95);seat(X,0,0,lerp(2.1,1.2,smooth(.3,.9,e)),Math.PI,0,9);p.speed=1.5;c.seatY=null;p.mood='happy';if(e>.22)p.popT=0;if(e>=1){next(d,c.t);p.speed=0}return}
       if(d.st===1){seat(X,1.95,H,.62,Math.PI);p.popT=0;p.speed=0;if(t>.55&&![...u.crew].some(o=>o!==c&&o.d.st>1&&(o.d.s||0)<2.6&&o.d.st<4)){p.popT=1;p.pop.x=.05;p.pop.v=6;sfx.pop();sfx.ask(p.pitch);G.fx.emit('spark2',p.headPos(a),6,{out:1,size:.18});next(d,c.t)}return}
       if(d.st===2){seat(X,1.95,H,.62,Math.PI);d.s=.38;T.sit=t>.35?1:0;p.mood=t<.6?'wow':'star';T.hx=.25;T.wag=2.4;if(t>.95){sfx.whee(p.pitch);if(c.star)G.say(pick(['Wheeeee!','Round and round and down!',`${c.me.name} is off!`]));next(d,c.t)}return}
       if(d.st===3){const ahead=Math.min(99,...[...u.crew].filter(o=>o!==c&&o.d.st===3&&o.d.s>d.s).map(o=>o.d.s-d.s)),end=glide(X,u.cv,u.L,{back:style(X),ahead,top:5.2});T.roll=-.1;if(Math.random()<X.dt*9)fxAt(X,pick(['star','spark2']),1,{size:.17,out:.3,up:.4,life:.5});if(end){next(d,c.t);sfx.boing()}return}
@@ -64,7 +64,7 @@ export const RIDES={
     make(g,P,u){const H=u.H=4.2,R=1.95,pts=[[R,H,1.0],[R,H,.5]];for(let i=0;i<=46;i++){const s=i/46,an=-Math.PI/2-(1-s)*3*Math.PI,e=s-Math.sin(TAU*s)/TAU*.5;pts.push([Math.sin(an)*R,lerp(H,.56,e),Math.cos(an)*R])}pts.push([-R,.45,.55],[-R,.37,1.2],[-R,.35,1.9]);const cv=u.cv=curve(pts);u.L=cv.getLength();
       g.add(mesh(sweep(cv,190,chute(.7,['#ff9db8','#ffd0de','#fff4ea','#ffd0de','#ff9db8'],P.a)),M('#ffffff')));
       const c1=new THREE.Color(P.w),c2=new THREE.Color('#ffc2d2');g.add(wall(y=>1-.05*y/H+.1*Math.exp(-y*4),H+1.55,(c,an,y)=>c.copy(c1).lerp(c2,smooth(-.12,.12,Math.sin(an*3+y*2.1)))));
-      for(const[an,y,w,h]of[[0,.02,.5,1.35],[Math.PI/2-.5,H+.02,.46,1.25]]){const q=new THREE.Group();q.rotation.y=an;q.position.y=y;q.add(put(ext(arch(w+.1,h+.1),.05,P.a,.04),0,0,.93),put(ext(arch(w,h),.03,'#8c2747',.01),0,.0,.99));q.add(put(ext(heartShape(.12),.03,'#ffd166',.02),0,h+.2,1.0));g.add(q)}
+      for(const[an,y,w,h]of[[0,.02,.74,1.66],[Math.PI/2-.5,H+.02,.46,1.25]]){const deep=an===0,q=new THREE.Group();q.rotation.y=an;q.position.y=y;if(deep){const s=arch(w+.1,h+.1);s.holes.push(arch(w,h));q.add(put(ext(s,.72,P.a,.04),0,0,.5),put(ext(arch(w+.02,h+.02),.44,'#8c2747',.01),0,0,.66))}else q.add(put(ext(arch(w+.1,h+.1),.05,P.a,.04),0,0,.93),put(ext(arch(w,h),.03,'#8c2747',.01),0,.0,.99));q.add(put(ext(heartShape(.12),.03,'#ffd166',.02),0,h+(deep?.02:.2),deep?1.27:1.0));g.add(q)}
       for(const[an,y]of[[2.4,1.5],[3.9,3.2],[-.9,3.5],[.55,3.1]]){const q=new THREE.Group();q.rotation.y=an;q.position.y=y;q.add(put(cy(.22,.22,.06,P.a),0,0,.99,1.57),put(cy(.16,.16,.07,'#fff0b8'),0,0,.995,1.57));g.add(q)}
       const top=H+1.5;g.add(to(1.0,.13,P.a,0,top));{const b=berry(1.3,1.35,{seg:64,rings:44,k:.42,cap:.92,leaves:9});b.position.y=top+1.12;g.add(b)}
       // the landing at the top, with a little fence
@@ -96,7 +96,7 @@ export const RIDES={
       u.tick=dt=>{const L=[];for(const o of u.crew||[]){if((o.d.st|0)<5)continue;const w=u.i.worldToLocal(a.copy(o.pet.pos).setY(o.pet.pos.y+o.pet.y));L.push({x:w.x,y:w.y,z:w.z-3.35,r:.66*o.pet.z+.02})}u.balls.step(Math.min(dt,.033),L);u.pads.forEach(b=>dip(b,dt))}}},
 
   // ---- a slice of melon, just right for a kitten
-  melon:{name:'Melon slide',d:1,tall:1.1,still:1,c:[[0,-.75,.62],[0,.1,.62],[0,.85,.55]],cam:{y:.6,zoom:.82,pitch:.3,yaw:.6},
+  melon:{name:'Melon slide',d:1,tall:1.1,still:1,c:[[0,-1.0,.72],[0,.1,.7],[0,1.0,.72]],cam:{y:.6,zoom:.82,pitch:.3,yaw:.6},
     use:{baby:1,many:2,from:()=>[0,0,-2.0],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,st=d.st|0;
       if(st<4){const[y,z]=[[.27,-1.4],[.54,-1.06],[.81,-.72],[u.H,-.3]][st];if(leap(X,u.at(0,y,z),.3,.22,{yaw:u.o.rotation.y})){next(d,c.t);sfx.note(6+st*2);if(st===3)d.w=c.t}return}
       if(st===4){seat(X,0,u.H,-.3,0);T.sit=1;T.wag=2.6;p.mood='wow';p.look=G.camera.position;const busy=[...u.crew].some(o=>o!==c&&o.d.st===5);if(t>.7&&!busy){next(d,c.t);d.s=.2;sfx.whee(p.pitch)}return}
@@ -117,7 +117,7 @@ export const RIDES={
     make(g,P,u){u.pads=[0,1,2].map(i=>{const b=bouncer(1,.42,[ '#ff8fa8','#ffc45e','#8fd3b4'][i],['#b3476e','#c26a2e','#3f8f7a'][i],['#ffd0dc','#ffe9b0','#d5f5e4'][i]);b.position.x=(i-1)*2.35;g.add(b);return b});u.tick=dt=>u.pads.forEach(b=>dip(b,dt))}},
 
   // ---- a bouncy castle for three
-  castle:{name:'Bouncy castle',d:1.9,tall:2.6,c:[[-1.15,-.75,1.0],[0,-.9,1.0],[1.15,-.75,1.0],[-1.15,.5,.95],[0,.6,.95],[1.15,.5,.95]],still:1,cam:{y:1.25,zoom:1.12,pitch:.3},
+  castle:{name:'Bouncy castle',d:1.9,tall:2.6,c:[[-1.15,-.75,1.0],[0,-.9,1.0],[1.15,-.75,1.0],[-1.15,.5,.95],[0,.6,.95],[1.15,.5,.95],[-2.2,1.75,.62],[2.2,1.75,.62],[-2.2,-1.8,.62],[2.2,-1.8,.62],[-.8,1.75,.72],[0,1.75,.72],[.8,1.75,.72]],still:1,cam:{y:1.25,zoom:1.12,pitch:.3},
     use:{many:3,from:()=>[0,0,2.75],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,Y=.46;if(d.spot===undefined){const L=[...u.crew].filter(o=>o!==c).map(o=>o.d.spot);d.spot=p.baby?[1,2,0].find(i=>!L.includes(i))??1:0}
       const[x,z]=[[0,-.15],[-1.05,.18],[1.05,.18]][d.spot];
       if(!d.st){if(leap(X,u.at(0,Y,1.15),.5,.4)){next(d,c.t);u.puff(0,1.15);sfx.jelly()}return}
@@ -140,7 +140,7 @@ export const RIDES={
   cups:{name:'Teacups',d:2.2,tall:1,still:1,c:[[0,0,2.42]],cam:{y:.9,zoom:1.3,pitch:.42,yaw:1.35},
     use:{many:3,from:()=>[0,0,3.05],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0;if(d.cup===undefined){const L=[...u.crew].filter(o=>o!==c).map(o=>o.d.cup),free=[0,1,2].filter(i=>!L.includes(i));d.cup=free.sort((i,j)=>Math.abs(angDiff(0,u.ang+i*TAU/3))-Math.abs(angDiff(0,u.ang+j*TAU/3)))[0]??0}
       const an=u.ang+d.cup*TAU/3,x=Math.sin(an)*1.32,z=Math.cos(an)*1.32,y=p.baby?.66:.45;
-      if(!d.st){if(!d.go&&Math.abs(angDiff(an,0))>.55&&t<9){u.want=Math.max(u.want||0,.7);p.look=u.at(x,1,z);T.sit=1;p.mood='star';const o=u.at(0,0,3.05);p.pos.x=damp(p.pos.x,o.x,6,X.dt);p.pos.z=damp(p.pos.z,o.z,6,X.dt);c.seatY=null;c.turn(u.o.position.x,u.o.position.z,X.dt);d.t0=c.t-Math.min(t,9);d.wt=(d.wt||0)+X.dt;if(d.wt<6)return}
+      if(!d.st){if(!d.go&&Math.abs(angDiff(an,0))>.55&&t<9){u.want=Math.max(u.want||0,.7);p.speed=damp(p.speed,0,12,X.dt);p.look=u.at(x,1,z);T.sit=1;p.mood='star';const o=u.at(0,0,3.05);p.pos.x=damp(p.pos.x,o.x,6,X.dt);p.pos.z=damp(p.pos.z,o.z,6,X.dt);c.seatY=null;c.turn(u.o.position.x,u.o.position.z,X.dt);d.t0=c.t-Math.min(t,9);d.wt=(d.wt||0)+X.dt;if(d.wt<6)return}
         if(!d.go){d.go=1;d.t0=c.t;d.f=null;return}if(leap(X,u.at(x,y,z),.62,1.0)){next(d,c.t);sfx.clack();sfx.squish(p.pitch);d.y0=0}return}
       if(d.st===1){d.sp=damp(d.sp||0,t<6.5?2.4:0,1.2,X.dt);d.y0=(d.y0||0)+d.sp*X.dt;seat(X,x,y,z,an+d.y0,0,9);T.sit=1;T.tuck=1;T.wag=1.6;T.hz=Math.sin(t*3)*.12;T.roll=.07*d.sp/2.4;p.mood=t<2?'happy':t<5.5?'star':t<8?'dizzy':'happy';u.cups[d.cup].userData.v=d.sp;if(Math.floor(t/1.1)!==d.b){d.b=Math.floor(t/1.1);sfx.note(4+(d.b*2+d.cup*3)%11);G.fx.emit(pick(['note1','note2','star']),p.headPos(a),1,{size:.24,up:.9,spread:.3,life:1.1})}
         if(c.d.len===0&&t<6.5)c.t=d.t0+6.6;if(t>8.4){next(d,c.t)}return}
@@ -165,7 +165,7 @@ export const RIDES={
         const one=n===1?L[0]:null,w=one?1:.01;if(one)f.position.x=-one.d.side*1.98,f.rotation.y=one.d.side*Math.PI/2;f.scale.setScalar(damp(f.scale.x,w,8,dt));f.visible=f.scale.x>.03;f.position.y=.1}}},
 
   // ---- springy animals to rock on
-  rocker:{name:'Rocking bunny',d:.8,tall:1,still:1,c:[[0,0,.66]],cam:{y:1.15,zoom:1.06,pitch:.2,yaw:.7},
+  rocker:{name:'Rocking bunny',d:.8,tall:1,still:1,c:[[0,0,.66]],big:[[0,.72,.55]],cam:{y:1.15,zoom:1.06,pitch:.2,yaw:.7},
     use:{from:()=>[1.45,0,0],run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0,s=u.top;const sp=()=>{s.updateWorldMatrix(true,false);return u.i.worldToLocal(s.localToWorld(a.set(0,p.baby?.63:.6,p.baby?.02:-.12)))};
       if(!d.st){const w=sp();if(leap(X,u.at(w.x,w.y,w.z),.5,.75,{yaw:u.o.rotation.y})){next(d,c.t);u.v+=2;sfx.boing()}return}
       if(d.st===1){const w=sp();seat(X,w.x,w.y,w.z,0,u.x,10);T.sit=1;T.wag=2.2;T.ear=.3;T.jaw=u.v>0?.35:0;p.mood=Math.sin(t*2)>0?'star':'happy';u.go=t<7&&c.d.len!==0?1:0;const b=u.v>0;if(b!==d.b){d.b=b;if(b){sfx.squeak(.6);if(Math.random()<.3)sfx.yip(p.pitch)}}if(t>8||t>1&&c.d.len===0)next(d,c.t);return}
@@ -176,7 +176,7 @@ export const RIDES={
       u.tick=(dt,t)=>{u.v+=(-u.x*38-u.v*(u.go?.0:1.6)+(u.go?Math.sign(u.v||1)*(Math.abs(u.x)<.24?1.6:-3):0))*dt;u.x=clamp(u.x+u.v*dt,-.3,.3);if(!u.crew?.size)u.go=0;s.rotation.x=u.x}}},
 
   // ---- giant doughnuts to leap through
-  hoops:{name:'Donut hoops',d:1.7,tall:3.2,still:1,c:[[-2.6,-1.72,.42],[-2.6,1.72,.42],[0,-1.72,.42],[0,1.72,.42],[2.6,-1.72,.42],[2.6,1.72,.42]],cam:{y:1.2,zoom:1.3,pitch:.2,yaw:.35},
+  hoops:{name:'Donut hoops',d:1.7,tall:3.2,still:1,c:[[-2.6,-1.72,.42],[-2.6,1.72,.42],[0,-1.72,.42],[0,1.72,.42],[2.6,-1.72,.42],[2.6,1.72,.42],...[-2.6,0,2.6].flatMap(x=>[[x,-.95,.4],[x,-.3,.4],[x,.3,.4],[x,.95,.4]])],cam:{y:1.2,zoom:1.3,pitch:.2,yaw:.35},
     use:{many:3,from:()=>[-4.6,0,0],ready:u=>![...u.crew||[]].some(o=>(o.d.x??-4.6)<-1.4),run(X){const{c,u,p,T,d,G}=X;d.x??=-4.6;d.v=damp(d.v||0,p.baby?4.1:4.7,3,X.dt);d.x+=d.v*X.dt;const e=(d.x+3.9)/2.6,k=e-Math.floor(e),i=Math.floor(e),jump=i>=0&&i<3,h=tallHat(c)?.12:p.baby?.85:.42;seat(X,d.x,0,0,Math.PI/2,0,10);c.seatY=null;p.ground=X.h(p.pos.x,p.pos.z);p.speed=d.v;p.y=jump?4*h*k*(1-k):0;T.ear=.7;T.wag=2;T.jaw=.3;p.mood='star';if(jump)p.flipA=-.28*Math.cos(k*Math.PI);
       if(jump&&i!==d.i&&k>.45){d.i=i;sfx.note(6+i*3);sfx.pop();u.zap(i);G.fx.emit('star',p.headPos(a),6,{out:1.4,up:.8,size:.22});if(i===2){sfx.star();if(c.star)G.say(pick(['Through all three!','Hoopla!','Hole in one… two… three!']))}}
       if(d.x>4.3){p.y=0;return true}}},

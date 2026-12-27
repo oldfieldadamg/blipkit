@@ -108,10 +108,12 @@ class Piece{constructor(D,data,parent){this.D=D;this.data=data;this.def=DECO[dat
   set(){const d=this.data;if(this.wall){const r=this.D.room.rAt(d.y)-.03;this.o.position.set(Math.sin(d.a)*r,d.y,Math.cos(d.a)*r);this.o.rotation.y=d.a+Math.PI;if(!this.bent)this.bend(r)}
     else{let y=height(d.x,d.z);if(!indoors()&&!this.def.still){const R=this.def.d*.8,e=(x,z)=>height(d.x+x,d.z+z);if(this.def.flat){const n=new V3(e(-R,0)-e(R,0),2*R,e(0,-R)-e(0,R)).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),n.applyAxisAngle(new V3(0,1,0),-d.r));this.i.quaternion.copy(q);y=(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4+.03}else y=Math.min(y,(e(R,0)+e(-R,0)+e(0,R)+e(0,-R))/4)-.015}
       this.o.position.set(d.x,y+(d.up||0)+(this.def.flat&&place.room?.004*(1+this.D.list.indexOf(this)%4):0),d.z);this.o.rotation.y=d.r}
-    this.o.updateMatrixWorld(true);this._c=null}
+    this.o.updateMatrixWorld(true);this._c=this._b=null}
   // wall things follow the curve of the wall
   bend(R){this.bent=true;const v=new V3(),m=new THREE.Matrix4(),n=new THREE.Matrix4();this.i.updateMatrixWorld(true);const inv=this.i.matrixWorld.clone().invert();this.i.traverse(o=>{if(!o.isMesh)return;m.multiplyMatrices(inv,o.matrixWorld);n.copy(m).invert();const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);const a=v.x/R,q=R-v.z;v.x=q*Math.sin(a);v.z=R-q*Math.cos(a);v.applyMatrix4(n);p.setXYZ(i,v.x,v.y,v.z)}p.needsUpdate=true})}
-  ring(list){const d=this.data,s=Math.sin(d.r||0),c=Math.cos(d.r||0);return(list||[]).map(([x,z,r])=>({x:d.x+x*c+z*s,z:d.z-x*s+z*c,r,u:this}))}
+  ring(list){const d=this.data,s=Math.sin(d.r||0),c=Math.cos(d.r||0);return(list||[]).map(([x,z,r,low])=>({x:d.x+x*c+z*s,z:d.z-x*s+z*c,r,low,u:this}))}
+  // branches and handles high up: only grown-up cats bump into these
+  get big(){return this._b||(this._b=this.ring(this.def.big))}
   get spots(){return this._c||(this._c=this.wall?[]:this.ring(this.def.c))}
   bump(){this.w.v-=2.5}
   body(on){for(const c of this.cols||[])phys.gone(c);this.cols=on&&!this.wall?(this.def.flat?this.ring(this.def.hard):this.spots).map(c=>phys.solid(c.x,c.z,c.r*.92,this.def.tall||.3)):[]}
@@ -125,7 +127,7 @@ export class Deco{
   openIsle(list){this.open(null);this.list=list;for(const u of list){u.crew?.clear();u.busy=null;u.set();u.body(true)}}
   plant(list){this.gdata=list;this.list=this.garden=[];for(const d of list)if(DECO[d.k])this.garden.push(new Piece(this,d,this.out));for(const u of this.garden)u.body(true);this.mow()}
   mow(){this.G.world.grass.mow?.(this.garden.flatMap(u=>u.def.flat||/litter|flowers|fountain/.test(u.data.k)?u.spots.map(c=>({...c,r:c.r+(u.def.flat?.22:.12)})):[]))}
-  solids(){const o=[];for(const u of this.list)if(!u.wall&&!u.held)o.push(...(u.def.flat?u.ring(u.def.hard):u.spots));return o}
+  solids(big){const o=[];for(const u of this.list)if(!u.wall&&!u.held){o.push(...(u.def.flat?u.ring(u.def.hard):u.spots));if(big&&u.def.big)o.push(...u.big)}return o}
   step(x,z){let y=0;for(const u of this.list)if(u.def.flat&&!u.held)for(const c of u.spots){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r+.12)y=Math.max(y,(u.o.position.y-height(c.x,c.z)+u.def.flat)*smooth(c.r+.12,c.r-.06,d))}return y}
   ok(u,b){const q=u.def.use;return q&&u.live&&!u.held&&!u.busy&&(u.crew?.size||0)<(q.many||1)&&(!q.baby||b.pet.baby)&&!(b.pet.baby&&q.big)}
   find(kind,b){const p=b.pet.pos;return this.list.filter(u=>u.def.use?.kind===kind&&this.ok(u,b)).sort((a,c)=>Math.hypot(a.data.x-p.x,a.data.z-p.z)-Math.hypot(c.data.x-p.x,c.data.z-p.z))[0]}

@@ -3,7 +3,7 @@ import {TAU,V3,clamp,lerp,smooth,damp,rand,pick,angDiff} from './util.js';
 import {height,inside,keepIn,place,BED} from './world.js';
 import {PATCH} from './home.js';
 import {Pet} from './pet.js';
-import {Brain} from './brain.js';
+import {Brain,nose} from './brain.js';
 import {ANTIC,chooseAntic,pers} from './antics.js';
 import {sfx} from './audio.js';
 import {tot} from './physics.js';
@@ -68,6 +68,6 @@ export class Kit extends Brain{
     case'toBed':{const[x,z,an]=nook(this.slot,G.kits.length);p.mood='sleepy';if(go(x,z,1.6,.2)||t>10)this.go('sleep',{an});break}
     case'sleep':{if(this.star)G.save.rest=Math.min(100,G.save.rest+dt*1.1);T.lie=1;T.hx=.26;T.hz=this.slot%2?.22:-.22;T.ear=.8;T.wag=.05;p.mood='closed';p.yaw+=angDiff(p.yaw,d.an??p.yaw)*(1-Math.exp(-dt*2));if(t-this.k>3.4){this.k=t;G.fx.emit('z',p.headPos(b).add(a.set(.1,.25,0)),1,{size:.18,up:.35,out:.15,life:2,spread:.04})}if(G.world.target===0||this.awake>0)this.antic('yawn');break}}
     if(!mv)p.speed=damp(p.speed,0,12,dt);
-    if(!/ride|hop|house/.test(this.s))for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}
+    if(!/ride|hop|house/.test(this.s))for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}if(place.room?.isle&&!/ride|hop|house/.test(this.s))nose(p,G)
     this.floor=floor}
 }

@@ -6,6 +6,9 @@ import {FRUIT} from './items.js';
 import {sfx,beat} from './audio.js';
 import {ANTIC,FEEL,feel,chooseAntic,pers} from './antics.js';
 const isle=()=>place.room?.isle;
+// on the islands a cat's big head keeps clear of things as well, not only her body
+const nh=new V3();
+export function nose(p,G){const h=p.headPos(nh),R=.5*p.z;for(const c of G.solids(!p.baby)){if((c.u?.def.tall??c.tall??1)<(p.baby?.2:.72))continue;const dx=h.x-c.x,dz=h.z-c.z,q=Math.hypot(dx,dz),m=c.r+R;if(q<m&&q>0){const k=(m-q)/q;p.pos.x+=dx*k;p.pos.z+=dz*k;h.x+=dx*k;h.z+=dz*k}}}
 export const TRICK={hug:{name:'Big hug',len:2.7},belly:{name:'Belly rub',len:1},knead:{name:'Biscuits',len:5},jelly:{name:'Wobble',len:2.6},loaf:{name:'Be a loaf',len:5},pose:{name:'Pose',len:4},spin:{name:'Twirl',len:1.1},dance:{name:'Dance',len:5},flip:{name:'Backflip',len:1.3},pixel:{name:'Sprinkles',len:4.5}};
 const a=new V3(),b=new V3(),ID=new THREE.Quaternion();
 export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this.idleKind='look';this.awake=0;this.cool={};this.hint=0}
@@ -24,7 +27,9 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   walk(x,z,sp,stop,dt){const p=this.pet,W=isle()?.way;let dx=x-p.pos.x,dz=z-p.pos.z,d=Math.hypot(dx,dz);if(d<stop){p.speed=damp(p.speed,0,14,dt);return true}
     // on an island there are big things to go round, so look for a way
     if(W){this.wayT=(this.wayT||0)-dt;const m=this.wayTo;if(this.wayT<0||!m||Math.hypot(m.x-x,m.z-z)>.4||this.wp&&Math.hypot(this.wp.x-p.pos.x,this.wp.z-p.pos.z)<.25){this.wayT=.4;this.wayTo={x,z};this.wp=W.next(p.pos.x,p.pos.z,x,z,p.baby)}if(this.wp){dx=this.wp.x-p.pos.x;dz=this.wp.z-p.pos.z;const e=Math.hypot(dx,dz)||.01;if(e<.12&&d<stop+1.2){p.speed=damp(p.speed,0,14,dt);return true}d=Math.max(e,.7);dx*=d/e;dz*=d/e}}
-    let ux=dx/d,uz=dz/d;for(const c of this.G.solids()){const cx=c.x-p.pos.x,cz=c.z-p.pos.z,cd=Math.hypot(cx,cz),f=(cx*ux+cz*uz)/cd;if(cd<c.r+1.15&&f>.1&&cd<d+c.r){const s=(cx*uz-cz*ux)>0?-1:1,w=smooth(c.r+1.15,c.r+.45,cd)*1.7;ux+=(-cz/cd*-s)*w;uz+=(cx/cd*-s)*w}}
+    let ux=dx/d,uz=dz/d;const wide=W?.34:1.15;for(const c of this.G.solids(!p.baby)){const cx=c.x-p.pos.x,cz=c.z-p.pos.z,cd=Math.hypot(cx,cz),f=(cx*ux+cz*uz)/cd;if(cd<c.r+wide&&f>.1&&cd<d+c.r){const s=(cx*uz-cz*ux)>0?-1:1,w=smooth(c.r+wide,c.r+wide*.39,cd)*1.7;ux+=(-cz/cd*-s)*w;uz+=(cx/cd*-s)*w}}
+    // and round any cat who is standing in the way, unless she is the one we are going to
+    for(const o of this.G.cats?.()||[]){if(o===this||o.pet.hidden||o.pet.pos.y-p.pos.y>.8)continue;const q=o.pet.pos,r=o.pet.baby?.2:.55,R=r+(p.baby?.75:.95);if(Math.hypot(q.x-x,q.z-z)<r+(p.baby?.3:.55))continue;const cx=q.x-p.pos.x,cz=q.z-p.pos.z,cd=Math.hypot(cx,cz)||.01,f=(cx*ux+cz*uz)/cd;if(cd<R&&f>.1&&cd<d+r){const s=(cx*uz-cz*ux)>0?-1:1,w=smooth(R,r+.25,cd)*1.7;ux+=(-cz/cd*-s)*w;uz+=(cx/cd*-s)*w}}
     const want=Math.atan2(ux,uz),da=angDiff(p.yaw,want);p.yaw+=da*(1-Math.exp(-dt*(5+sp*1.6)));const face=Math.max(.12,Math.cos(da));p.speed=damp(p.speed,Math.min(sp,.5+(d-stop)*3.2)*face,7,dt);
     p.pos.x+=Math.sin(p.yaw)*p.speed*dt;p.pos.z+=Math.cos(p.yaw)*p.speed*dt;this.stepT=(this.stepT||0)+p.speed*dt;if(this.stepT>.42){this.stepT=0;sfx.step();if(p.speed>2.6)this.G.fx.emit('puff',a.set(p.pos.x,p.pos.y+.06,p.pos.z),1,{size:.24,life:.5,up:.4})}return false}
   turn(x,z,dt,k=6){const p=this.pet,d=angDiff(p.yaw,Math.atan2(x-p.pos.x,z-p.pos.z));p.yaw+=d*(1-Math.exp(-dt*k));return Math.abs(d)<.25}
@@ -37,7 +42,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   // sit on that, please
   useNow(u){this.awake=45;if(this.busy()||/ride|hop|house|born|eat/.test(this.s))return false;if(this.d.item?.carried)this.drop();this.go('use',{u});return true}
   // where to stand before getting on, and where to land afterwards: in front if there is room, otherwise round the side
-  spot(u,out,front){const p=this.pet,o=u.at(...out),{x:cx,z:cz}=u.data,R=Math.hypot(o.x-cx,o.z-cz),A=Math.atan2(o.x-cx,o.z-cz),L=this.G.solids(),w=p.baby?.2:.42,ok=(x,z)=>inside(x,z,p.baby?.5:.95)&&L.every(c=>Math.hypot(c.x-x,c.z-z)>c.r+(c.u===u?w-.14:w+.03));for(const q of front?[0,.3,-.3]:[0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.6,-2.6,Math.PI]){const x=cx+Math.sin(A+q)*R,z=cz+Math.cos(A+q)*R;if(ok(x,z))return{x,z}}return null}
+  spot(u,out,front){const p=this.pet,o=u.at(...out),{x:cx,z:cz}=u.data,R=Math.hypot(o.x-cx,o.z-cz),A=Math.atan2(o.x-cx,o.z-cz),L=this.G.solids(!p.baby),w=p.baby?.2:.42,ok=(x,z)=>inside(x,z,p.baby?.5:.95)&&L.every(c=>Math.hypot(c.x-x,c.z-z)>c.r+(c.u===u?w-.14:w+.03));for(const q of front?[0,.3,-.3]:[0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.6,-2.6,Math.PI]){const x=cx+Math.sin(A+q)*R,z=cz+Math.cos(A+q)*R;if(ok(x,z))return{x,z}}return null}
   // finish what you are doing, somebody wants to play
   hurry(){if(this.s==='use')this.d.len=0;else if(this.s==='ride')this.t=99;else if(this.s==='house')this.d.w=0}
   drop(){const i=this.d.item;if(i){i.launch({x:Math.sin(this.pet.yaw)*1.1,y:1.6,z:Math.cos(this.pet.yaw)*1.1});i.thrown=false;i.fly=false}}
@@ -69,7 +74,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     // mostly silly things, picked to suit her personality
     if(Math.random()<.56)return this.antic(chooseAntic(this.me.pers,this.last));
     const o=['look','sit','wander','wander','come'];const fly=room?isle()?.flies:G.world.flies;if(fly?.length&&G.world.target<.5)o.push('butterfly');if(me&&G.tramp&&!room&&!this.off('tramp'))o.push('tramp','tramp');const ball=near(t=>t.cat==='ball');if(me&&ball&&!this.off('ball'))o.push('nudge','nudge');if(this.me.pers==='zoomy')o.push('zoom','zoom');if(p.baby)o.push('nuzzle','nuzzle','tail',...(G.perch()?['ride']:[]));else if(G.near().length)o.push('lick','lick');if(near(t=>t.cat==='berry'))o.push('zoom');
-    const c=pick(o);if(c==='wander'){for(let i=0;i<20;i++){const q=isle(),x=q?p.pos.x+rand(-4.5,4.5):rand(-5.5,5),z=q?p.pos.z+rand(-4.5,4.5):rand(-3.2,5.2);if(inside(x,z,1)&&G.solids().every(c=>Math.hypot(c.x-x,c.z-z)>c.r+.8))return this.go('wander',{x,z})}}
+    const c=pick(o);if(c==='wander'){for(let i=0;i<20;i++){const q=isle(),x=q?p.pos.x+rand(-4.5,4.5):rand(-5.5,5),z=q?p.pos.z+rand(-4.5,4.5):rand(-3.2,5.2);if(inside(x,z,1)&&G.solids(!p.baby).every(c=>Math.hypot(c.x-x,c.z-z)>c.r+.8))return this.go('wander',{x,z})}}
     if(c==='tramp')return this.go('toTramp');if(c==='nudge')return this.go('nudge',{item:ball});if(c==='butterfly')return this.go('butterfly',{f:pick(fly)});if(c==='zoom')return this.go('zoom',{n:1});if(c==='come'){const f=this.front(1.6);return this.go('come',{x:f.x,z:f.z})}if(c==='lick'){const k=pick(G.near().filter(k=>!/house|ride|hop|use|guest/.test(k.s)));if(k)return this.go('lick',{kit:k})}if(/nuzzle|tail|ride/.test(c))return this.go(c);this.go('idle');this.idleKind=c}
   // the big cushion outside; in a house, any soft thing will do, or just the floor
   bedtime(){if(!place.room)return this.go('toBed');const u=this.G.deco.find('nap',this)||this.G.deco.find('sit',this);if(u)return this.go('use',{u,len:36});this.go('sleep',{x:this.pet.pos.x,z:this.pet.pos.z,an:this.pet.yaw})}
@@ -135,7 +140,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     case'trick':this.doTrick(dt);break}
     if(!sp)p.speed=damp(p.speed,0,12,dt);
     // never walk through scenery or off the edge
-    if(!/ramp|box|hopout/.test(this.s)&&!(this.s==='use'&&this.k>0))for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),m=c.r+(p.baby?.2:.42);if(q<m&&q>0){p.pos.x=c.x+dx/q*m;p.pos.z=c.z+dz/q*m}}
+    if(!/ramp|box|hopout/.test(this.s)&&!(this.s==='use'&&this.k>0)){for(const c of G.solids(!p.baby)){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),m=c.r+(p.baby?.2:.42);if(q<m&&q>0){p.pos.x=c.x+dx/q*m;p.pos.z=c.z+dz/q*m}}if(isle())nose(p,G)}
     if(!((this.s==='use'||this.s==='guest')&&this.k>0))keepIn(p.pos,p.baby?.5:.9);
     if(this.hint>0)this.hint-=dt}
   dance(dt){const p=this.pet,T=p.T,now=performance.now()/1000,ph=clamp((now-beat.t)/.5),n=beat.n,b4=Math.floor(n/4)%4;p.mood=b4===3?'love':'happy';T.wag=2.6;this.face(dt);T.y=Math.abs(Math.sin(ph*Math.PI))*.11;const s=n%2?1:-1;if(b4===0){T.roll=s*.17;T.hz=-s*.28}else if(b4===1){T.hy=s*.6;T.paw=n%2;T.roll=s*.1}else if(b4===2){p.spin=((n%4+ph)/4)*TAU}else{T.sit=n%2;T.hx=-.25;T.ear=n%2?.8:-.1}if(n!==this.bn){this.bn=n;this.G.fx.emit(pick(['note1','note2','note3']),p.headPos(b),1,{size:.34,up:1.1,spread:.6,life:1.4})}}
@@ -183,8 +188,10 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if(!u.live||!this.k&&d.len===0){end();this.calm();return}
     if(!this.k){const o=u.at(...U.from(this,u)),room=crew.size<(U.many||1)&&(!U.ready||U.ready(u)),n=Math.hypot(o.x-p.pos.x,o.z-p.pos.z);p.look=u.at(0,Math.min(2.4,u.def.tall||.6),0);d.w??=0;
       if(!room&&n<(p.baby?1.6:1.1)){T.sit=1;T.wag=2.4;p.mood='star';this.turn(u.o.position.x,u.o.position.z,dt,6);p.speed=damp(p.speed,0,12,dt);if((d.w+=dt)>12){end();this.calm()}return}
-      if(go(o.x,o.z,(p.baby?3:2.9)*(this.star&&n>3?1.4:1),.28)){if(room){this.k=1;this.t=0;d.t0=0;crew.add(this);sfx.chirp(p.pitch);G.rode?.(u,this)}}else if(this.t-d.w>22){end();this.calm()}return}
-    if(this.star&&u.def.cam&&!G.calm){const q=u.def.cam;if(!d.cam)G.glance=d.cam={x:u.data.x+(q.x||0),z:u.data.z+(q.z||0),y:u.o.position.y+q.y,zoom:q.zoom,pitch:q.pitch,yaw:u.data.r+(q.yaw||0),t:.6};else if(G.glance===d.cam){d.cam.t=.6;d.cam.y=Math.max(u.o.position.y+q.y,p.pos.y+.55)}}
+      // somebody may be standing on the very spot: near enough will do
+      if(!(Math.hypot(p.pos.x-d.bx,p.pos.z-d.bz)<.12)){d.bx=p.pos.x;d.bz=p.pos.z;d.bt=0}else d.bt+=dt;
+      if(go(o.x,o.z,(p.baby?3:2.9)*(this.star&&n>3?1.4:1),.28)||n<1.3&&d.bt>.7){if(room){this.k=1;this.t=0;d.t0=0;crew.add(this);sfx.chirp(p.pitch);G.rode?.(u,this)}}else if(this.t-d.w>22){end();this.calm()}return}
+    if(this.star&&u.def.cam&&!G.calm){const q=u.def.cam;if(!d.cam)G.glance=d.cam={x:u.data.x+(q.x||0),z:u.data.z+(q.z||0),y:u.o.position.y+q.y,zoom:q.zoom,pitch:q.pitch,yaw:u.data.r+(q.yaw||0),t:.6};else if(G.glance===d.cam){d.cam.t=.6;d.cam.y=Math.max(u.o.position.y+q.y,p.pos.y+.55);if(isle()){const m=innerWidth<innerHeight?.8:.4;d.cam.x=lerp(u.data.x+(q.x||0),p.pos.x,m);d.cam.z=lerp(u.data.z+(q.z||0),p.pos.z,m)}}}
     if(U.run({c:this,u,p,T,dt,d,G,h:height})){end();if(this.star||Math.random()<.4)G.gain(this.star?4:1,{fun:this.star?14:4,rest:this.star?-2:0});p.sq.v-=3;this.go('giggle')}}
   // ---------- using the furniture: walk up, hop on, enjoy it, hop off
   useIt(dt,go){if(this.d.u.def.use.run)return this.rideIt(dt,go);const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,t=this.t,z=p.z,stop=()=>{if(u.busy===this)u.busy=null;this.seatY=null;this.lastUse=u;this.rest('use',rand(5,12))};
