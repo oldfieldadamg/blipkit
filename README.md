@@ -12,6 +12,8 @@ A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from ber
 
 **To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen, and works without an internet connection after the first visit.
 
+**[Try the test release](https://oldfieldadamg.github.io/blipkit/jambun-test/):** two new islands to fly to, Wobble Island (slides, trampolines and more rides) and Yum-Yum Grove (plants that grow snacks). It starts from a copy of your save and keeps its own, so nothing you do there changes the main game.
+
 ### 🦊 [Play Blipkit](https://oldfieldadamg.github.io/blipkit/)
 
 [![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/)
@@ -35,6 +37,7 @@ There is no build step. Serve the folder and open the address it prints:
 |---|---|
 | top level | Blipkit: `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
 | `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens) and `sw.js` (offline play) |
+| `jambun-test/` | Jambun's test release: a full copy of the game with the new islands (`isles.js`, `rides.js`, `grove.js`, `way.js`) |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
 
