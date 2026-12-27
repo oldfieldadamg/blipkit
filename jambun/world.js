@@ -6,16 +6,20 @@ import {buildHomes,buildPatch,buildNest,NEST,PATCH,HOMES} from './home.js';
 import {float,vec2,sin,cos,exp,mix,smoothstep,length} from 'three/tsl';
 export const R=9.2;                                   // island radius
 export const POND={x:4.5,z:1.7,r:1.75}, HOUSE={x:3.5,z:-4.1}, TREE={x:-4.5,z:-3.7}, BED={x:1.05,z:-2.65};
+// where we are: out in the garden, or inside a house, where everything happens in a round room in the middle
+export const place={room:null};
 // the cushion and its soft rim, so kitties step up onto the bed instead of wading through it
-export const bedH=(x,z)=>{const d=Math.hypot(x-BED.x,z-BED.z);return d>1.42?0:d>1.14?.3*smooth(1.42,1.2,d):lerp(.19,.3,smooth(.92,1.1,d))};
+export const bedH=(x,z)=>{if(place.room)return 0;const d=Math.hypot(x-BED.x,z-BED.z);return d>1.42?0:d>1.14?.3*smooth(1.42,1.2,d):lerp(.19,.3,smooth(.92,1.1,d))};
 const rim=a=>R*(1+.045*Math.sin(a*3+1)+.03*Math.sin(a*7+2));
-export function height(x,z){const r=Math.hypot(x,z),t=r/rim(Math.atan2(z,x));
+export function height(x,z){if(place.room)return 0;const r=Math.hypot(x,z),t=r/rim(Math.atan2(z,x));
   let h=.2*Math.sin(x*.4+1)*Math.cos(z*.36)+.55*Math.exp(-((x-TREE.x)**2+(z-TREE.z)**2)/5);
   h=lerp(h,.12,Math.exp(-((x-HOUSE.x)**2+(z-HOUSE.z)**2)/6));
   h=lerp(h,-.02,smooth(3,1.9,Math.hypot(x-POND.x,z-POND.z)));
   h-=.6*smooth(POND.r,POND.r-.8,Math.hypot(x-POND.x,z-POND.z));
   return h-.7*smooth(.9,1.03,t)**2}
-export const inside=(x,z,m=0)=>Math.hypot(x,z)<rim(Math.atan2(z,x))-m;
+export const inside=(x,z,m=0)=>Math.hypot(x,z)<(place.room?place.room.r:rim(Math.atan2(z,x)))-m;
+// nudge a point back on to the island, or back into the room
+export function keepIn(p,m=0){for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98}return p}
 export const U=gfx.U;
 // the same hills, written for the graphics chip
 const groundT=(x,z)=>{const d2=(p)=>x.sub(p.x).mul(x.sub(p.x)).add(z.sub(p.z).mul(z.sub(p.z)));let h=sin(x.mul(.4).add(1)).mul(cos(z.mul(.36))).mul(.2).add(exp(d2(TREE).div(-5)).mul(.55));h=mix(h,float(.12),exp(d2(HOUSE).div(-6)));const pd=d2(POND).sqrt();h=mix(h,float(-.02),smoothstep(1.9,3,pd).oneMinus());return h.sub(smoothstep(POND.r-.8,POND.r,pd).oneMinus().mul(.04))};

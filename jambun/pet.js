@@ -62,7 +62,7 @@ export class Pet{
     const torso=this.torso=new THREE.Group();torso.position.y=TALL;rig.add(torso);this.rig=rig;
     // a chubby loaf on four legs: round chest, a tummy that sags a little, and a soft thigh each side
     const bodyP=d=>{const p=se(.52,.43,.615,2.2)(d),x=Math.abs(p.x);p.x*=1+.1*smooth(.1,-.28,p.y)+.05*smooth(.1,-.4,p.z)-.07*smooth(.25,.6,p.z);p.x+=Math.sign(p.x)*.05*Math.exp(-(((p.z+.34)/.2)**2)-(((p.y+.1)/.22)**2))*smooth(.22,.44,x);if(p.y<0)p.y-=.025*(1-(p.z/.63)**2)*smooth(0,-.3,p.y);return p},bodyR=p=>.47+p.y*1-smooth(.2,.55,p.z)*smooth(.44,.16,Math.abs(p.x))*.6;
-    torso.add(fur(bodyP,.62,.55,seg(120),seg(84),bodyR));
+    this.barrel=[fur(bodyP,.62,.55,seg(120),seg(84),bodyR)];torso.add(this.barrel[0]);this.tum=0;
     // leaf collar with a blossom bell: the neckwear she is born with
     this.wear={neck:new THREE.Group(),back:new THREE.Group(),hat:new THREE.Group(),face:new THREE.Group()};const leafM=soft({color:LEAF,roughness:.7},.45);
     const ruff=this.ruff=new THREE.Group();ruff.position.set(0,.2,.33);ruff.rotation.x=.62;for(let i=0;i<9;i++){const a=i/9*TAU+.17,l=mesh(leafGeo(.34,.13,-.05,.12),leafM,Math.sin(a)*.43,0,Math.cos(a)*.43);l.rotation.set(.95,a,0,'YXZ');ruff.add(l)}
@@ -95,7 +95,7 @@ export class Pet{
     cal.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,0,0],[.01,.11,0],[.05,.2,.01],[.13,.24,.02]].map(p=>new V3(...p))),14,.028,9),leafM));if(!baby){const b=blossom(.12);b.traverse(m=>{if(m.isMesh)m.material=plain('#'+m.material.color.getHexString())});b.position.set(-.24,.03,.3);b.rotation.set(.6,0,.4);cal.add(b)}
     this.hat=this.wear.hat;this.hat.position.set(0,.56,.02);this.wear.face.position.set(0,-.045,.62);head.add(cal,this.hat,this.wear.face);
     const W=new Set(Object.values(this.wear)),E=new Set(this.ears.map(e=>e.o));
-    if(baby){for(const l of this.legs){fuse(l.userData.limb,M.skin);fuse(l.userData.paw,M.skin)}fuse(jaw,M.skin);fuse(cal,M.skin);fuse(ruff,M.skin);const h=fuse(head,M.skin,new Set([jaw,cal,this.visor,...W])),t=fuse(torso,M.skin,new Set([neck,ruff,...this.legs,...W]));head.add(this.shell(h.geometry));torso.add(this.shell(t.geometry));for(const e of this.ears)e.still=true}
+    if(baby){for(const l of this.legs){fuse(l.userData.limb,M.skin);fuse(l.userData.paw,M.skin)}fuse(jaw,M.skin);fuse(cal,M.skin);fuse(ruff,M.skin);const h=fuse(head,M.skin,new Set([jaw,cal,this.visor,...W])),t=fuse(torso,M.skin,new Set([neck,ruff,...this.legs,...W]));head.add(this.shell(h.geometry));const ts=this.shell(t.geometry);torso.add(ts);this.barrel=[t,ts];for(const e of this.ears)e.still=true}
     else{const F=new Set(this.fuzz);for(const l of this.legs)bake(l.userData.paw,F);for(const e of this.ears)bake(e.o,F);bake(jaw,new Set([this.tongue]));bake(cal);bake(ruff);bake(head,new Set([jaw,cal,this.visor,...W,...E,...F]))}
     // a plump tail that follows on springs and ends in a berry
     this.chain=Array.from({length:7},()=>this.pos.clone());const R=this.tR=baby?16:34,Q=this.tQ=baby?10:20,n=(R+1)*(Q+1),tg=this.tailG=new THREE.BufferGeometry(),ix=[],sa=[],sb=[],tt=[],re=[];
@@ -118,7 +118,7 @@ export class Pet{
   show(v){this.hidden=!v;this.root.visible=v;for(const m of this.tail)m.visible=v}
   ahead(d,o=new V3()){return o.set(this.pos.x+Math.sin(this.yaw)*d,0,this.pos.z+Math.cos(this.yaw)*d)}
   // rough shapes of her head, chest and rump, so cats can lean on each other without sinking in
-  blobs(){const Z=this.z,B=this._bl||(this._bl=[0,1,2].map(()=>({p:new V3(),r:0,h:0}))),k=this.baby?1.14:1;this.head.getWorldPosition(B[0].p);B[0].r=.7*Z*k;B[0].h=.56*Z*k;this.torso.localToWorld(B[1].p.set(0,0,.2));this.torso.localToWorld(B[2].p.set(0,0,-.25));for(const i of[1,2]){B[i].r=.57*Z;B[i].h=.45*Z}return B}
+  blobs(){const Z=this.z,B=this._bl||(this._bl=[0,1,2].map(()=>({p:new V3(),r:0,h:0}))),k=this.baby?1.14:1;this.head.getWorldPosition(B[0].p);B[0].r=.7*Z*k;B[0].h=.56*Z*k;this.torso.localToWorld(B[1].p.set(0,0,.2));this.torso.localToWorld(B[2].p.set(0,0,-.25));const f=1+.2*this.tum;for(const i of[1,2]){B[i].r=.57*Z*f;B[i].h=.45*Z*f}return B}
   // step aside from another cat; e is how quickly
   aside(o,e){const mine=this.blobs();let x=0,z=0;for(const a of mine)for(const b of o.blobs()){const dy=(a.p.y-b.p.y)/(a.h+b.h);if(Math.abs(dy)>=1)continue;const dx=a.p.x-b.p.x,dz=a.p.z-b.p.z,d=Math.hypot(dx,dz)||.01,n=(a.r+b.r)*Math.sqrt(1-dy*dy)-d;if(n>0){const k=n*e;if(Math.abs(dx/d*k)>Math.abs(x))x=dx/d*k;if(Math.abs(dz/d*k)>Math.abs(z))z=dz/d*k}}this.pos.x+=x;this.pos.z+=z}
   // keep a point outside a rounded shape that belongs to one of her parts
@@ -134,8 +134,10 @@ export class Pet{
     this.root.position.set(this.pos.x,this.pos.y+this.y+(P.y-low+.01*P.belly+.09*Math.sin(Math.PI*clamp(P.belly)))*Z,this.pos.z);this.root.rotation.y=this.yaw+this.spin;const pop=this.pop.step(this.popT,dt);this.root.scale.setScalar(Math.max(.001,pop*Z));
     this.flip.rotation.set(this.flipA,0,this.rollA+P.belly*1.36);const hug=this.hug.step(this.hugT,dt),tallS=(1+sq+P.stretch*.05-breathe*.5)*(1+hug*.2);const wide=(1-sq*.5+breathe)*(1-hug*.34),bl=clamp(P.belly);this.flip.scale.set(lerp(wide,tallS,bl),lerp(tallS,wide,bl),(1-sq*.5+breathe)*(1+hug*.16));
     this.flip.position.y=.55*lerp(tallS,1,up); // squash down onto the paws, not up off the ground
+    // a very full tummy makes a very round kitty
+    const tm=this.tum;if(tm!==this._tm){this._tm=tm;for(const b of this.barrel){b.scale.set(1+.26*tm,1+.2*tm,1+.1*tm);b.position.set(0,-.02*tm,-.05*tm)}const B=this.wear.back;B.scale.set(1+.26*tm,1+.2*tm,1+.1*tm);B.position.set(0,.36*(1+.2*tm)-.02*tm,-.12-.06*tm);this.wear.neck.scale.setScalar(1+.12*tm);this.ruff.scale.setScalar(1+.12*tm)}
     const tp=-.6*sit+P.pitch+Math.sin(ph)*.1*A*run,T3=this.torso;
-    T3.position.set(0,TALL-.145*sit-.22*lie-.07*P.stretch*(1-sit)+low+bob,-.1*sit);T3.rotation.set(tp,Math.sin(ph)*.055*A*(1-run)*wad,P.roll*(1-.55*Math.max(sit,lie))+Math.sin(ph+.5)*.05*A*(1-run*.6)*wad);T3.updateMatrix();_m.copy(T3.matrix);_i.copy(_m).invert();
+    T3.position.set(0,TALL-.145*sit-.22*lie-.07*P.stretch*(1-sit)+low+bob+tm*(.015+.05*sit+.075*lie),-.1*sit);T3.rotation.set(tp,Math.sin(ph)*.055*A*(1-run)*wad,P.roll*(1-.55*Math.max(sit,lie))+Math.sin(ph+.5)*.05*A*(1-run*.6)*wad);T3.updateMatrix();_m.copy(T3.matrix);_i.copy(_m).invert();
     this.kneadT+=dt*7.5;this.legs.forEach((l,i)=>{const{limb,paw,side,front}=l.userData,n=front?0:1,far=smooth(.85,1,lie);
       // where this paw stands, sits or lies
       let x=lerp(lerp(STAND[n][0],SIT[n][0],sit),LIE[n][0],lie)*side+side*(front?-.04:.05)*A,z=lerp(lerp(STAND[n][1],SIT[n][1],sit),LIE[n][1]+(front?.2*far:0),lie),y=0,rx=0,ry=side*lerp(.06,front?.05:.35,Math.max(sit,lie));
@@ -164,7 +166,7 @@ export class Pet{
       if(i>1&&down>.001){const c=CURL[i];_g.set(c[0]*this.side,c[1]+Math.max(0,wag)*.4,c[2]-(c[0]>.7?wag*.3:0));this.rig.localToWorld(_g);w.lerp(_g,down)}
       if(i&&P.tuck>.01){_g.set(TUCK[i][0]*this.side,TUCK[i][1],TUCK[i][2]);this.rig.localToWorld(_g);w.lerp(_g,P.tuck)}
       const a=i<2?1:1-Math.exp(-dt*(30-i*3.2));if(i<2||ch[i].distanceToSquared(w)>4*Z*Z)ch[i].copy(w);else ch[i].lerp(w,a);
-      if(i>1){const r=i>4?.17:.13;this.shut(ch[i],this.torso,.59+r,.455+r,.64+r);this.shut(ch[i],this.head,.8+r,.6+r,.63+r);ch[i].y=Math.max(ch[i].y,this.ground+(r+.02)*Z)}}
+      if(i>1){const r=i>4?.17:.13;this.shut(ch[i],this.torso,.59*(1+.26*tm)+r,.455*(1+.2*tm)+r,.64*(1+.1*tm)+r);this.shut(ch[i],this.head,.8+r,.6+r,.63+r);ch[i].y=Math.max(ch[i].y,this.ground+(r+.02)*Z)}}
     {const g=this.tailG,pp=g.attributes.position.array,nn=g.attributes.normal.array,c=this._c||(this._c=new V3()),d=this._d||(this._d=new V3()),nx=this._n||(this._n=new V3()),bx=this._b||(this._b=new V3());let o=0;nx.set(1,0,0).transformDirection(this.torso.matrixWorld);
       // each ring is turned only as far as the tail bends, so it can't twist
       for(let i=0;i<=this.tR;i++){const k=i/this.tR;this.curve.getPoint(k,c);this.curve.getTangent(k,d);nx.addScaledVector(d,-nx.dot(d)).normalize();bx.copy(d).cross(nx).normalize();

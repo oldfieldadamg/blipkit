@@ -36,6 +36,8 @@ export const STYLE={
   pack:{slot:'back',name:'Berry backpack',make(g){const b=berry(.25,.27,{cap:.85});b.position.set(0,.235,-.2);b.rotation.x=-.25;g.add(b);const p=mesh(surface(se(.13,.1,.07,3),18,12),M('#ffd1da'),0,.2,-.435);p.rotation.x=.15;g.add(p,mesh(new THREE.SphereGeometry(.024,8,6),gold(),0,.22,-.505));for(const z of[.1,-.24]){const r=mesh(new THREE.TorusGeometry(1,.05,8,40,Math.PI*1.1),M('#ffd1da'),0,-.36,z);r.rotation.z=-Math.PI*.05;r.scale.set(z>0?.535:.55,z>0?.462:.468,.7);g.add(r)}}}};
 for(const k in COAT)STYLE['c_'+k]={slot:'coat',name:COAT[k].name,coat:k,make(g){const o=COAT[k],b=berry(.2,.23,{col:o.a,deep:o.b,top:o.a});if(k==='choc'){b.clear();b.add(mesh(berryGeo(.2,.23,{}),berryMat()),mesh(surface(d=>{const p=se(.206,.236,.206,2.15)(d),t=clamp((p.y+.236)/.472),f=.55+.45*Math.sin(Math.min(1,t*1.32+.12)*Math.PI/2);p.x*=f;p.z*=f;if(p.y>.02)p.multiplyScalar(.9);return p},30,24),M('#5b2a22',{roughness:.2})),cap(.19,7,.214))}g.add(b)}};
 export const SLOTS=['hat','face','neck','back'];
+// too tall for a kitten to sit on
+export const TALL=/tiara|cake|party/;
 // put an outfit on a kitten
 export function dress(p,out={}){p.flaps=[];for(const s of SLOTS){const g=p.wear[s],k=out[s];g.clear();if(!STYLE[k])continue;const q=new THREE.Group();STYLE[k].make(q);g.add(q);if(q.userData.flap)p.flaps=q.userData.flap;else if(!q.userData.solid){const see=new Set();q.traverse(m=>{if(m.isMesh&&(m.material.transparent||m.material.metalness>.3))see.add(m)});fuse(q,berryMat(),see)}}
   p.calyx.visible=!STYLE[out.hat]||!!STYLE[out.hat].keep;p.ruff.visible=!STYLE[out.neck]&&out.back!=='cape';if(!p.baby&&(out.coat||'berry')!==p.coat)p.dye(out.coat||'berry')}
