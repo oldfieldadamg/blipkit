@@ -1,6 +1,6 @@
 // Strawberry houses, the berry patch, and the leafy nest where kitties come from.
 import * as THREE from 'three';
-import {TAU,V3,clamp,lerp,damp,rand,Spring,se,surface,mat,mesh,bake} from './util.js';
+import {TAU,V3,clamp,lerp,damp,smooth,rand,Spring,se,surface,mat,mesh,bake} from './util.js';
 import {berry,berryGeo,berryMat,blossom,cap,slice,fuse,leafGeo,leafMat} from './berry.js';
 export const NEST={x:-1.7,z:-3.1},PATCH={x:-6.15,z:1.15,w:1.35,d:1.55};
 // each step adds a building and beds for two more kitties
@@ -47,7 +47,15 @@ export function buildPatch(scene,W,height){const st=new THREE.Group();W.plants=[
   fuse(st);scene.add(st);
   W.patchUp=(dt,t)=>{for(const q of W.plants){if(!q.ripe){q.t-=dt;if(q.t<0){q.ripe=true}}const s=Math.max(.01,q.s.step(q.ripe?1:0,dt));q.o.scale.setScalar(s);q.o.visible=s>.03;q.o.rotation.z=-.2+Math.sin(t*1.6+q.p.x*3)*.05}}}
 
-// ---------- the nest: a kitty berry swells up, then wiggles until it is tapped
+// ---------- the nest: a flower opens, a green berry swells and blushes red, little ears poke out, then it wiggles until it is tapped
 export function buildNest(scene,W,height){const y=height(NEST.x,NEST.z),g=new THREE.Group();g.position.set(NEST.x,y,NEST.z);const base=new THREE.Group();for(let k=0;k<11;k++){const l=mesh(leafGeo(.85,.26,.3,.16),leafMat(k%2?'#5cba5a':'#74cb66'),0,.06,0);l.rotation.set(-.32-(k%2)*.22,k/11*TAU,0,'YXZ');base.add(l)}for(const[x,z]of[[.62,.4],[-.6,.5],[.2,-.7]]){const b=blossom(.11);b.position.set(x,.3,z);b.rotation.set(.4,x,.2);base.add(b)}fuse(base);
-  const b=new THREE.Group();b.add(berry(.46,.54,{seg:52,rings:38,k:.36,cap:.95,leaves:8}));fuse(b);b.position.y=.62;const spin=new THREE.Group();spin.add(b);g.add(base,spin);scene.add(g);const N=W.nest={g,b:spin,p:new V3(NEST.x,y+.65,NEST.z),grow:0,on:false,sp:new Spring(110,7,0),nudge:0};
-  W.nestUp=(dt,t)=>{N.nudge=Math.max(0,N.nudge-dt*1.6);if(N.on&&N.grow<1)N.grow=Math.min(1,N.grow+dt/16);const s=Math.max(.01,N.sp.step(N.on?.22+.78*N.grow:0,dt));spin.scale.setScalar(s);spin.visible=s>.02;const w=N.grow>=1?(.5+.5*Math.sin(t*1.7)>.45?1:.25):0;spin.rotation.z=Math.sin(t*22)*(.07*w+.14*N.nudge);spin.position.y=Math.abs(Math.sin(t*11))*.05*w}}
+  const make=o=>{const b=new THREE.Group();b.add(berry(.46,.54,{seg:52,rings:38,k:.36,cap:.95,leaves:8,...o}));fuse(b);return b},body=q=>{let m=null;q.traverse(o=>{if(o.isMesh)m=m||o});return m.geometry.attributes.color},b=make(),skin=body(b),red=skin.array.slice(),green=body(make({col:'#c3dd8c',deep:'#9cc765',top:'#eef3c4'})).array;b.position.y=.62;const spin=new THREE.Group();spin.add(b);g.add(base,spin);scene.add(g);
+  // the two ears of whoever is inside, and the flower it all begins with
+  const ears=[-1,1].map(s=>{const e=new THREE.Group(),q=(w,h,d,c,z)=>mesh(surface(u=>{const p=se(w,h,d,2)(u),t=clamp((p.y+h)/(2*h));p.x*=1.15-.95*t;p.y+=h*.8;return p},18,14),c,0,0,z);e.add(q(.15,.17,.07,leafMat('#ef4660'),0),q(.09,.11,.035,leafMat('#ffb3c2'),.052));e.position.set(s*.25,.36,.1);e.rotation.set(.12,s*.25,-s*.42);b.add(e);return e});
+  const bud=new THREE.Group(),bl=blossom(.27);bl.rotation.x=.55;bl.position.y=.34;bud.add(mesh(new THREE.CylinderGeometry(.022,.03,.34,10),leafMat(),0,.17,0),bl);bud.position.y=.12;g.add(bud);let shown=-1;const N=W.nest={g,b:spin,p:new V3(NEST.x,y+.65,NEST.z),grow:0,on:false,sp:new Spring(110,7,0),nudge:0,beat:0,ears:new Spring(140,8,0),bud:new Spring(120,9,0)};
+  W.nestUp=(dt,t)=>{N.nudge=Math.max(0,N.nudge-dt*1.6);if(N.on&&N.grow<1&&!N.wait)N.grow=Math.min(1,N.grow+dt/20);const G=N.grow,s=Math.max(.01,N.sp.step(N.on&&G>.16?.2+.8*smooth(.1,1,G):0,dt));spin.scale.setScalar(s);spin.visible=s>.02;
+    const f=Math.max(.01,N.bud.step(N.on&&G<.19?.5+3.4*G:0,dt));bud.scale.setScalar(f);bud.visible=f>.03;bud.rotation.z=Math.sin(t*2)*.08;
+    // every step of the way is worth a little cheer
+    const beat=N.on?[.16,.33,.5,.68,.82,1].filter(q=>G>=q).length:0;if(beat>N.beat){N.sp.v+=2.2;N.nudge=Math.max(N.nudge,.7);N.onBeat?.(beat)}N.beat=beat;
+    const e=N.ears.step(N.on&&G>=.82?1:0,dt);ears.forEach((q,i)=>{q.visible=e>.02;q.scale.setScalar(Math.max(.01,e));q.rotation.z=(i?-1:1)*(.42+.12*Math.max(0,Math.sin(t*(i?5.1:4.3)))**6)});
+    const k=Math.round(smooth(.36,.86,G)*40);if(N.on&&k!==shown){shown=k;const a=skin.array,m=k/40;for(let i=0;i<a.length;i++)a[i]=green[i]+(red[i]-green[i])*m;skin.needsUpdate=true}const w=N.grow>=1?(.5+.5*Math.sin(t*1.7)>.45?1:.25):0;spin.rotation.z=Math.sin(t*22)*(.07*w+.14*N.nudge);spin.position.y=Math.abs(Math.sin(t*11))*.05*w}}

@@ -73,7 +73,7 @@ export const RIDES={
       for(const an of[-585,-512,-440,-630]){const r=an*Math.PI/180,s=(r+3.5*Math.PI)/(3*Math.PI),h=lerp(H,.56,s-Math.sin(TAU*s)/TAU*.5)+.06;for(let i=0,n=Math.ceil(h/.22);i<n;i++)g.add(cy(.075,.075,h/n,i%2?P.w:P.a,Math.sin(r)*3.0,(i+.5)*h/n,Math.cos(r)*3.0,14));g.add(ba(.12,'#ffd166',Math.sin(r)*3.0,h+.04,Math.cos(r)*3.0))}}},
 
   // ---- two rainbow slides side by side, for racing into the ball pool
-  racer:{name:'Race slide',d:1.8,tall:3.2,still:1,c:[[-.95,-2.4,1.0],[.95,-2.4,1.0],[-.95,-1,1.0],[.95,-1,1.0],[-.95,.5,1.0],[.95,.5,1.0],[-.8,1.6,1.0],[.8,1.6,1.0],[0,3.35,1.62],[-.86,-4.3,.6],[.86,-4.3,.6]],cam:{y:1.35,zoom:1.38,pitch:.3,yaw:.42},
+  racer:{name:'Race slide',d:1.8,tall:3.2,still:1,c:[[-.95,-2.4,1.0],[.95,-2.4,1.0],[-.95,-1,1.0],[.95,-1,1.0],[-.95,.5,1.0],[.95,.5,1.0],[-.8,1.6,1.0],[.8,1.6,1.0],[0,3.35,1.62],[-.86,-4.3,.6],[.86,-4.3,.6]],cam:{y:1.35,zoom:1.38,pitch:.3,yaw:.42,/* the way up is behind the slide: watch it from the side */turn:d=>(d.st|0)<3?1.95:.42},
     use:{many:4,from:()=>[0,0,-5.6],ready:u=>{const L=[...u.crew||[]].filter(o=>(o.d.st|0)<5);return L.length<2},run(X){const{c,u,p,T,d,G}=X,t=c.t-d.t0;
       if(d.lane===undefined){const L=[...u.crew].filter(o=>o!==c&&(o.d.st|0)<5).map(o=>o.d.lane);d.lane=L.includes(0)?1:L.includes(1)?0:p.baby?1:0;if(L.length)G.say(`${c.me.name} wants to race!`)}
       const x=lane(d.lane),mate=[...u.crew].find(o=>o!==c&&o.d.lane!==d.lane&&(o.d.st|0)<5),pad=u.pads[d.lane].userData;

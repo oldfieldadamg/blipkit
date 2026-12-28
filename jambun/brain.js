@@ -58,7 +58,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if(d.st===0){if(n>1.55*q)go(i.p.x,i.p.z,3,1.4*q);else{this.turn(i.p.x,i.p.z,dt,10);T.pitch=.2;T.roll=Math.sin(this.t*23)*.08;T.y=-.04;T.wag=3;T.ear=-.2;d.w=(d.w||0)+dt;if(d.w>(d.need||.7)){d.st=1;d.w=0;d.need=rand(.5,1.1);d.at=this.t;p.jump(p.baby?3:4.3);if(Math.random()<.6)sfx.yip(p.pitch)}}}
     else if(d.st===1){if(inside(i.p.x,i.p.z,.7))go(i.p.x,i.p.z,4.8*q,.15);const near=p.mouth(b).distanceTo(i.p)<.62*Math.max(.75,q);if(near){d.st=2;d.at=this.t;d.c++;sfx.pop();p.sq.v+=5;G.fx.emit('star',i.p,7,{out:1.2,size:.2});G.gain(2,{fun:5});if(d.c===3)G.say(`${this.me.name} is a mighty hunter!`)}else if(!p.air&&this.t-d.at>.8)d.st=0}
     else{p.mood='star';T.sit=.7;T.paw=1;this.turn(i.p.x,i.p.z,dt,9);if(this.t-d.at>.8)d.st=0}}
-  think(){const G=this.G,S=G.save,p=this.pet,me=this.star,room=!!place.room,room4=(this.full||0)<100;
+  think(){const G=this.G,S=G.save,p=this.pet,me=this.star||G.aimed===this,room=!!place.room,room4=(this.full||0)<100;
     if(this.next){const n=this.next;this.next=null;return this.trick(n)}
     if(me&&room4&&G.held?.cat==='fruit')return this.go('beg',{item:G.held});
     const near=f=>G.things.filter(t=>f(t)&&!t.held&&!t.carried&&t.p.y>-1).sort((q,w)=>q.p.distanceTo(p.pos)-w.p.distanceTo(p.pos))[0];
@@ -85,7 +85,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   // something the pet should drop everything for
   // up on mum's head or inside a house: come out first, then see to it
   interrupt(){if(!this.wants())return false;if(/ride|hop|house|born/.test(this.s)){this.hurry();return false}return true}
-  wants(){const G=this.G;if(this.busy()||/petted|squished|belly|zoom|float|hunt|meet|five|nope|toot|guest/.test(this.s))return false;if(this.next)return true;if(!this.star||(this.full||0)>=100&&this.off('nope')&&!G.lure)return false;if(G.lure)return true;if(this.s==='sleep'){return false}const it=this.d.item;
+  wants(){const G=this.G;if(this.busy()||/petted|squished|belly|zoom|float|hunt|meet|five|nope|toot|guest/.test(this.s))return false;if(this.next)return true;if(G.aimed===this&&G.held&&this.s!=='beg'&&(this.full||0)<100)return true;if(!this.star||(this.full||0)>=100&&this.off('nope')&&!G.lure)return false;if(G.lure)return true;if(this.s==='sleep'){return false}const it=this.d.item;
     if(G.held?.cat==='fruit'&&this.s!=='beg'&&(this.full||0)<100)return true;if(/toEat|beg|fetch|stuffed/.test(this.s))return false;
     if(G.things.some(t=>!t.held&&!t.carried&&((t.cat==='fruit'&&t.age>.35)||(t.thrown&&t.cat==='ball'))))return true;
     if(G.held?.cat==='ball'&&this.s!=='watch')return true;
@@ -101,6 +101,8 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     case'hunt':this.hunt(dt,moving);break;
     case'use':sp=1;this.useIt(dt,moving);break;
     case'guest':sp=1;G.shop.guest(this,dt,moving);break;
+    // round the nest, watching the berry grow
+    case'gaze':{const N=d.n;p.look=N.p;/* out she comes: everybody has a good look at her */if(G.t<N.babyT&&N.baby){const q=N.baby.pet;p.look=q.headPos(this.gz||(this.gz=new V3()));p.mood=t%3<1.5?'love':'wow';this.turn(q.pos.x,q.pos.z,dt,6);T.sit=1;T.tuck=.5;T.wag=2.6;if(!d.y){d.y=1;this.leap(rand(1.8,2.6))}break}if(!N.on||!G.glance?.hold||t>95){this.calm();break}if(!this.k){T.wag=1.8;p.mood='happy';if(moving(d.x,d.z,2.9,.22)||t>8){this.k=1;d.b=N.beat;d.w=rand(9)}}else{this.turn(N.p.x,N.p.z,dt,6);T.sit=1;T.tuck=.5;T.wag=1.4+N.nudge*2;T.hz=Math.sin(t*1.2+d.w)*.1;T.hx=.06;T.roll=Math.sin(t*.8+d.w)*.05;p.mood=N.grow>=.82?'wow':(t+d.w)%6<4?'star':'happy';if(N.beat!==d.b&&(d.p=(d.p||0)+dt)>d.w*.05){d.b=N.beat;d.p=0;this.leap(rand(1.7,2.5));if(Math.random()<.6)sfx.chirp(p.pitch)}}break}
     case'nope':{const i=d.item;p.look=t<1?i.p:G.camera.position;p.mood=t<1?'wow':'dizzy';T.sit=1;T.hy=t>1?Math.sin(t*9)*.35:0;if(!this.k&&t>.9){this.k=1;sfx.aww(p.pitch);G.say(pick([`${this.me.name} is much too full!`,'No more! Tummy is full!','Maybe later. So… full…']))}if(t>2.4){this.rest('nope',9);this.lazy()}break}
     case'toot':{p.mood=t<.5?'wow':t<1.4?'dizzy':'happy';T.hy=t<1.5?this.d.side*1:0;T.ear=t<1.2?-.3:.3;T.wag=2.6;if(!this.k&&t>1.3){this.k=1;sfx.giggle(p.pitch)}if(t>2.1)this.calm();break}
     case'stuffed':this.stuffed(dt);break;
@@ -115,7 +117,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
       if(t>rand(1.5,3.4))this.think();break}
     case'wander':{if(d.x===undefined||moving(d.x,d.z,1.25,.25)||t>9){this.go('idle');this.idleKind=pick(['look','sit','scratch'])}break}
     case'come':{p.mood='happy';T.ear=-.15;T.wag=2.4;if(moving(d.x,d.z,3.6,.4)||t>6){sfx.yip(this.pet.pitch);G.fx.emit('heart',p.headPos(a),2);this.go('idle');this.idleKind='sit'}break}
-    case'beg':{const h=G.held;if(!h||h.cat!=='fruit'){this.go('idle');this.idleKind='look';t>.5&&0;break}p.look=h.p;T.wag=2.2;p.mood='star';const m=p.mouth(b),dd=Math.hypot(h.p.x-p.pos.x,h.p.z-p.pos.z);if(m.distanceTo(h.p)<.5*(p.baby?.84:1)&&!p.air){h.held=false;G.held=null;G.dragEnd?.();this.eat(h);break}if(dd>.95*q)moving(h.p.x,h.p.z,3,.85*q);else{this.turn(h.p.x,h.p.z,dt,9);T.sit=1;T.jaw=.45+.15*Math.sin(t*9);T.paw=.5}if(!this.k&&t>.2){this.k=1;sfx.ask(this.pet.pitch)}break}
+    case'beg':{const h=G.held;if(!h||h.cat!=='fruit'){this.go('idle');this.idleKind='look';t>.5&&0;break}p.look=h.p;T.wag=2.2;p.mood='star';const m=p.mouth(b),dd=Math.hypot(h.p.x-p.pos.x,h.p.z-p.pos.z);if(G.aimed&&G.aimed!==this){/* it is for somebody else: watch politely */this.turn(h.p.x,h.p.z,dt,6);T.sit=1;break}if(!this.star&&!G.aimed){this.calm();break}if(m.distanceTo(h.p)<.5*(p.baby?.84:1)&&!p.air&&G.aimed===this&&G.aimT>.2){h.held=false;G.held=null;G.dragEnd?.();this.eat(h);break}if(dd>.95*q)moving(h.p.x,h.p.z,3,.85*q);else{this.turn(h.p.x,h.p.z,dt,9);T.sit=1;T.jaw=.45+.15*Math.sin(t*9);T.paw=.5}if(!this.k&&t>.2){this.k=1;sfx.ask(this.pet.pitch)}break}
     case'toEat':{const W=G.want;if(this.star&&W&&W!==d.item&&W.live&&!W.held&&!W.carried&&W.age>.35){this.go('toEat',{item:W});break}
       const i=d.item;if(!i.live||i.held||i.carried&&this.s==='toEat'||t>14){this.think();break}p.look=i.p;p.mood='wow';
       // it lies somewhere she cannot get to, under a plant perhaps: hook it out with a paw, or let it hop over to her
@@ -189,16 +191,18 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     T.belly=1;T.wag=.6;p.mood=t%4<2.6?'closed':'happy';T.blep=1;T.hy=Math.sin(t*.8)*.15;this.purr=.45;this.face(dt);if(this.k===1&&t>1.5){this.k=2;p.sq.v-=6;sfx.squish(p.pitch)}if(this.k===2&&t>3.4){this.k=3;sfx.burp(p.pitch);T.jaw=1;p.sq.v+=3;G.fx.emit('puff',p.mouth(b),2,{size:.16,up:.3,life:.7})}if(t>3.4&&t<3.7)T.jaw=.8;if(t>8.5){this.rest('stuffed',26);this.calm()}}
   // off to the litter box when it is time
   loo(){if((this.need||0)<62||this.off('loo'))return false;const u=this.G.deco.find('litter',this);if(!u)return false;if((u.mess||0)>=3){this.rest('loo',14);this.G.say('The litter box needs a scoop! Give it a tap.',3200);return false}this.go('use',{u});return true}
-  pickUse(){if(this.off('use'))return null;const L=this.G.deco.uses(this).filter(u=>u!==this.lastUse&&u.def.use.kind!=='litter');return L.length?pick(L):null}
+  pickUse(){if(this.off('use'))return null;const L=this.G.deco.uses(this).filter(u=>u!==this.lastUse&&!this.G.behind?.(u,this)&&u.def.use.kind!=='litter');return L.length?pick(L):null}
+  // the camera follows the ride
+  film(d,u,p){const G=this.G;if(this.star&&u.def.cam&&!G.calm){const q=u.def.cam;if(!d.cam)G.glance=d.cam={x:u.data.x+(q.x||0),z:u.data.z+(q.z||0),y:u.o.position.y+q.y,zoom:q.zoom*(p.baby?.8:1),pitch:q.pitch,yaw:u.data.r+(q.turn?.(d)??q.yaw??0),t:.6,u};else if(G.glance===d.cam){d.cam.t=.6;if(q.turn)d.cam.yaw=u.data.r+q.turn(d);d.cam.y=Math.max(u.o.position.y+q.y*(isle()?.65:1),p.pos.y+.55);if(isle()){const m=innerWidth<innerHeight?.88:.75;d.cam.x=lerp(u.data.x+(q.x||0),p.pos.x,m);d.cam.z=lerp(u.data.z+(q.z||0),p.pos.z,m)}}}}
   // ---------- rides: walk to the start, wait for a turn, then the ride carries her along
   rideIt(dt,go){const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,crew=u.crew||(u.crew=new Set()),end=()=>{crew.delete(this);this.seatY=null;p.y=0;p.vy=0;p.air=false;p.flipA=p.rollA=p.spin=0;p.popT=1;this.lastUse=u;this.rest('use',this.star?rand(6,12):rand(2,6))};
     if(!u.live||!this.k&&d.len===0){end();this.calm();return}
-    if(!this.k){const o=u.at(...U.from(this,u)),room=crew.size<(U.many||1)&&(!U.ready||U.ready(u)),n=Math.hypot(o.x-p.pos.x,o.z-p.pos.z);p.look=u.at(0,Math.min(2.4,u.def.tall||.6),0);d.w??=0;
+    if(!this.k){const o=u.at(...U.from(this,u)),room=crew.size<(U.many||1)&&(!U.ready||U.ready(u)),n=Math.hypot(o.x-p.pos.x,o.z-p.pos.z);p.look=u.at(0,Math.min(2.4,u.def.tall||.6),0);if(u.def.cam?.turn&&n<4.5)this.film(d,u,p);d.w??=0;
       if(!room&&n<(p.baby?1.6:1.1)){T.sit=1;T.wag=2.4;p.mood='star';this.turn(u.o.position.x,u.o.position.z,dt,6);p.speed=damp(p.speed,0,12,dt);if((d.w+=dt)>12){end();this.calm()}return}
       // somebody may be standing on the very spot: near enough will do
       if(!(Math.hypot(p.pos.x-d.bx,p.pos.z-d.bz)<.12)){d.bx=p.pos.x;d.bz=p.pos.z;d.bt=0}else d.bt+=dt;
       if(go(o.x,o.z,(p.baby?3:2.9)*(this.star&&n>3?1.4:1),.28)||n<1.3&&d.bt>.7){if(room){this.k=1;this.t=0;d.t0=0;crew.add(this);sfx.chirp(p.pitch);G.rode?.(u,this)}}else if(this.t-d.w>22){end();this.calm()}return}
-    if(this.star&&u.def.cam&&!G.calm){const q=u.def.cam;if(!d.cam)G.glance=d.cam={x:u.data.x+(q.x||0),z:u.data.z+(q.z||0),y:u.o.position.y+q.y,zoom:q.zoom*(p.baby?.8:1),pitch:q.pitch,yaw:u.data.r+(q.yaw||0),t:.6,u};else if(G.glance===d.cam){d.cam.t=.6;d.cam.y=Math.max(u.o.position.y+q.y*(isle()?.65:1),p.pos.y+.55);if(isle()){const m=innerWidth<innerHeight?.88:.75;d.cam.x=lerp(u.data.x+(q.x||0),p.pos.x,m);d.cam.z=lerp(u.data.z+(q.z||0),p.pos.z,m)}}}
+    this.film(d,u,p);
     if(U.run({c:this,u,p,T,dt,d,G,h:height})){end();if(this.star||Math.random()<.4)G.gain(this.star?4:1,{fun:this.star?14:4,rest:this.star?-2:0});p.sq.v-=3;this.go('giggle')}}
   // ---------- using the furniture: walk up, hop on, enjoy it, hop off
   useIt(dt,go){if(this.d.u.def.use.run)return this.rideIt(dt,go);const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,t=this.t,z=p.z,stop=()=>{if(u.busy===this)u.busy=null;this.seatY=null;this.lastUse=u;this.rest('use',rand(5,12))};

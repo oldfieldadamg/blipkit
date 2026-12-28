@@ -80,7 +80,7 @@ export class Isles{
     const bun=[];for(const[x,z]of BUNCH){const h=new THREE.Group(),q=new THREE.Group();h.position.set(x,P.h(x,z),z);q.add(mesh(surface(se(.24,.17,.24,2.4),16,10),M('#ffd166'),0,.12,0));[[-.32,2.0,.05],[.3,2.25,-.1],[0,1.75,.25],[.05,2.75,.05]].forEach(([bx1,y,bz],i)=>{q.add(thin([[0,.2,0],[bx1*.4,y*.5,bz*.4],[bx1,y-.32,bz]],.01,'#fff6ee'),mesh(surface(d=>{const p=se(.29,.36,.29,2)(d);if(p.y<0){p.x*=1-.32*(p.y/.36)**2;p.z*=1-.32*(p.y/.36)**2}return p},22,18),M(['#ff8fa8','#ffd76a','#9ad4f5','#c9b0f7'][(i+bun.length)%4],{roughness:.2}),bx1,y,bz))});h.add(q);fuse(q);g.add(h);bun.push(q)}
     // sprinkles lying about, and soft stepping dots
     {const rn=seeded(41),L=[];for(let i=0;i<90;i++){const an=rn(TAU),r=Math.sqrt(rn())*11.4,x=Math.cos(an)*r,z=Math.sin(an)*r;if(inside(x,z,.7)&&Math.hypot(x,z)>10.4)L.push({x,y:P.h(x,z)+.03,z,ry:rn(TAU),rz:Math.PI/2,s:rn(.8,1.4),c:['#ff5f7e','#ffd76a','#8fdcb0','#9ad0f7','#ffffff'][i%5]})}g.add(many(new THREE.CapsuleGeometry(.045,.16,4,10),mat({color:'#ffffff',roughness:.4},.3),L))}
-    fuse(deco,this.deco.soft);return{g,ground:geo,tick:(dt,t,n)=>{bm.emissiveIntensity=.1+n*2.6;bun.forEach((q,i)=>q.rotation.set(Math.sin(t*.9+i)*.05,0,Math.cos(t*.75+i*2)*.06))}}}
+    fuse(deco,this.deco.soft);return{g,ground:geo,airy:[rb,...bun],tick:(dt,t,n)=>{bm.emissiveIntensity=.1+n*2.6;bun.forEach((q,i)=>q.rotation.set(Math.sin(t*.9+i)*.05,0,Math.cos(t*.75+i*2)*.06))}}}
 
   // ---------- Yum-Yum Grove: rolling lawns, a strawberry-milk pond, and a snack on every branch
   grove(P,m){const g=new THREE.Group(),W=this.W,rn=seeded(913),c1=C('#a8dc7a'),c2=C('#74c884'),c3=C('#e2ea8c'),sand=C('#ffe6c8'),bed=C('#f590ab'),pd=(x,z)=>Math.hypot(x-POOL.x,z-POOL.z);

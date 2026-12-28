@@ -21,7 +21,7 @@ export function height(x,z){if(place.room)return place.room.h?place.room.h(x,z):
   return h-.7*smooth(.9,1.03,t)**2}
 export const inside=(x,z,m=0)=>Math.hypot(x,z)<(place.room?(place.room.rim?place.room.rim(Math.atan2(z,x)):place.room.r):rim(Math.atan2(z,x)))-m&&!(place.room?.z<z+m);
 // nudge a point back on to the island, or back into the room
-export function keepIn(p,m=0){if(place.room?.z<p.z+m)p.z=place.room.z-m;for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98}return p}
+export function keepIn(p,m=0){const front=()=>{if(place.room?.z<p.z+m)p.z=place.room.z-m-.001/* a hair further, or rounding says she is still outside */};front();for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98;front()}return p}
 export const U=gfx.U;
 // the same hills, written for the graphics chip
 const groundT=(x,z)=>{const d2=(p)=>x.sub(p.x).mul(x.sub(p.x)).add(z.sub(p.z).mul(z.sub(p.z)));let h=sin(x.mul(.4).add(1)).mul(cos(z.mul(.36))).mul(.2).add(exp(d2(TREE).div(-5)).mul(.55));h=mix(h,float(.12),exp(d2(HOUSE).div(-6)));const pd=d2(POND).sqrt();h=mix(h,float(-.02),smoothstep(1.9,3,pd).oneMinus());return h.sub(smoothstep(POND.r-.8,POND.r,pd).oneMinus().mul(.04))};
@@ -95,7 +95,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
 
   // ---- strawberry houses, the patch and the kitty nest
   W.winM=new THREE.MeshStandardMaterial({color:'#ffe9c4',emissive:'#ffb04a',emissiveIntensity:.12,roughness:.15});
-  W.colliders=[{...TREE,r:.75},{...POND,r:POND.r+.1},{x:HOUSE.x-1.75,z:HOUSE.z+1.45,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{...NEST,r:.42},{x:SHOP.x,z:SHOP.z,r:1.3,tall:3}];{const k=kiosk();k.position.set(SHOP.x,height(SHOP.x,SHOP.z)-.03,SHOP.z);k.rotation.y=SHOP.yaw;k.scale.setScalar(.92);deco.add(k);W.shop={x:SHOP.x+Math.sin(SHOP.yaw)*1.5,z:SHOP.z+Math.cos(SHOP.yaw)*1.5,yaw:SHOP.yaw}}
+  W.colliders=[{...TREE,r:.75},{...POND,r:POND.r+.1},{x:HOUSE.x-1.75,z:HOUSE.z+1.45,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{...NEST,r:.42},{x:SHOP.x,z:SHOP.z,r:1.3,tall:3}];{const k=kiosk();k.position.set(SHOP.x,height(SHOP.x,SHOP.z)-.03,SHOP.z);k.rotation.y=SHOP.yaw;k.scale.setScalar(.92);deco.add(k);/* a second one, never drawn, only to feel for with a finger */const touch=k.clone();touch.updateMatrixWorld(true);W.shop={g:touch,x:SHOP.x+Math.sin(SHOP.yaw)*1.5,z:SHOP.z+Math.cos(SHOP.yaw)*1.5,yaw:SHOP.yaw}}
   buildHomes(scene,W,height);buildPatch(scene,W,height);buildNest(scene,W,height);
   // bed cushion
   const bedG=new THREE.Group();bedG.position.set(BED.x,height(BED.x,BED.z),BED.z);bedG.add(mesh(new THREE.TorusGeometry(1.17,.17,16,64).rotateX(Math.PI/2),mat({color:'#ff8fa8',roughness:.9},.4),0,.13,0),mesh(surface(se(1.14,.14,1.14,2.6),44,16),mat({color:'#fff4ea',roughness:.95},.35),0,.11,0));for(let i=0;i<11;i++){const a=i/11*TAU+.3,l=mesh(leafGeo(.34,.14,.2,.2),leafMat(),Math.sin(a)*1.22,.2,Math.cos(a)*1.22);l.rotation.y=a;deco.add(l);l.position.x+=BED.x;l.position.y+=height(BED.x,BED.z);l.position.z+=BED.z}scene.add(bedG);
