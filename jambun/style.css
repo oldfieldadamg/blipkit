@@ -172,3 +172,5 @@ button svg,button img,button b,button span{pointer-events:none}
 /* sideways on a phone there is no room to spare: messages go over the bars at the top */
 @media(max-height:480px){#say,.subs #say,.moving #say,.cooking #say,.wide #say,.watching #say{bottom:auto!important;top:max(var(--bar,14px),env(safe-area-inset-top))!important;max-width:min(490px,calc(100% - 350px))}}
 .cooking.eating #cook{visibility:hidden}
+/* a low screen with a piece in the hand: the little faces make room */
+@media(max-height:480px){.moving #fam button[data-i]{display:none}}
