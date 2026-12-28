@@ -18,8 +18,8 @@ import * as phys from './physics.js';
 import {pushers,finish,burst,ripple} from './gfx.js';
 const {Thing}=phys;
 import * as audio from './audio.js';
-import {Share,pack,differs,merge,good,tidy as asCode,newCode,clean} from './sync.js';import {familyCard,ago} from './family.js';import {keeper} from './keep.js';
-const {sfx}=audio,$=i=>document.getElementById(i),TEST=/jambun-test/.test(location.pathname)||/[?&]test\b/.test(location.search),KEY=TEST?'jambun-test':'jambun-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+import {Share,pack,differs,merge,good,tidy as asCode,newCode,clean} from './sync.js';import {familyCard,ago} from './family.js';import {which,keyOf,untouched,gamesCard} from './saves.js';import {keeper} from './keep.js';
+const {sfx}=audio,$=i=>document.getElementById(i),TEST=/jambun-test/.test(location.pathname)||/[?&]test\b/.test(location.search),ROOT=TEST?'jambun-test':'jambun-1',SLOT=which(ROOT),KEY=keyOf(ROOT,SLOT),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- saved progress: always in this browser, and with a family code online too (sync.js)
 const fresh=()=>({name:'Jambun',pers:'cuddle',berries:5,home:1,nest:.3,kits:[],out:{},xp:0,food:62,fun:58,rest:80,fav:pick(Object.keys(FRUIT)),foundFav:false,eaten:{},star:0,garden:GARDEN(),rooms:{},paint:[],sound:true,at:Date.now(),met:false});
@@ -35,7 +35,7 @@ function sane(o){const f=fresh(),s={...f,...o},num=(k,a,b)=>{s[k]=Number.isFinit
   if(s.pantry)s.pantry=(Array.isArray(s.pantry)?s.pantry:[]).filter(q=>obj(q)&&obj(q.c)&&obj(q.c.p));if(s.tastes&&!obj(s.tastes))delete s.tastes;return s}
 const read=k=>{const t=localStorage.getItem(k);if(!t)return null;try{const o=obj(JSON.parse(t));if(o)return o}catch{}if(k.endsWith('-safe'))return null;try{localStorage.setItem(k+'-lost',t)}catch{}return read(k+'-safe')};
 let S=fresh();try{// the test release starts from a copy of the real save, and never writes to it
- const o=window.claude?.hot?.data?.S||read(KEY)||TEST&&read('jambun-1')||carried();if(obj(o)){S=sane(o);if(S.met)try{localStorage.setItem(KEY+'-safe',JSON.stringify(S))}catch{}}}catch(e){console.warn('save',e)}
+ const o=window.claude?.hot?.data?.S||read(KEY)||(untouched(ROOT)?TEST&&read('jambun-1')||carried():null);if(obj(o)){S=sane(o);if(S.met)try{localStorage.setItem(KEY+'-safe',JSON.stringify(S))}catch{}}}catch(e){console.warn('save',e)}
 const share=new Share(KEY,TEST?'jambun-test':'jambun');let frozen=false,moved=false;
 // kittens need something to be told apart by, whatever they are called
 const tagged=()=>{for(const k of S.kits=S.kits||[])k.id=k.id||newCode().slice(0,8)};tagged();
@@ -503,6 +503,10 @@ requestAnimationFrame(t=>{last=t;frame(t)});
 if(Share.on){const B=KEY+'-before',before=()=>{try{const o=JSON.parse(localStorage.getItem(B));return o?.kits?o:null}catch{return null}},kin=familyCard({share,save:()=>S,send,face:FACE,before,sound:n=>n==='mew'?sfx.mew(2):sfx.star(),
   use(q,c){store();if(S.met)localStorage.setItem(B,JSON.stringify(S));share.start(c,null);start(q,q)},restore(){const o=before();if(!o)return;localStorage.removeItem(B);share.stop();S.sound=S.sound!==false;start(o)}});
  const kept=()=>{const c=share.code;$('same').textContent=c?'Family code':'Log in';$('ksave').className=c&&!share.d.ok?'':'ok';$('ksave').textContent=!c?'Saves by itself on this device':share.d.ok?`Saved online ${ago(share.d.ok)}`:'Not saved online yet'};kept();setInterval(()=>{if(!$('start').classList.contains('gone'))kept()},1500);$('same').hidden=false;$('same').onclick=()=>{sfx.ui();kin.open()};const h=location.hash.match(/^#f=([A-Za-z0-9-]+)/);if(h){history.replaceState(null,'',location.pathname+location.search);if(asCode(h[1])!==share.code)kin.open(asCode(h[1]))}}
+// ---------- several games on one device, and starting over
+{const card=gamesCard({root:ROOT,slot:SLOT,face:FACE,keep:store,leave(){store();upload();frozen=true},forget:()=>share.stop(),sound:n=>n==='mew'?sfx.mew(2):sfx.star()});$('games').onclick=()=>{sfx.ui();card.open()};
+ // thrown away in another window: this one must not write it back
+ addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null&&!frozen){frozen=true;location.reload()}})}
 // tablets and phones: no page zoom, no text callouts, no stuck touches when the screen turns or the app is left
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if((e.touches.length>1||G.held||press&&press.y-e.touches[0].clientY>Math.max(8,Math.abs(e.touches[0].clientX-press.x))&&/fruit|toy/.test(tab))&&e.cancelable)e.preventDefault()},{passive:false});

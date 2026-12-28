@@ -97,7 +97,7 @@ h1{margin:0;font-size:clamp(44px,12vw,58px);line-height:1.05;font-weight:700;col
 
 .moving #say{bottom:calc(290px + env(safe-area-inset-bottom))}@media(max-height:480px){.moving #say,.cooking #say{bottom:166px}#cook{width:auto;max-width:none}#cook #cserve{width:92px}}
 /* add to the Home Screen */
-#start .two{display:flex;gap:10px}#add,#same{flex:1 1 auto;height:46px;margin-top:10px;padding:0 8px;white-space:nowrap;border-radius:18px;background:none;color:var(--gold);font-size:17px;box-shadow:inset 0 0 0 2px var(--gold)}#add[hidden],#same[hidden],#how[hidden],#start.kit #same{display:none}
+#start .two{display:flex;gap:10px}#add,#same,#games{flex:1 1 auto;height:46px;margin-top:10px;padding:0 8px;white-space:nowrap;border-radius:18px;background:none;color:var(--gold);font-size:17px;box-shadow:inset 0 0 0 2px var(--gold)}#add[hidden],#same[hidden],#games[hidden],#how[hidden],#start.kit #same,#start.kit #games{display:none}
 #how{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(109,21,52,.5);color:var(--deep)}#how>div{width:min(100%,400px);background:var(--cream);border-radius:28px;padding:22px 24px 24px;box-shadow:0 7px 0 #e3b3a8}#how h2{margin:0 0 10px;font-size:25px;line-height:1.15;color:var(--plum)}#how ol{margin:0 0 18px;padding-left:26px;font-size:18px;font-weight:500}#how li{margin:9px 0}#how li::marker{color:var(--coral);font-weight:700}#how svg{width:24px;height:24px;vertical-align:-5px;fill:none;stroke:#2f7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#howok{width:100%;height:52px;border-radius:18px;background:var(--gold);color:var(--deep);font-size:20px;font-weight:700;box-shadow:0 4px 0 #d99a2b}
 body,img{-webkit-touch-callout:none}#tray,#sub,#fam{overscroll-behavior:contain;pointer-events:auto;touch-action:pan-x}
 .it{flex:1 0 auto;min-width:76px;padding:0 6px 6px}
@@ -178,9 +178,9 @@ button svg,button img,button b,button span{pointer-events:none}
 @media(max-height:480px){.moving #fam button[data-i]{display:none}}
 
 #start #kept{display:flex;flex-wrap:wrap;gap:0 14px;margin:9px 2px 0;font-size:14px;line-height:1.35;color:#ffe3e8}#start #kept span[hidden],#start.kit #kept{display:none}#kept .ok::before{content:"";display:inline-block;width:12px;height:7px;margin:0 6px 4px 1px;border:solid var(--gold);border-width:0 0 3px 3px;border-radius:1px;transform:rotate(-45deg) scale(.8)}
-@media(max-width:480px),(max-height:480px){#start .two{gap:7px;flex-wrap:nowrap}#add,#same,#qual{font-size:15px;padding:0 6px}#qual{gap:4px;padding:0 9px;flex:none}#add,#same{min-width:0}}
-@media(max-width:350px){#add,#same,#qual{font-size:13px;padding:0 4px}#qual{padding:0 6px}#qual svg{width:15px;height:15px}}
-@media(max-height:480px){#add,#same,#qual{height:42px;margin-top:7px}#start #kept{margin-top:6px;font-size:13px}}
+@media(max-width:480px),(max-height:480px){#start .two{gap:7px}#add,#same,#games,#qual{font-size:15px;padding:0 6px}#qual{gap:4px;padding:0 9px;flex:none}#add,#same,#games{min-width:0}}
+@media(max-width:350px){#add,#same,#games,#qual{font-size:13px;padding:0 4px}#qual{padding:0 6px}#qual svg{width:15px;height:15px}}
+@media(max-height:480px){#add,#same,#games,#qual{height:42px;margin-top:7px}#start #kept{margin-top:6px;font-size:13px}}
 #eyes button,#fly,#tabs button{touch-action:none}
 
 /* the way into a house: a big picture that pops up beside it, never under the finger */
@@ -198,3 +198,11 @@ button svg,button img,button b,button span{pointer-events:none}
 
 /* the litter box wants cleaning */
 #eyes #scoop.ready{animation:nudge 1.1s ease-in-out infinite;background:var(--gold)}@media(prefers-reduced-motion:reduce){#eyes #scoop.ready{animation:none}}
+
+/* several games on one device */
+#start #who{display:flex;gap:8px;justify-content:center;margin:0 0 12px}#start #who[hidden],#start.kit #who{display:none}#who button{flex:0 1 88px;min-width:0;padding:4px 2px;border-radius:18px;color:#ffe3e8;touch-action:manipulation}#who i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 5px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 3px var(--deep)}#who svg{width:49px;height:49px}#who b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#who [aria-pressed=true]{color:var(--gold)}#who [aria-pressed=true] i{background:var(--gold);box-shadow:0 0 0 3px var(--gold)}#who button:active i{transform:scale(.94)}
+#kinbox .game{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 10px;border-radius:20px;background:#fff;text-align:left}#kinbox .game.now{box-shadow:inset 0 0 0 3px var(--gold)}#kinbox .game p{flex:1 1 0;min-width:0;margin:0;line-height:1.2}#kinbox .game b{display:block;font-size:19px;color:var(--plum);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kinbox .game small{font-size:14px}#kinbox .game button{width:auto;flex:none;min-height:46px;margin:0;padding:0 13px;font-size:16px}#kinbox .game .del{background:none;padding:0 6px;color:var(--plum);text-decoration:underline;text-underline-offset:3px}
+.gface{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 3px var(--plum)}.gface svg{width:41px;height:41px}#kinbox>.gface{margin:6px auto 12px}
+#kinbox .hold{position:relative;overflow:hidden;touch-action:none;color:var(--plum)}#kinbox .hold::before{content:"";position:absolute;inset:0;background:var(--coral);opacity:.45;transform:scaleX(0);transform-origin:0 0}#kinbox .hold.on::before{transform:none;transition:transform 2s linear}#kinbox .hold.on{transform:none}
+@media(max-height:480px){#who i{width:46px;height:46px;margin-bottom:3px}#who svg{width:37px;height:37px}#who b{font-size:14px}#start #who{margin-bottom:8px}}
+@media(max-width:360px){#who i{width:52px;height:52px}#who svg{width:41px;height:41px}#who b{font-size:13px}#kinbox{padding:16px 12px 12px}#kinbox .game{gap:7px;padding:8px}#kinbox .game .gface{width:42px;height:42px}#kinbox .game .gface svg{width:33px;height:33px}#kinbox .game b{font-size:17px}#kinbox .game small{font-size:13px}#kinbox .game button{padding:0 9px;font-size:15px}#kinbox .game .del{padding:0 2px}}
