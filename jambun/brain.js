@@ -151,7 +151,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     case'trick':this.doTrick(dt);break}
     if(!sp)p.speed=damp(p.speed,0,12,dt);
     // never walk through scenery or off the edge
-    if(!/ramp|box|hopout/.test(this.s)&&!(this.s==='use'&&this.k>0)){for(const c of G.solids(!p.baby)){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),m=c.r+(p.baby?.2:.42);if(q<m&&q>0){p.pos.x=c.x+dx/q*m;p.pos.z=c.z+dz/q*m}}if(isle())nose(p,G,this,dt)}
+    if(!/ramp|box|hopout/.test(this.s)&&!(/^(use|guest)$/.test(this.s)&&this.k>0)){for(const c of G.solids(!p.baby)){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),m=c.r+(p.baby?.2:.42);if(q<m&&q>0){p.pos.x=c.x+dx/q*m;p.pos.z=c.z+dz/q*m}}if(isle())nose(p,G,this,dt)}
     if(!((this.s==='use'||this.s==='guest')&&this.k>0))keepIn(p.pos,p.baby?.5:.9);
     if(this.hint>0)this.hint-=dt}
   dance(dt){const p=this.pet,T=p.T,now=performance.now()/1000,ph=clamp((now-beat.t)/.5),n=beat.n,b4=Math.floor(n/4)%4;p.mood=b4===3?'love':'happy';T.wag=2.6;this.face(dt);T.y=Math.abs(Math.sin(ph*Math.PI))*.11;const s=n%2?1:-1;if(b4===0){T.roll=s*.17;T.hz=-s*.28}else if(b4===1){T.hy=s*.6;T.paw=n%2;T.roll=s*.1}else if(b4===2){p.spin=((n%4+ph)/4)*TAU}else{T.sit=n%2;T.hx=-.25;T.ear=n%2?.8:-.1}if(n!==this.bn){this.bn=n;this.G.fx.emit(pick(['note1','note2','note3']),p.headPos(b),1,{size:.34,up:1.1,spread:.6,life:1.4})}}
