@@ -2,8 +2,9 @@
 // and a calm tour past pretty spots while nobody is touching the screen. main.js turns this into the camera's place.
 import {V3,clamp,damp,smooth,angDiff,rand,pick} from './util.js';
 import {place,height,R as LAND} from './world.js';
-// NEAR is as close as the view stays, PEEK how far two fingers can pull it in for a moment: when they let go it eases back out
-const NEAR=.62,PEEK=.5,CLOSE=1.7,c0=new V3(),c1=new V3();
+// NEAR is as close as the view stays, PEEK how far two fingers can pull it in for a moment: when they let go it eases back out.
+// Whatever the fingers, the cats and the furniture do, a face never fills more than FACE of the narrow side of the screen (see clear)
+const NEAR=.74,PEEK=.67,FACE=.6,CLOSE=1.7,c0=new V3(),c1=new V3();
 // follows a number with a soft start as well as a soft stop, so the camera never lurches. Under a finger (k over 10) it is direct
 export class Glide{constructor(){this.v=0}to(x,t,k,dt){if(k>10){const y=damp(x,t,k,dt);this.v=(y-x)/dt;return y}const w=2*k,q=w*dt,e=1/(1+q+.48*q*q+.235*q*q*q),c=x-t,m=(this.v+w*c)*dt;this.v=(this.v-w*m)*e;return t+(c+m)*e}}
 export class View{
@@ -36,7 +37,7 @@ export class View{
   slide(dx,dy,dt=.016,px,py){const u=this.upp,s=Math.sin(this.yaw),c=Math.cos(this.yaw),f=dy*u/Math.max(.35,Math.sin(this.pt));let x=-c*dx*u-s*f,z=s*dx*u-c*f;
     if(px!=null){const a=this.ground(px-dx,py-dy,c0),b=a&&this.ground(px,py,c1);if(b){const X=a.x-b.x,Z=a.z-b.z,k=Math.min(1,2.4*Math.hypot(x,z)/(Math.hypot(X,Z)||1));x=X*k;z=Z*k}}const l=this.lim,d=Math.hypot(this.at.x,this.at.z);
     if(d>l&&x*this.at.x+z*this.at.z>0){const k=.5*clamp(1-(d-l)/2.2);x*=k;z*=k}this.at.x+=x;this.at.z+=z;const q=1/Math.max(.008,dt);this.v.x=this.v.x*.6+x*q*.4;this.v.z=this.v.z*.6+z*q*.4}
-  zoomBy(f,x,y){const h=this.G.glance;if(h?.hold){h.uz=clamp(h.uz*f,.68,1.7);this.hurry=.35;return}const c=this.cam,z0=c.zoom;/* going in gets heavier the nearer she is, going out never does */if(f<1&&!this.free)f=z0<NEAR+.06?1-(1-f)*.3:f**.8;/* one pinch goes no further than the garden around her, the next one goes on to the whole island */c.zoom=clamp(z0*f,this.free?NEAR:PEEK,Math.max(z0,Math.min(this.max,this.cap)));this.hurry=.35;const r=c.zoom/z0;if(!this.free&&c.zoom>2&&f>1)this.loose();if(!this.free)return;this.wait=false;
+  zoomBy(f,x,y){const h=this.G.glance;if(h?.hold){h.uz=clamp(h.uz*f,.8,1.7);this.hurry=.35;return}const c=this.cam,z0=c.zoom;/* going in gets heavier the nearer she is, going out never does */if(f<1&&!this.free)f=z0<NEAR+.06?1-(1-f)*.3:f**.8;/* one pinch goes no further than the garden around her, the next one goes on to the whole island */c.zoom=clamp(z0*f,this.free?NEAR:PEEK,Math.max(z0,Math.min(this.max,this.cap)));this.hurry=.35;const r=c.zoom/z0;if(!this.free&&c.zoom>2&&f>1)this.loose();if(!this.free)return;this.wait=false;
     if(x!=null&&r!==1){const vx=this.v.x,vz=this.v.z;this.slide(-x*(1-r),-y*(1-r));this.v.x=vx;this.v.z=vz}
     if(f<1&&c.zoom<1.25&&!this.tour){const p=this.api.star().pet.pos;if(Math.hypot(p.x-this.at.x,p.z-this.at.z)<2.4)this.lock()}}
   // two fingers: pinch, push along and twist, all at once
@@ -68,9 +69,9 @@ export class View{
   play(dt){const T=this.tour,S=T.L[T.i],c=this.cam;T.t+=dt;if(T.t>S.len||S.who?.away||S.who?.pet.hidden){if(++T.i>=T.L.length){if(!S.back.free)this.lock();this.tour=null;this.rest=rand(35,55);this.quiet=0}else T.t=0;return}
     const q=S.who?S.who.pet.pos:S;if(S.look){S.look=0;S.zoom=S.far/this.base;S.yaw=this.api.side(q,S.far*.92,S.who,c.yaw,S.size)}if(S.all)S.zoom=this.max;const r=1-Math.exp(-dt*1.25*smooth(0,2.2,T.t));S.yaw+=S.turn*dt;const n=S.who?1-Math.exp(-dt*(1.25*smooth(0,2.2,T.t)+5*smooth(1.8,4,T.t))):r;this.at.x+=(q.x-this.at.x)*n;this.at.z+=(q.z-this.at.z)*n;c.zoom*=(Math.min(S.zoom,this.max)/c.zoom)**r;c.yaw+=angDiff(c.yaw,S.yaw)*r}
   // ---------- the camera never ends up inside anybody or anything
-  clear(P,B,dt){let ex=0,ez=0;for(const b of B){const g=b.gy??height(b.x,b.z),top=(b.gy!=null?b.tall:b.tall+g)+.3,lo=b.low?b.low+g-.4:-99;if(P.y>top||P.y<lo)continue;const x=P.x+ex-b.x,z=P.z+ez-b.z,d=Math.hypot(x,z)||.01,R=b.r+.6;if(d<R){const w=clamp((top-P.y)/.9)*(b.low?clamp((P.y-lo)/.5):1),e=(R-d)*w/d;ex+=x*e;ez+=z*e}}
+  clear(P,B,dt,cap){const wide=cap?.62*(innerHeight/Math.min(innerWidth,innerHeight))/Math.tan(this.G.camera.fov*Math.PI/360)/FACE:0;let ex=0,ez=0;for(const b of B){const g=b.gy??height(b.x,b.z),top=(b.gy!=null?b.tall:b.tall+g)+.3,lo=b.low?b.low+g-.4:-99;if(P.y>top||P.y<lo)continue;const x=P.x+ex-b.x,z=P.z+ez-b.z,d=Math.hypot(x,z)||.01,R=b.r+.6;if(d<R){const w=clamp((top-P.y)/.9)*(b.low?clamp((P.y-lo)/.5):1),e=(R-d)*w/d;ex+=x*e;ez+=z*e}}
     this.px=this.gx.to(this.px,ex,7,dt);this.pz=this.gz.to(this.pz,ez,7,dt);P.x+=this.px;P.z+=this.pz;
-    for(let i=0;i<3;i++)for(const o of this.api.here()){const p=o.pet,bl=p._bl;if(p.hidden||!bl||p.pop.x<.3)continue;const Z=p.z,hat=p.wear.hat.children.length>0;for(let j=0;j<(hat?3:2);j++){const b=bl[j===2?0:j],r=(j===2?.42*Z:b.r)+.4,y=b.p.y+(j===2?.8*Z:0),x=P.x-b.p.x,v=P.y-y,z=P.z-b.p.z,d=Math.hypot(x,v,z);if(d<r){if(d<.05){P.y+=r;continue}const e=(r-d)/d;P.x+=x*e;P.y+=v*e;P.z+=z*e}}}
+    for(let i=0;i<3;i++)for(const o of this.api.here()){const p=o.pet,bl=p._bl;if(p.hidden||!bl||p.pop.x<.3)continue;const Z=p.z,hat=p.wear.hat.children.length>0;for(let j=0;j<(hat?3:2);j++){const b=bl[j===2?0:j],r=Math.max((j===2?.42*Z:b.r)+.4,j===0?wide*Z*(o===this.api.star()?1:.85):0),y=b.p.y+(j===2?.8*Z:0),x=P.x-b.p.x,v=P.y-y,z=P.z-b.p.z,d=Math.hypot(x,v,z);if(d<r){if(d<.05){P.y+=r;continue}const e=(r-d)/d;P.x+=x*e;P.y+=v*e;P.z+=z*e}}}
     return P}
   // somebody big in front of the one we are looking at? then look over her
   peek(dt,P,star){let hit=0;const f=this.G.focus,dx=P.x-f.x,dy=P.y-f.y,dz=P.z-f.z,L=Math.hypot(dx,dy,dz)||1;if(!this.free||this.tour)for(const o of this.api.here()){const b=o.pet._bl;if(o===star||o.pet.hidden||!b)continue;const q=b[0],x=q.p.x-f.x,y=q.p.y-f.y,z=q.p.z-f.z,k=(x*dx+y*dy+z*dz)/L;if(k<L*.35||k>L+q.r)continue;const s=Math.hypot(x-dx/L*k,y-dy/L*k,z-dz/L*k);if(s<q.r+.15)hit=1}return this.over=damp(this.over,hit?.46:0,hit?2.6:.8,dt)}

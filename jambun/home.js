@@ -1,5 +1,6 @@
 // Strawberry houses, the berry patch, and the leafy nest where kitties come from.
 import * as THREE from 'three';
+import {veil} from './gfx.js';
 import {TAU,V3,clamp,lerp,damp,smooth,rand,Spring,se,surface,mat,mesh,bake} from './util.js';
 import {WIDE} from './size.js';
 import {berry,berryGeo,berryMat,blossom,cap,slice,fuse,leafGeo,leafMat} from './berry.js';
@@ -32,7 +33,7 @@ const make={
     const N=30,Q=10,P=[],I=[];for(let j=0;j<=N;j++)for(let i=0;i<=Q;i++){const t=j/N,u=i/Q*2-1,e=t*t*(3-2*t);P.push(.55+u*.3,lerp(1.86,.12,e)+u**4*.16,.1+t*2.1);if(i<Q&&j<N){const a=j*(Q+1)+i,c=a+Q+1;I.push(a,c,a+1,c,c+1,a+1)}}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setIndex(I);q.computeVertexNormals();const sm=mat({color:C.door,roughness:.2,side:THREE.DoubleSide},.45);const s=mesh(q,sm);g.userData.keep=[s];g.add(s);
     // dangly berry to bat
     const d=berry(.1,.12,{seg:16,rings:12});d.position.set(-.75,.62,.72);g.add(d,mesh(new THREE.CylinderGeometry(.008,.008,.4,5),M('#fff1e4'),-.75,.95,.72))}};
-export function buildHomes(scene,W,height){const raise=(g,h,c)=>{g.userData.keep=null;make[h.id](W,g,PAINT[c]);const keep=new Set(g.userData.keep||[]);g.traverse(m=>{if(m.material===W.winM)keep.add(m)});fuse(g,berryMat(),keep);bake(g)};
+export function buildHomes(scene,W,height){const raise=(g,h,c)=>{g.userData.keep=null;make[h.id](W,g,PAINT[c]);const keep=new Set(g.userData.keep||[]);g.traverse(m=>{if(m.material===W.winM)keep.add(m)});fuse(g,berryMat('home'),keep);bake(g);veil(g)};
   W.homes=HOMES.map((h,i)=>{const g=new THREE.Group();raise(g,h,h.paint);g.position.set(h.x,height(h.x,h.z)-.03,h.z);g.rotation.y=h.yaw;g.visible=false;scene.add(g);return{g,h,c:h.paint,pop:new Spring(120,9,0),on:false,door:{x:h.x+Math.sin(h.yaw)*(h.r+.35),z:h.z+Math.cos(h.yaw)*(h.r+.35),yaw:h.yaw}}});
   W.setHomes=(n,now)=>W.homes.forEach((q,i)=>{const on=i<n;if(on&&!q.on){q.on=true;q.g.visible=true;if(now)q.pop.x=1;W.colliders.push({x:q.h.x,z:q.h.z,r:q.h.r});/* the slide of the playhouse */if(on&&!q.sl&&q.h.id==='play'){q.sl=1;const s=Math.sin(q.h.yaw),c=Math.cos(q.h.yaw);for(const z of[1.05,1.5,1.95])W.colliders.push({x:q.h.x+.55*c+z*s,z:q.h.z-.55*s+z*c,r:.3})}}})
   // a fresh coat of paint

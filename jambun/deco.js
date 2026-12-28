@@ -1,5 +1,6 @@
 // Everything you can put in a house or the garden, and the business of moving it about.
 import * as THREE from 'three';
+import {veil} from './gfx.js';
 import {TAU,V3,clamp,lerp,damp,smooth,rand,pick,Spring,se,surface,mat,mesh,canvasTex} from './util.js';
 import {height,inside,place,indoors,BED,R as R0} from './world.js';import {roomy} from './size.js';
 import {berry,berryGeo,berryMat,blossom,cap,slice,fuse,seedy,leafGeo,leafMat} from './berry.js';
@@ -105,7 +106,7 @@ export const GARDEN=()=>roomy({garden:[{k:'litter',x:4.3,z:-1.15,r:-.8,c:0},{k:'
 
 // ---------- one thing in its place
 const see=g=>{const s=new Set();g.traverse(m=>{if(m.isMesh&&m.material.transparent&&!m.renderOrder)m.renderOrder=3;if(m.userData.live)s.add(m);else if(m.isMesh&&(m.material.metalness>.3||m.material.transparent))s.add(m)});return s};
-class Piece{constructor(D,data,parent){this.D=D;this.data=data;this.def=DECO[data.k];this.o=new THREE.Group();this.i=new THREE.Group();this.o.add(this.i);this.live=true;this.w=new Spring(210,9,0);this.busy=null;this.def.make(this.i,PAL[data.c|0]||PAL[0],this);fuse(this.i,this.def.wall||this.def.shiny?berryMat():D.soft,see(this.i));parent.add(this.o);this.o.userData.piece=this;this.set();this.w.x=-.6;this.w.v=3}
+class Piece{constructor(D,data,parent){this.D=D;this.data=data;this.def=DECO[data.k];this.o=new THREE.Group();this.i=new THREE.Group();this.o.add(this.i);this.live=true;this.w=new Spring(210,9,0);this.busy=null;this.def.make(this.i,PAL[data.c|0]||PAL[0],this);fuse(this.i,this.def.wall||this.def.shiny?berryMat():D.soft,see(this.i));veil(this.i);parent.add(this.o);this.o.userData.piece=this;this.set();this.w.x=-.6;this.w.v=3}
   get wall(){return!!this.def.wall}
   at(x=0,y=0,z=0){return this.i.localToWorld(new V3(x,y,z))}
   set(){const d=this.data;if(this.wall){const r=this.D.room.rAt(d.y)-.03;this.o.position.set(Math.sin(d.a)*r,d.y,Math.cos(d.a)*r);this.o.rotation.y=d.a+Math.PI;if(!this.bent)this.bend(r)}

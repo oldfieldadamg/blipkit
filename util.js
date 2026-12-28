@@ -29,6 +29,14 @@ export function surface(P,seg=40,rings=28,color){
   if(col)g.setAttribute('color',new THREE.BufferAttribute(col,3));
   g.computeBoundingSphere();return g}
 
+// whatever stands between the camera and the pet turns see-through, in a round window that always lies over it. Its shadow stays.
+// at: the pet, seen from the camera. k: 0 to 1
+export const SEE={uAt:{value:new THREE.Vector3(0,0,-9)},uSee:{value:0}};
+const seeHead='uniform vec3 uAt;uniform float uSee;\n',seeBody=`{float L=length(uAt),d=dot(-vViewPosition,uAt/L),r=length(-vViewPosition-uAt/L*d),R=mix(1.7,1.25,smoothstep(.55,.9,d/L)),h=dot(-vViewPosition-uAt,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)+.75;
+  float gone=(1.-smoothstep(R*.72,R,r))*(1.-smoothstep(L-.75,L-.5,d))*smoothstep(.1,.32,h)*uSee;if(gone>=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}\n`;
+export function veil(g){g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(m.userData.see)return;m.userData.see=1;const was=m.onBeforeCompile,key=m.customProgramCacheKey;
+  m.onBeforeCompile=(s,r)=>{was.call(m,s,r);Object.assign(s.uniforms,SEE);s.fragmentShader=seeHead+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+seeBody)};m.customProgramCacheKey=()=>'see'+key.call(m)});return g}
+
 // soft vinyl look: standard shading plus a light rim
 export function mat(o={},rim=.3,extra){const m=new THREE.MeshStandardMaterial({roughness:.6,metalness:0,envMapIntensity:.6,...o});
   m.onBeforeCompile=s=>{if(extra)Object.assign(s.uniforms,extra.uniforms);

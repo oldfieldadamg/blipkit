@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,smooth,seeded,noise,se,surface,mat,mesh,canvasTex,bake} from './util.js';
 import * as gfx from './gfx.js';
 import {L,softShadow,floorMat} from './look.js';
-import {berry,blossom,slice,cap,fuse,leafGeo,leafMat} from './berry.js';
+import {berry,blossom,slice,cap,fuse,leafGeo,leafMat,berryMat} from './berry.js';
 import {buildHomes,buildPatch,buildNest,NEST,PATCH,HOMES} from './home.js';
 import {kiosk} from './shop.js';
 import {WIDE} from './size.js';
@@ -96,7 +96,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
   foliage(crown,[[0,1.15,0,1.25],[-.95,.62,.3,.85],[.95,.6,.25,.9],[.1,.55,.85,.8],[-.1,.7,-.85,.85]],lite?700:900,['#ff9db0','#ffb7bd','#ffd0c4','#f88aa6'],'#f0859c');
   {const tb=new THREE.Group();for(let i=0;i<16;i++){const a=i*2.4,y=1.0-1.55*((i*.618)%1),r=1.38+.35*Math.cos(y);const q=berry(.2,.24,{seg:22,rings:16,k:1.1,leaves:6});q.position.set(Math.cos(a)*r,y+.62,Math.sin(a)*r);q.rotation.set(.1,a,.1);tb.add(q)}crown.add(tb);fuse(tb)}scene.add(tree);W.tree=tree;W.crown=crown;W.shake=0;
   // bushes
-  for(const[x,z,s]of out([[-5.9,-5.2,.6],[7.6,.9,.6],[5.4,4.7,.7],[-5.6,3.9,.75],[2.6,-6.6,.6]])){for(let i=0;i<8;i++){const a=i*2.4,q=berry(.13,.155,{seg:18,rings:13,k:1.5,leaves:5});q.position.set(x+Math.cos(a)*.6*s,height(x,z)+(.3+.4*((i*.37)%1))*s,z+Math.sin(a)*.58*s);q.rotation.set(Math.sin(a)*.25,a,Math.cos(a)*.25);deco.add(q)}const b=new THREE.Group();b.position.set(x,height(x,z),z);b.scale.setScalar(s);foliage(b,[[0,.4,0,.6],[.52,.28,.12,.42],[-.5,.26,.05,.4]],lite?260:330,['#57bd72','#74cc6d','#3fa777'],'#318d62');scene.add(b)}
+  for(const[x,z,s]of out([[-5.9,-5.2,.6],[7.6,.9,.6],[5.4,4.7,.7],[-5.6,3.9,.75],[2.6,-6.6,.6]])){for(let i=0;i<8;i++){const a=i*2.4,q=berry(.13,.155,{seg:18,rings:13,k:1.5,leaves:5});q.position.set(x+Math.cos(a)*.6*s,height(x,z)+(.3+.4*((i*.37)%1))*s,z+Math.sin(a)*.58*s);q.rotation.set(Math.sin(a)*.25,a,Math.cos(a)*.25);deco.add(q)}const b=new THREE.Group();b.position.set(x,height(x,z),z);b.scale.setScalar(s);foliage(b,[[0,.4,0,.6],[.52,.28,.12,.42],[-.5,.26,.05,.4]],lite?260:330,['#57bd72','#74cc6d','#3fa777'],'#318d62');gfx.veil(b);scene.add(b)}
 
   // ---- strawberry houses, the patch and the kitty nest
   W.winM=new THREE.MeshStandardMaterial({color:'#ffe9c4',emissive:'#ffb04a',emissiveIntensity:.12,roughness:.15});
@@ -141,7 +141,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
   const bugG=new THREE.CapsuleGeometry(.021,.17,4,8).rotateX(Math.PI/2),bugM=new THREE.MeshLambertMaterial({color:'#7a3b4c'});
   W.flies=['#ffe27a','#ffb3c8','#ffffff'].map((c,i)=>{const f=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.25,side:THREE.DoubleSide}),a=new THREE.Mesh(wg,m),b=new THREE.Mesh(wg,m);b.scale.x=-1;const l=new THREE.Group(),r=new THREE.Group();l.add(b);r.add(a);const bug=new THREE.Mesh(bugG,bugM);bug.position.z=-.01;f.add(l,r,bug);f.scale.setScalar(.85);f.userData={l,r,a:i*2.1,p:new V3(i*2-2,1.4,2)};scene.add(f);return f});
 
-  fuse(deco);
+  fuse(deco,berryMat('home'));
   bake(scene,new Set([top,base,crown,W.grass.mesh,W.petals.mesh,W.motes,water,...W.flies,...W.homes.map(h=>h.g),...W.plants.map(p=>p.o),W.nest.g]));for(const q of[...W.clouds,...W.isles])bake(q);
   // everything a new piece of furniture has to stay clear of, on top of the things kitties walk round
   W.fixed=[...out([[-5.9,-5.2,.72],[7.6,.9,.72],[2.6,-6.6,.72],[6.4,.4,.45],[6.1,2.9,.33],[3,3.3,.3],[2.75,2.75,.2],[-3.6,-5.1,.45],[4.6,-6.9,.35],[2.5,-7.2,.58],[7.4,-1.3,.45],[-2.9,-7.6,.4],[8.1,-3.1,.35]]).map(([x,z,r])=>({x,z,r})),{...BED,r:1.45},{...NEST,r:.95},...[-1,0,1].flatMap(i=>[-1,0,1].map(j=>({x:PATCH.x+i*.85,z:PATCH.z+j*.95,r:.78})))];
@@ -158,4 +158,4 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
     {const s=isle?isle.span:indoors()?11:13.6,c=sun.shadow.camera;if(c.right!==s){c.left=c.bottom=-s;c.right=c.top=s;c.updateProjectionMatrix()}}W.isles.forEach((q,i)=>q.children.length&&(q.position.y+=Math.sin(t*.4+i*2)*.0015));W.homesUp(dt);W.patchUp(dt,t);W.nestUp(dt,t);
     if(place.room)return;W.shake=Math.max(0,W.shake-dt);crown.rotation.z=Math.sin(t*26)*.05*W.shake+Math.sin(t*.9)*.008;
     for(const f of W.flies){const u=f.userData;f.visible=nt<.6;u.a+=dt*.35;const x=Math.cos(u.a*1.3)*(4.3+Math.sin(u.a*2.1)*2.1),z=Math.sin(u.a)*4.8+Math.cos(u.a*2.7)*1.2,low=height(x,z)+1.1+Math.sin(t*2.2+u.a)*.3,up=W.over(x,z,low)-low;u.h=(u.h||0)+(up-(u.h||0))*(1-Math.exp(-dt*(up>(u.h||0)?9:2.5)));const y=low+u.h;f.rotation.y=Math.atan2(x-f.position.x,z-f.position.z);f.position.set(x,y,z);const w=.5+Math.sin(t*17+u.a)*.75;u.l.rotation.z=-w;u.r.rotation.z=w}};
-  return W}
+  gfx.veil(tree);gfx.veil(deco);return W}

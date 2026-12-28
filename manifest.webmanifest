@@ -1,0 +1,19 @@
+{
+  "name": "Our pets",
+  "short_name": "Our pets",
+  "description": "Three pets to look after: a fox-kit, a strawberry kitten and a floating lab duck.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#6cc3ee",
+  "theme_color": "#6cc3ee",
+  "categories": ["games", "kids"],
+  "icons": [
+    {"src": "art/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "art/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "art/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

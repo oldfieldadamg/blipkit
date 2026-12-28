@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Blipkit island</title>
+<meta name="claude:search" content="A 3D virtual pet game for kids. Look after Blipkit, a chubby fox-kit with a glowing pixel face, on a toy-like floating island. Stroke it, feed it six invented fruits, throw a ball or disc, blow bubbles, build block towers, teach tricks and unlock hats. Works by touch on phones; a pet simulator or digital pet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body>
+<canvas id="stage" aria-label="Blipkit's floating island. Drag to look around, stroke the pet to cuddle it."></canvas>
+<div id="hud" inert>
+  <header>
+    <button id="tag" aria-label="Hold to rename your pet"><span id="lv"><svg viewBox="0 0 48 44" aria-hidden="true"><path id="hb" d="M24 42C-10 20 8-6 24 9 40-6 58 20 24 42Z"/><path id="hf" d="M24 42C-10 20 8-6 24 9 40-6 58 20 24 42Z"/></svg><b id="lvn">1</b></span><span id="nm">Blipkit</span></button>
+    <div id="meters"><label>Food<i><b id="mfood"></b></i></label><label>Fun<i><b id="mfun"></b></i></label><label>Rest<i><b id="mrest"></b></i></label></div>
+    <nav>
+      <button id="hub" aria-label="All pets"><svg viewBox="0 0 24 24"><path d="M12 2.600 1.800 11.400h3V21h5.100v-6h4.200v6h5.100v-9.600h3Z"/></svg></button>
+      <button id="call" aria-label="Whistle"><svg viewBox="0 0 24 24"><path d="M9 7.5h13V12h-7.1A6.5 6.5 0 1 1 9 7.5Z"/><circle cx="8.8" cy="13.8" r="2.2" class="cut"/><path d="M12 5V2.5h3V5z"/></svg></button>
+      <button id="night" aria-label="Day or night"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></button>
+      <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ln" d="M16 9q2.5 3 0 6M18.6 6.5q4.6 5.5 0 11"/></svg></button>
+    </nav>
+  </header>
+  <div id="wish" hidden><img alt=""></div>
+  <p id="say" role="status"></p>
+  <footer>
+    <div id="tabs" role="tablist"><button role="tab" data-t="fruit">Fruit</button><button role="tab" data-t="toy">Toys</button><button role="tab" data-t="trick">Tricks</button><button role="tab" data-t="hat">Hats</button></div>
+    <div id="tray"></div>
+  </footer>
+</div>
+<form id="start"><div><h1>Blipkit</h1><p id="blurb">A round little fox-kit made of pixels lives on this island. It is hungry, bouncy and very glad to see you.</p>
+  <label for="name">What will you call it?</label><input id="name" maxlength="12" autocomplete="off" value="Blipkit"><button id="play" disabled>Waking up…</button><p id="kept" role="status"></p><a id="more" href="./">All pets</a></div></form>
+<script>addEventListener('error',()=>{const b=document.getElementById('play');if(b.disabled){document.getElementById('blurb').textContent="The island couldn't load. Check the internet connection, then reopen this page. If it still won't start, this device may not support 3D graphics.";b.textContent='Not ready'}},true)</script>
+<script type="module" src="main.js"></script>
+<script type="module">
+// playing without internet: sw.js keeps a copy, this says on the first card when all of it is here
+const p=document.getElementById('kept'),show=(t,ok)=>{p.textContent=t;p.classList.toggle('ok',!!ok)},yes=()=>show('Works without internet',1),no=()=>show('Not saved for playing offline yet. Open it again with internet.');
+const keep=async()=>{try{const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}),w=r.installing;if(r.active)yes();else if(w){show('Saving the game for trips without internet…');w.addEventListener('statechange',()=>{if(w.state==='activated')yes();else if(w.state==='redundant'&&!r.active)no()})}}catch{const r=await navigator.serviceWorker.getRegistration().catch(()=>0);if(r?.active&&r.scope===new URL('./',location.href).href)yes();else no()}};
+if('serviceWorker'in navigator&&isSecureContext){keep();addEventListener('online',keep)}
+</script>
+</body></html>

@@ -3,18 +3,24 @@ import {good} from './sync.js';
 export const MOST=6;
 export const get=k=>{try{return localStorage.getItem(k)}catch{return null}},obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:null,json=k=>{try{return JSON.parse(get(k))}catch{return null}};
 export const keyOf=(root,i)=>i?`${root}-p${i+1}`:root;
+// somebody lives here: the kitten was met, or this place belongs to a player of the start page (pals.js)
+export const begun=s=>!!(s&&(s.met||s.pal));
+// what the other pets, and the player, keep in the same place
+export const ALSO=['blipkit-1','quack-1','player-1'];
 export const load=k=>obj(json(k))||obj(json(k+'-safe'));
 // the games somebody has really begun
-export const games=root=>Array.from({length:MOST},(_,i)=>({i,s:load(keyOf(root,i))})).filter(g=>g.s?.met);
+export const games=root=>Array.from({length:MOST},(_,i)=>({i,s:load(keyOf(root,i))})).filter(g=>begun(g.s));
 // nobody has chosen, begun or thrown away a game here yet: only then may a save that came along in the address be used
 export const untouched=root=>get(root+'-who')==null;
 export function which(root){const w=get(root+'-who'),i=Math.min(MOST-1,Math.max(0,+w|0)),L=games(root);let neu=null;try{neu=sessionStorage.getItem(root+'-new')}catch{}
   // a new game that was never begun does not hide the others the next time
   if(!L.length||L.some(g=>g.i===i)||neu===String(i))return i;const j=L.sort((a,b)=>(b.s.at||0)-(a.s.at||0))[0].i;try{localStorage.setItem(root+'-who',j)}catch{}return j}
-const bin=root=>{const L=json(root+'-bin');return Array.isArray(L)?L.filter(q=>obj(q)&&obj(q.s)):[]};
-const empty=k=>{for(const e of['','-safe','-lost','-share','-before'])localStorage.removeItem(k+e)};
-export function wipe(root,i){const k=keyOf(root,i),s=load(k);empty(k);if(s?.met)toBin(root,s)}
-function toBin(root,s){const L=bin(root);for(const q of Array.isArray(s.pantry)?s.pantry:[])if(q)delete q.i;L.unshift({at:Date.now(),s});L.length=Math.min(L.length,4);while(L.length)try{localStorage.setItem(root+'-bin',JSON.stringify(L));return}catch{L.pop()}}
+export const bin=root=>{const L=json(root+'-bin');return Array.isArray(L)?L.filter(q=>obj(q)&&obj(q.s)):[]};
+export const empty=k=>{for(const e of['','-safe','-lost','-share','-before'])localStorage.removeItem(k+e)};
+export function wipe(root,i){const k=keyOf(root,i),s=load(k),also={};if(root==='jambun-1')for(const a of ALSO){const o=json(keyOf(a,i));if(o)also[a]=o;localStorage.removeItem(keyOf(a,i))}empty(k);if(begun(s))toBin(root,s,also)}
+// out of the bin again, into place i
+export function unbin(root,n,i){const L=bin(root),q=L[n];if(!q)return;const k=keyOf(root,i);empty(k);L.splice(n,1);localStorage.setItem(root+'-bin',JSON.stringify(L));localStorage.setItem(k,JSON.stringify(q.s));for(const a of ALSO)if(obj(q.also?.[a]))localStorage.setItem(keyOf(a,i),JSON.stringify(q.also[a]))}
+function toBin(root,s,also){const L=bin(root);for(const q of Array.isArray(s.pantry)?s.pantry:[])if(q)delete q.i;L.unshift({at:Date.now(),s,also});L.length=Math.min(L.length,4);while(L.length)try{localStorage.setItem(root+'-bin',JSON.stringify(L));return}catch{L.pop()}}
 // cats that once made room for a family code were kept somewhere else
 export function tidyUp(root){for(let i=0;i<MOST;i++){const k=keyOf(root,i)+'-before',s=json(k);if(!s)continue;try{localStorage.removeItem(k)}catch{}if(Array.isArray(s.kits)&&s.met)toBin(root,s)}}
 
@@ -41,7 +47,7 @@ export function gamesCard(api){
     b.onpointerdown=e=>{touch=performance.now();if(e.button)return;off();b.classList.add('on');t=setTimeout(yes,2000)};for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>{touch=performance.now();off()});
     // with a keyboard there is nothing to hold down
     b.onclick=()=>{if(performance.now()-touch>1500)yes()}}
-  function back(n){const L=bin(root),q=L[n],i=room();if(!q||i<0)return;const k=keyOf(root,i);api.leave();empty(k);L.splice(n,1);try{localStorage.setItem(root+'-bin',JSON.stringify(L));localStorage.setItem(k,JSON.stringify(q.code&&!api.code()?{...q.s,_f:q.code}:q.s))}catch{}api.sound('mew');go(i)}
+  function back(n){const L=bin(root),q=L[n],i=room();if(!q||i<0)return;const k=keyOf(root,i);api.leave();empty(k);L.splice(n,1);try{localStorage.setItem(root+'-bin',JSON.stringify(L));localStorage.setItem(k,JSON.stringify(q.code&&!api.code()?{...q.s,_f:q.code}:q.s));for(const a of ALSO)if(obj(q.also?.[a]))localStorage.setItem(keyOf(a,i),JSON.stringify(q.also[a]))}catch{}api.sound('mew');go(i)}
   // two children, two cats: tap your own on the first screen
   function strip(){const L=games(root),w=$('who');w.hidden=!(L.length>1||L.length&&!L.some(g=>g.i===slot));$('games').hidden=!L.length&&!bin(root).length;if(w.hidden){w.innerHTML='';return}
     w.innerHTML=L.map(({i,s})=>`<button type="button" data-i="${i}" aria-pressed="${i===slot}" aria-label="Play with ${esc(s.name||'Jambun')}"><i>${api.face(s.out?.coat||'berry')}</i><b>${esc(s.name||'Jambun')}</b></button>`).join('');for(const b of w.children)b.onclick=()=>{api.sound('mew');if(+b.dataset.i!==slot)go(+b.dataset.i)}}

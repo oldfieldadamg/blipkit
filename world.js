@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {TAU,V3,clamp,lerp,smooth,seeded,noise,se,surface,mat,mesh,canvasTex} from './util.js';
+import {TAU,V3,clamp,lerp,smooth,seeded,noise,se,surface,mat,mesh,canvasTex,veil} from './util.js';
 export const R=9.2;                                   // island radius
 export const POND={x:4.5,z:1.7,r:1.75}, HOUSE={x:3.5,z:-4.1}, TREE={x:-4.5,z:-3.7}, BED={x:1.15,z:-2.7};
 const rim=a=>R*(1+.045*Math.sin(a*3+1)+.03*Math.sin(a*7+2));
@@ -92,7 +92,7 @@ export function build(scene,lite){
   foliage(crown,[[0,1.15,0,1.25],[-.95,.62,.3,.85],[.95,.6,.25,.9],[.1,.55,.85,.8],[-.1,.7,-.85,.85]],lite?420:620,['#ff9db0','#ffb7bd','#ffd0c4','#f88aa6'],'#f0859c');
   scene.add(tree);W.tree=tree;W.crown=crown;W.shake=0;
   // bushes
-  for(const[x,z,s]of[[-6.6,-.6,.8],[-5.9,-5.2,.6],[6.3,-2.6,.85],[5.4,4.7,.7],[-5.6,3.9,.75],[0,-7.4,.9],[1.3,-7.6,.6]]){const b=new THREE.Group();b.position.set(x,height(x,z),z);b.scale.setScalar(s);foliage(b,[[0,.4,0,.6],[.52,.28,.12,.42],[-.5,.26,.05,.4]],lite?150:230,['#57bd72','#74cc6d','#3fa777'],'#318d62');scene.add(b)}
+  for(const[x,z,s]of[[-6.6,-.6,.8],[-5.9,-5.2,.6],[6.3,-2.6,.85],[5.4,4.7,.7],[-5.6,3.9,.75],[0,-7.4,.9],[1.3,-7.6,.6]]){const b=new THREE.Group();b.position.set(x,height(x,z),z);b.scale.setScalar(s);foliage(b,[[0,.4,0,.6],[.52,.28,.12,.42],[-.5,.26,.05,.4]],lite?150:230,['#57bd72','#74cc6d','#3fa777'],'#318d62');veil(b);scene.add(b)}
 
   // ---- house: a round hat-roofed hut
   const house=new THREE.Group();house.position.set(HOUSE.x,.1,HOUSE.z);house.rotation.y=-.42;
@@ -153,4 +153,4 @@ export function build(scene,lite){
     W.isles.forEach((q,i)=>q.children.length&&(q.position.y+=Math.sin(t*.4+i*2)*.0015));W.knob.rotation.y=t*.8;
     W.shake=Math.max(0,W.shake-dt);crown.rotation.z=Math.sin(t*26)*.05*W.shake+Math.sin(t*.9)*.008;
     for(const f of W.flies){const u=f.userData;f.visible=nt<.6;u.a+=dt*.35;const x=Math.cos(u.a*1.3)*(3.6+Math.sin(u.a*2.1)*1.8),z=Math.sin(u.a)*4+Math.cos(u.a*2.7),y=height(x,z)+1.1+Math.sin(t*2.2+u.a)*.3;f.rotation.y=Math.atan2(x-f.position.x,z-f.position.z);f.position.set(x,y,z);const w=.5+Math.sin(t*17+u.a)*.75;u.l.rotation.z=-w;u.r.rotation.z=w}};
-  return W}
+  veil(tree);veil(house);veil(lp);return W}

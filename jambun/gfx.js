@@ -10,6 +10,16 @@ export const pushers=push.array;
 export const LAYER=1;               // grass and particles: drawn normally, skipped in the pond's mirror
 const H=n=>hash(instanceIndex.add(n*200003));
 
+// ---- whatever stands between the camera and the cat it follows turns see-through, in a round window that always lies over her. Its shadow stays.
+// at: who is looked at, k: 0 to 1, gap: how much room around her is left alone, r: her size. The window is wide near the camera and as wide as
+// she is close to her. What lies flat on the ground (y: where her feet are) stays
+export const SEE={at:uniform(new THREE.Vector3()),k:uniform(0),gap:uniform(.8),r:uniform(1),y:uniform(0)};
+const VEIL=Fn(()=>{const to=SEE.at.sub(cameraPosition),L=length(to),n=to.div(L),q=positionWorld.sub(cameraPosition),d=dot(q,n),r=length(q.sub(n.mul(d))),e=L.sub(SEE.gap);
+  const R=SEE.r.mul(mix(float(1.6),float(1.16),smoothstep(.55,.9,d.div(L)))),gone=smoothstep(R.mul(.72),R,r).oneMinus().mul(smoothstep(e.sub(.2),e,d).oneMinus()).mul(smoothstep(.1,.32,positionWorld.y.sub(SEE.y))).mul(SEE.k);return gone.lessThan(fract(float(52.9829).mul(fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))))))})();
+export function veil(g){g.traverse(o=>{if(o.isMesh)for(const m of[o.material].flat())m.maskNode=m.maskNode||VEIL});return g}
+// the same question for a finger: is this point one of those that cannot be seen?
+const a0=new THREE.Vector3(),a1=new THREE.Vector3();export function veiled(p,cam){if(SEE.k.value<.5||p.y-SEE.y.value<.2)return false;a0.subVectors(SEE.at.value,cam);const L=a0.length();a0.divideScalar(L);a1.subVectors(p,cam);const d=a1.dot(a0),f=Math.min(1,Math.max(0,(d/L-.55)/.35));return d<L-SEE.gap.value-.1&&a1.addScaledVector(a0,-d).length()<SEE.r.value*.86*(1.6-.44*f*f*(3-2*f))}
+
 // ---- soft vinyl material: standard shading plus a light rim; the pet's version can turn rainbow or frosty
 export function vinyl(o={},rim=.3,skin=false){const{vertexColors,paint,...p}=o,m=new THREE.MeshStandardNodeMaterial({roughness:.6,metalness:0,envMapIntensity:.6,...p});
   let c=vertexColors?vertexColor().rgb:null;if(paint)c=paint(c);

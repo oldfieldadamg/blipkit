@@ -1,0 +1,60 @@
+// The start page: who is playing, and with which pet. Made for children who cannot read yet: pictures first, big, and nothing here can be lost by tapping.
+import './still.js';
+import {ROOT,BLIP,DUCK,WHO,now,read,write,settle,players,shareAll} from './pals.js';import {MOST,keyOf,load,begun,wipe,bin,unbin,empty} from './jambun/saves.js';import {House} from './jambun/house.js';import {familyCard} from './jambun/family.js';import {tidy,good,Share} from './jambun/sync.js';
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[<>&"']/g,c=>`&#${c.charCodeAt(0)};`),store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+// ---------- pictures to choose from
+const PIC=[['#ffb43a','<path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z"/>'],['#ff7a9c','<path d="M24 43C-9 21 9-4 24 11 39-4 57 21 24 43Z"/>'],['#5b8def','<path d="M24 3c8 6 11 15 9 26H15C13 18 16 9 24 3ZM13 24l-7 8 1 8 8-7ZM35 24l7 8-1 8-8-7ZM19 32h10l-5 13Z"/><circle cx="24" cy="18" r="4.500" fill="#5b8def"/>'],['#35b88f','<circle cx="24" cy="11" r="8"/><circle cx="37" cy="20" r="8"/><circle cx="32" cy="35" r="8"/><circle cx="16" cy="35" r="8"/><circle cx="11" cy="20" r="8"/><circle cx="24" cy="24" r="6" fill="#ffd34d"/>'],['#8a63e0','<path d="M30 5a20 20 0 1 0 13 28A17 17 0 0 1 30 5Z"/>'],['#ff8a4c','<path d="M4 24c8-13 22-14 30-4l10-8c-3 8-3 16 0 24l-10-8c-8 10-22 9-30-4Z"/><circle cx="14" cy="22" r="2.500" fill="#ff8a4c"/>'],['#2fb3c7','<path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" d="M6 36a18 18 0 0 1 36 0M16 36a8 8 0 0 1 16 0"/>'],['#e05c7a','<path d="M12 39h24v5H12zM24 5l5 13 13-6-6 23H12L6 12l13 6z"/>']];
+const pic=(n,cls='ava')=>{const[c,p]=PIC[n]||PIC[0];return`<span class="${cls}" style="--c:${c}"><svg viewBox="0 0 48 48" fill="#fff" aria-hidden="true">${p}</svg></span>`};
+const who=i=>{const w=read(WHO,i)||{};return{name:typeof w.name==='string'?w.name.slice(0,12):'',pic:Number.isInteger(w.pic)&&PIC[w.pic]?w.pic:i%PIC.length}};
+const petsOf=i=>[read(BLIP,i),load(keyOf(ROOT,i)),read(DUCK,i)].filter(s=>s?.met).map(s=>String(s.name));
+// a player without a name goes by the first pet's name, so everybody finds the right picture
+const called=i=>who(i).name||petsOf(i)[0]||'';
+const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=x=>STEPS.filter(s=>(x||0)>=s).length||1;
+const HEART='<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M24 42C-10 20 8-6 24 9 40-6 58 20 24 42Z"/></svg>';
+// ---------- the household (jambun/house.js), looked after from here: no game is being played on this page
+const none={d:null,cloud:null,drop(){},keep(){},stop(){},get code(){return null}};settle();const house=new House(ROOT,'jambun',-1,none,{mine:()=>null,ahead:false,playing:()=>false,send:async()=>{}});
+let at=null,busy=false;
+const show=n=>{$('kids').hidden=n!=='kids';$('home').hidden=n!=='home'};
+function kids(){const L=players();at=null;$('people').innerHTML=L.map(i=>{const w=who(i);return`<button class="kid" data-i="${i}" aria-label="${esc(called(i)||'Player '+(i+1))}">${pic(w.pic)}<b>${esc(called(i))}</b></button>`}).join('')+(L.length<MOST?'<button class="kid new" id="fresh" aria-label="New player"><span class="ava"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round" d="M24 8v32M8 24h32"/></svg></span><b></b></button>':'');
+  for(const b of $('people').querySelectorAll('[data-i]'))b.onclick=()=>home(+b.dataset.i);if($('fresh'))$('fresh').onclick=()=>edit(-1);show('kids')}
+function home(i){at=i;store(ROOT+'-who',i);const w=who(i),J=load(keyOf(ROOT,i)),B=read(BLIP,i),D=read(DUCK,i);$('me').innerHTML=pic(w.pic);$('hi').textContent=w.name?`Hi, ${w.name}!`:'Pick a pet!';
+  for(const[id,s,n]of[['p-blip',B,'Blipkit'],['p-jam',J,'Jambun'],['p-duck',D,'???']])$(id).querySelector('span').innerHTML=`${s?.met?`<i>${HEART}<em>${level(s.xp)}</em></i>`:''}<b>${esc(s?.met&&typeof s.name==='string'?s.name.slice(0,12):n)}</b>`;show('home')}
+for(const b of document.querySelectorAll('.pet'))b.onclick=()=>{if(busy||at==null)return;busy=true;store(ROOT+'-who',at);try{sessionStorage.setItem('pets','1');sessionStorage.removeItem(ROOT+'-new')}catch{}const g=$('go');g.style.cssText=b.style.cssText;g.classList.add('on');setTimeout(()=>location.href=b.dataset.to,320)};
+$('me').onclick=()=>{if(!busy)kids()};
+// ---------- cards
+const box=$('kinbox'),card=(html,on={})=>{box.innerHTML=html;box.scrollTop=0;for(const id in on)$(id).onclick=on[id];$('kin').hidden=false},shut=()=>{$('kin').hidden=true;box.innerHTML='';at!=null&&begun(load(keyOf(ROOT,at)))?home(at):kids()};
+// i: -1 for somebody new
+function edit(i,back){const L=players(),w=i<0?{name:'',pic:PIC.findIndex((_,n)=>!L.some(q=>who(q).pic===n))}:who(i);let p=Math.max(0,w.pic);
+  card(`<h2>${i<0?'Pick your picture':'Change this player'}</h2><div id="pics">${PIC.map(([c,s],n)=>`<button data-n="${n}" aria-label="Picture ${n+1}" aria-pressed="${n===p}" style="--c:${c}"><svg viewBox="0 0 48 48" fill="#fff">${s}</svg></button>`).join('')}</div><input id="nick" maxlength="12" autocomplete="off" aria-label="Name or nickname" placeholder="Name or nickname" value="${esc(w.name)}"><button id="ok" class="gold">${i<0?'Play!':'Save'}</button><button id="no" class="plain">Back</button>`,{no:()=>back?back():shut(),ok(){let j=i;if(j<0){j=Array.from({length:MOST},(_,n)=>n).find(n=>!begun(load(keyOf(ROOT,n))));if(j==null)return shut();empty(keyOf(ROOT,j));for(const k of[BLIP,DUCK,WHO])localStorage.removeItem(keyOf(k,j))}
+      write(WHO,j,{name:$('nick').value.trim().slice(0,12),pic:p,at:Date.now()});settle();at=j;store(ROOT+'-who',j);online();back?back():shut()}});
+  for(const b of $('pics').children)b.onclick=()=>{p=+b.dataset.n;for(const q of $('pics').children)q.setAttribute('aria-pressed',q===b)}}
+function grown(){const L=players(),old=bin(ROOT),row=(w,pets,btn)=>`<div class="row">${pic(w.pic)}<p>${esc(w.name||'No name')}<small>${esc(pets.join(', ')||'No pets yet')}</small></p>${btn}</div>`;
+  card(`<h2>For grown-ups</h2>${L.map(i=>row(who(i),petsOf(i),`<button data-e="${i}">Change</button><button data-d="${i}">Delete</button>`)).join('')}${old.length&&L.length<MOST?old.map((q,n)=>{const w=q.also?.[WHO]||{};return row({name:(w.name||q.s.name||'')+' (deleted)',pic:PIC[w.pic]?w.pic:0},[q.also?.[BLIP]?.name,q.s.met&&q.s.name,q.also?.[DUCK]?.name].filter(Boolean),`<button data-b="${n}">Bring back</button>`)}).join(''):''}<button id="fam">${house.code?'Family code':'Family code for all our devices'}</button>${alone?'':'<button id="add">Put this on the Home Screen</button>'}<button id="ok" class="gold">Done</button>`,{ok:shut,fam:()=>kin.open(),...(alone?{}:{add:install})});if(!Share.on)$('fam').remove();
+  for(const b of box.querySelectorAll('[data-e]'))b.onclick=()=>edit(+b.dataset.e,grown);for(const b of box.querySelectorAll('[data-d]'))b.onclick=()=>sure(+b.dataset.d);
+  for(const b of box.querySelectorAll('[data-b]'))b.onclick=()=>{const j=Array.from({length:MOST},(_,n)=>n).find(n=>!begun(load(keyOf(ROOT,n))));if(j!=null)unbin(ROOT,+b.dataset.b,j);settle();online();grown()}}
+// a player goes only when a grown-up holds the button for two seconds
+function sure(i){const w=who(i);card(`<h2>Delete ${esc(w.name||'this player')}?</h2><p>All pets of this player go: ${esc(petsOf(i).join(', ')||'none yet')}.</p>${house.code?'<p class="small">That goes for all your phones and tablets.</p>':''}<p class="small">Changed your mind later? You can bring them back from the grown-ups card.</p><button id="ok" class="gold">Keep them</button><button id="hold" class="hold">Hold to delete</button>`,{ok:grown});
+  const b=$('hold');let t=0,touch=-1e4;const off=()=>{clearTimeout(t);b.classList.remove('on')},yes=()=>{off();house.forget(i);wipe(ROOT,i);if(at===i)at=null;const L=players();if(L.length)store(ROOT+'-who',L[0]);online();grown();box.style.pointerEvents='none';setTimeout(()=>box.style.pointerEvents='',700)};
+  b.onpointerdown=e=>{touch=performance.now();if(e.button)return;off();b.classList.add('on');t=setTimeout(yes,2000)};for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>{touch=performance.now();off()});b.onclick=()=>{if(performance.now()-touch>1500)yes()}}
+$('grown').onclick=grown;$('grown2').onclick=grown;
+// ---------- the family code: every player with all three pets on every device
+const kin=familyCard({house,share:none,pets:'pets',title:'Our pets',where:'tap the wheel, then <b>Family code</b>,',save:()=>null,send:async()=>{},face:()=>'<img src="art/jam.webp" alt="">',sound(){},use(code,found){const i=house.move(code,found);if(i>=0)store(ROOT+'-who',i);location.reload()}});
+let wait=null;function online(){return wait=(wait||Promise.resolve()).then(async()=>{if(!house.code)return;try{await house.tend();await shareAll();settle();if(!busy&&$('kin').hidden)at!=null&&begun(load(keyOf(ROOT,at)))?home(at):kids()}catch{}})}
+new MutationObserver(()=>{if($('kin').hidden){at!=null&&begun(load(keyOf(ROOT,at)))?home(at):kids();if(house.code&&!house.busy)online()}}).observe($('kin'),{attributes:true,attributeFilter:['hidden']});
+// ---------- on the Home Screen, like an app. An iPhone gives that copy a memory of its own, so the family code goes along in its address
+let ask=null;const alone=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||!!navigator.standalone,ua=navigator.userAgent,apple=/iPhone|iPad|iPod/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+async function install(){if(ask){ask.prompt();ask=null;return}if(apple&&!house.code&&players().length&&Share.on){card(`<h2>First, a family code</h2><p>On an iPhone or iPad the Home Screen copy starts empty. With a family code, all your pets come along.</p><button id="fam" class="gold">Make our family code</button><button id="ok">Back</button>`,{fam:()=>kin.open(),ok:grown});return}
+  if(apple&&house.code){document.querySelector('link[rel=manifest]')?.remove();history.replaceState(null,'',location.pathname+'#f='+house.code)}
+  card(`<h2>Put it on your Home Screen</h2><p>${apple?'1. Tap the Share button in Safari<br>2. Choose <b>Add to Home Screen</b><br>3. Open it from the new picture, then tap <b>Bring them all here</b>':'1. Open the browser menu ⋮<br>2. Choose <b>Add to Home screen</b> or <b>Install app</b>'}</p><button id="ok" class="gold">Done</button>`,{ok(){history.replaceState(null,'',location.pathname);shut()}})}
+// ---------- begin
+// back from a pet: the same child goes on, without being asked again who is playing
+const L=players();let from=false;try{from=!!sessionStorage.getItem('pets')}catch{}if(L.length===1)home(L[0]);else if(from&&L.includes(now()))home(now());else kids();online();
+const h=location.hash.match(/^#f=([A-Za-z0-9-]+)/);if(h){const c=tidy(h[1]);if(!alone)history.replaceState(null,'',location.pathname);if(good(c)&&c!==house.code&&Share.on)kin.open(c)}
+// back from a pet: the browser may show this page as it was
+addEventListener('pageshow',e=>{if(!e.persisted)return;busy=false;$('go').classList.remove('on');settle();at!=null?home(at):kids();online()});addEventListener('online',online);
+// playing without internet: this page, Blipkit and the lab here, Jambun's garden with a helper of its own
+if('serviceWorker'in navigator&&isSecureContext){const say=t=>$('kept').textContent=t,sw=navigator.serviceWorker;let a=false,b=false;const ok=()=>say(a&&b?'Works without internet':'Saving the pets for trips without internet…');
+  sw.addEventListener('message',e=>{if(e.data?.kept){b=e.data.kept==='yes'||e.data.kept==='next';ok()}});sw.startMessages?.();
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{const w=r.installing||r.waiting,done=()=>{a=true;ok()};if(r.active)done();else w?.addEventListener('statechange',()=>{if(w.state==='activated')done()});ok()}).catch(()=>{});
+  setTimeout(()=>sw.register('jambun/sw.js',{scope:'jambun/',updateViaCache:'none'}).then(r=>r.active?.postMessage('check')).catch(()=>{}),2500)}
+window.hub={house,online,players};

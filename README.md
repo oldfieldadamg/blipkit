@@ -1,24 +1,22 @@
-# Blipkit and Jambun
+# Blipkit, Jambun and ???
 
-Two 3D virtual pet games for phones, tablets and computers. They run in the browser, with nothing to install.
+Three 3D virtual pets in one place, for phones, tablets and computers. They run in the browser, with nothing to install, and are made for children from about 3 to 6: no reading needed, big buttons, nothing to lose.
 
 ## Play
 
-### 🍓 [Play Jambun, the strawberry kitten](https://oldfieldadamg.github.io/blipkit/jambun/)
+### 🐾 [Open the game](https://oldfieldadamg.github.io/blipkit/)
 
-[![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/jambun/)
+Pick who is playing, then pick a pet. Every player has their own Blipkit, their own Jambun and their own ???, so several children can share one device.
 
-A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes for them in the Berry Parlour. Fly the strawberry balloon to Wobble Island, which is full of slides, trampolines and other rides, or to Yum-Yum Grove, where the plants grow snacks. Zoom out to see a whole island at once, and look around wherever you like.
+| Pet | |
+|---|---|
+| [![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/) | **Blipkit**, a chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up |
+| [![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/) | **Jambun**, a plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes in the Berry Parlour. Fly the strawberry balloon to Wobble Island or to Yum-Yum Grove |
+| ![The lab pet](art/duck.webp) | **???**, a little duck made of floating pieces who lives in a lab. It eats berries, computer chips and lightning, and travels through the cables into the machines. It has no name until you give it one |
 
-**To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen. **For a trip without internet:** open it once from the Home Screen while you are online and wait for the tick next to "Works without internet". Everything saves by itself.
+**To put it on a phone or tablet like an app:** open the link, then use the browser's **Add to Home Screen**. The **For grown-ups** card shows the steps. **For a trip without internet:** open it from the Home Screen once while you are online. Everything saves by itself.
 
-**To have the same cats on every phone and tablet:** tap **Log in** on the first card, then **Make our family code**. On the other device, scan the picture with its camera, or tap **Log in**, then **We have a code**, and type it in. There are no accounts or passwords: anyone with the code can play with those cats.
-
-### 🦊 [Play Blipkit](https://oldfieldadamg.github.io/blipkit/)
-
-[![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/)
-
-A chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up. It also works without internet once the first card shows the tick, and saves by itself.
+**To have the same pets on every phone and tablet:** open **For grown-ups** and make a family code. On the other device, scan the picture with its camera, or type the code in. There are no accounts or passwords: anyone with the code can play with those pets.
 
 ### Also here
 
@@ -35,8 +33,9 @@ There is no build step. Serve the folder and open the address it prints:
 
 | Folder | What is in it |
 |---|---|
-| top level | Blipkit: `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
+| top level | The start page (`index.html`, `hub.js`, `hub.css`, `pals.js` for the players and their saves, `still.js` against page zoom) and Blipkit: `blip.html`, `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
 | `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera), `sw.js` (offline play), `sync.js` and `family.js` (family codes) and `database.rules.json` (the rules of their Firebase Realtime Database; a change only counts once it is published in the Firebase console) |
+| `duck/` | ???, the lab pet (`duck.html`): `pal.js` and `toy.js` (the model), `alive.js` (how the pieces float), `lab.js` (the room), `play.js`, `sound.js`, `app.js` |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
 

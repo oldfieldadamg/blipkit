@@ -1,0 +1,11 @@
+// The page itself must never grow under two fingers or a double tap. An iPhone allows that whatever the page asks for, and small children
+// cannot get it small again. Zooming inside a game's own picture is the game's business and still works.
+const no=e=>{if(e.cancelable)e.preventDefault()},o={passive:false};
+for(const t of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,no,o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)no(e)},o);
+document.addEventListener('wheel',e=>{if(e.ctrlKey)no(e)},o);
+// small hands hit everything. The way out of a pet takes a second tap: after the first the button glows for a few seconds. (A copy of this is in jambun/main.js)
+export function twice(b,go,first){let at=-1e5,t=0;b.addEventListener('click',()=>{const d=performance.now()-at;if(d<250)return;if(d<4000){go();return}at=performance.now();b.classList.add('sure');clearTimeout(t);t=setTimeout(()=>b.classList.remove('sure'),4000);first?.()})}
+// a name is changed with a long press, or a keyboard. A tap only says hello
+export function held(T,open,tap){let hold=0,at=-1e5;const off=()=>{clearTimeout(hold);T.classList.remove('hold')};T.addEventListener('pointerdown',()=>{at=performance.now();off();void T.offsetWidth;T.classList.add('hold');hold=setTimeout(()=>{off();open()},1300)});
+  for(const t of['pointerup','pointercancel','pointerleave'])T.addEventListener(t,off);T.addEventListener('contextmenu',e=>e.preventDefault());T.addEventListener('click',()=>performance.now()-at>4000?open():tap())}

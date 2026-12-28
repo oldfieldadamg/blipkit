@@ -1,18 +1,21 @@
 import * as THREE from 'three';
-import {TAU,V3,clamp,lerp,damp,rand,pick,mat} from './util.js';
+import {TAU,V3,clamp,lerp,damp,rand,pick,mat,SEE} from './util.js';
 import {build,height,inside,POND,TREE,U} from './world.js';
 import {Pet} from './pet.js';
 import {Brain,TRICK} from './brain.js';
 import {FRUIT,TOY,HAT,make,block,trampoline,musicBox,FX,Thing,Bubble} from './items.js';
+import {twice,held} from './still.js';
 import * as audio from './audio.js';
-const {sfx}=audio,$=i=>document.getElementById(i),KEY='blipkit-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+import {keyFor,keepOnline} from './pals.js';
+const {sfx}=audio,$=i=>document.getElementById(i),KEY=keyFor('blipkit-1'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// ---------- saved progress (this browser only)
+// ---------- saved progress: every player has a Blipkit of their own (pals.js)
 const fresh=()=>({name:'Blipkit',xp:0,food:62,fun:58,rest:80,fav:pick(Object.keys(FRUIT)),foundFav:false,eaten:{},hat:'none',sound:true,at:Date.now(),met:false});
 let S=fresh();try{const o=window.claude?.hot?.data?.S||JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')S={...S,...o}}catch{}
 {const h=clamp((Date.now()-S.at)/36e5,0,72);S.food=Math.max(18,S.food-h*9);S.fun=Math.max(18,S.fun-h*9);S.rest=Math.min(100,S.rest+h*14)}
-const store=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let gone=false;const store=()=>{if(gone)return;S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 try{window.claude?.hot?.snapshot?.(()=>({S}))}catch{}
+keepOnline(store);twice($('hub'),()=>{store();location.href='./'},()=>{sfx.ui();say('Tap again to see all pets.',3600)});addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null){gone=true;location.href='./'}});
 setInterval(store,4000);addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=()=>{let l=1;while(l<STEPS.length&&S.xp>=STEPS[l])l++;return l};
 
@@ -50,7 +53,7 @@ $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;sfx.ui();tray();$('
 $('sound').onclick=()=>{S.sound=!S.sound;audio.setOn(S.sound);$('sound').setAttribute('aria-pressed',S.sound)};
 $('night').onclick=()=>{world.target=world.target?0:1;$('night').classList.toggle('on',!!world.target);audio.setNight(world.target);brain.awake=world.target?6:0;say(world.target?'Night night time':'Good morning!');sfx.ui()};
 $('call').onclick=()=>{sfx.whistle();brain.call()};
-$('tag').onclick=()=>{$('blurb').textContent=`You and ${S.name} are at friendship level ${level()}.`;$('name').value=S.name;$('play').textContent='Done';$('start').classList.remove('gone');$('hud').inert=true};
+held($('tag'),()=>{$('blurb').textContent=`You and ${S.name} are at friendship level ${level()}.`;$('name').value=S.name;$('play').textContent='Done';$('start').classList.remove('gone');$('hud').inert=true},()=>{if(!$('start').classList.contains('gone'))return;sfx.yip();brain.awake=Math.max(brain.awake,6);fx.emit('heart',pet.headPos(new V3()),3,{spread:.3});say('Hold the name to change it.',2600)});
 $('start').onsubmit=e=>{e.preventDefault();audio.start();audio.setOn(S.sound);S.name=$('name').value.trim()||'Blipkit';world.setName(S.name);document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;intro=false;hud();store();sfx.yip();if(!S.met){S.met=true;setTimeout(()=>say('Stroke me! Or drag some fruit over'),1400,)}pet.jump(3);brain.awake=45;brain.go('giggle')};
 
 // ---------- using things from the tray
@@ -90,13 +93,13 @@ function hit(x,y){const r=aim(x,y).clone(),best={d:1e9};const test=(p,rad,o)=>{c
 canvas.addEventListener('pointerdown',e=>{if(intro)return;try{canvas.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp});if(ptr.size===2){stroke=null;pinch=0;return}if(ptr.size>2)return;
   const h=hit(e.clientX,e.clientY),p=ptr.get(e.pointerId);p.h=h;if(h.b){h.b.pop();G.gain(1,{fun:1});p.h={used:1}}else if(h.t){if(brain.d.item===h.t&&h.t.carried)brain.go('idle');grab(h.t,e)}else if(h.pet)stroke={n:0,sum:0}});
 canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)cam.zoom=clamp(cam.zoom*pinch/d,.55,1.7);pinch=d;return}if(G.held)return;
+  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)cam.zoom=clamp(cam.zoom*pinch/d,.78,1.7);pinch=d;return}if(G.held)return;
   if(stroke){stroke.sum+=Math.hypot(dx,dy);stroke.n+=Math.hypot(dx,dy);if(stroke.sum>14){const h=hit(e.clientX,e.clientY);if(h.pet){brain.petted(true,{x:clamp(dx/8,-1,1)});if(stroke.n>70){stroke.n=0;sfx.purr();fx.emit('heart',pet.headPos(v1),1,{spread:.5});G.gain(.6,{fun:1.4})}}}return}
   if(!p.h?.used){cam.yaw-=dx*.0062;cam.pitch=clamp(cam.pitch+dy*.0045,.08,1.05)}});
 const up=e=>{if(press?.id===e.pointerId)press=null;if(G.held&&drag.id===e.pointerId)release(e);const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);pinch=0;const tap=Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<12&&e.timeStamp-p.t<450,h=p.h||{};
   if(tap&&e.type==='pointerup'){if(h.pet)brain.boop(h.pet);else if(h.tree)shake();else if(h.tramp){brain.cool.tramp=0;if(!brain.busy())brain.go('toTramp')}else if(h.music){const o=tab;tab='toy';use('music');tab=o;tray()}else if(h.pond){sfx.splash();fx.emit('drop',{x:POND.x,y:0,z:POND.z},12,{up:2.6,out:1.2,g:7,size:.14,life:.8})}}stroke=null};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
-canvas.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.001),.55,1.7)},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.001),.78,1.7)},{passive:false});
 let shakeAt=-9;function shake(){world.shake=1;sfx.whoosh();for(let i=0;i<8;i++)fx.emit('puff',{x:TREE.x+rand(-1,1),y:3,z:TREE.z+rand(-1,1)},1,{size:.2,up:-.6,life:1.4});if(G.t-shakeAt<2.5)return;shakeAt=G.t;const t=spawn('fruit',Math.random()<.5?'sunplum':pick(Object.keys(FRUIT)),new V3(TREE.x+.9,2.6,TREE.z+1.2));t.v.set(1,0,1.4);say('A fruit fell out of the tree!')}
 
 // ---------- wish bubble
@@ -120,6 +123,7 @@ function step(dt){G.t+=dt;const t=G.t;pet.begin();if(!intro)brain.update(dt);els
   // camera eases after the pet, sitting a little above the tray
   const tall=vw/vh,want=intro?(tall<1?6.4:6.8):(tall<1?9.4:7.6)*cam.zoom,fy=intro?.8:.75;foc.x=damp(foc.x,pet.pos.x*(intro?1:.8),intro?6:2.4,dt);foc.z=damp(foc.z,pet.pos.z*(intro?1:.8),intro?6:2.4,dt);foc.y=damp(foc.y,fy+pet.pos.y+(pet.y+pet.P.y)*.6,3,dt);dist=damp(dist,want,intro?9:2.2,dt);
   const pt=intro?.12:cam.pitch,yw=cam.yaw+(calm?0:Math.sin(t*.16)*.025);camP.set(foc.x+Math.sin(yw)*Math.cos(pt)*dist,foc.y+Math.sin(pt)*dist,foc.z+Math.cos(yw)*Math.cos(pt)*dist);camP.y=Math.max(camP.y,height(camP.x,camP.z)+.5);camera.position.copy(camP);camera.lookAt(foc);
+  camera.updateMatrixWorld();SEE.uAt.value.copy(pet.pos);SEE.uAt.value.y+=.75+pet.y+pet.P.y;SEE.uAt.value.applyMatrix4(camera.matrixWorldInverse);SEE.uSee.value=damp(SEE.uSee.value,intro||G.held?0:1,5,dt);
   const dock=intro?(tall<1?.2:.25):.075;camera.setViewOffset(vw,vh,0,vh*dock,vw,vh)}
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(raw>.5)return;const dt=Math.min(.05,raw);step(dt);renderer.render(scene,camera);
   if(sayT&&now>sayT){$('say').classList.remove('on');sayT=0}if(frames++%40===0&&!intro)hud();

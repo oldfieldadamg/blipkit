@@ -2,11 +2,11 @@
 // (sync.js); one more entry, the list, says which games there are and which were thrown away. The first game of a
 // household keeps the plain name, so that devices with an older version, and codes from before, still find it.
 import {Share,pack,differs,good,newCode,getDoc,putDoc,usable} from './sync.js';
-import {MOST,keyOf,load,wipe,get,json} from './saves.js';
+import {MOST,keyOf,load,wipe,get,json,begun} from './saves.js';
 const gid=()=>newCode().slice(0,8).toLowerCase(),strs=L=>Array.isArray(L)?L.filter(g=>/^(0|[a-z0-9]{8})$/.test(g)):[];
 export const docOf=(game,g)=>!g||g==='0'?game:`${game}-${g}`;
 // a game nobody has really played yet
-const bare=s=>!s.kits?.length&&(s.xp||0)<25&&(s.home||1)<2;
+const bare=s=>!s.pal&&!s.kits?.length&&(s.xp||0)<25&&(s.home||1)<2;
 // api: mine() is the game being played, playing(), send()
 export class House{
   constructor(root,game,slot,share,api){Object.assign(this,{root,game,slot,share,api});this.full=false;this.at=0;this.h=json(root+'-home');
@@ -26,25 +26,25 @@ export class House{
   tend(){if(!this.code)return Promise.resolve({});return this.busy||(this.busy=this.round().finally(()=>{this.busy=null;this.at=Date.now()}))}
   async round(){const code=this.code,out={};for(let n=0;n<4;n++){
       const L=await this.list(code)||{games:[],gone:[],v:0};if(this.code!==code)return out;const told=[...this.h.gone],dead=new Set([...L.gone,...told]),live=L.games.filter(g=>!dead.has(g)),have=new Set(),was=JSON.stringify([L.games,L.gone]);this.full=false;
-      for(let i=0;i<MOST;i++){const s=this.save(i);if(!s?.met)continue;let d=this.link(i),ours=d&&!d.off&&d.code===code;
+      for(let i=0;i<MOST;i++){const s=this.save(i);if(!begun(s))continue;let d=this.link(i),ours=d&&!d.off&&d.code===code;
         if(ours&&dead.has(d.g||'0')){
           // thrown away on another device: here too, unless somebody went on playing with it
           if(!(i===this.slot&&(this.api.ahead||this.api.playing()))&&d.base&&!differs(pack(s),d.base)){if(i===this.slot){out.lost=true;continue}wipe(this.root,i);out.news=true;continue}ours=false}
         if(!ours){if(live.length>=MOST){this.full=this.full||i===this.slot;continue}d=this.join(i)}
         const g=d.g||'0';if(i===this.slot){if(!d.ok)await this.api.send()}else if(!d.ok||!d.base||differs(pack(s),d.base))await new Share(keyOf(this.root,i),this.game).sync(pack(s));if(this.code!==code)return out;
         if(i===this.slot)this.api.ahead=false;have.add(g);if(!live.includes(g))live.push(g)}
-      for(const g of live){if(have.has(g))continue;const i=this.room();if(i<0)break;const q=await getDoc(code,docOf(this.game,g));if(this.code!==code)return out;if(!q||!usable(q.o)||!q.o.met||this.save(i)?.met)continue;this.put(i,q.o,g,code);out.news=true}
+      for(const g of live){if(have.has(g))continue;const i=this.room();if(i<0)break;const q=await getDoc(code,docOf(this.game,g));if(this.code!==code)return out;if(!q||!usable(q.o)||!begun(q.o)||begun(this.save(i)))continue;this.put(i,q.o,g,code);out.news=true}
       const o={games:live,gone:[...dead].slice(-60)};if(JSON.stringify([o.games,o.gone])===was&&L.v||await putDoc(code,this.game+'-all',o,L.v)){if(told.length&&this.h){this.h.gone=this.h.gone.filter(g=>!told.includes(g));this.keep()}return out}}
     return out}
   // the game on the screen is never written over
-  room(any){for(let i=0;i<MOST;i++)if((any||i!==this.slot)&&!load(keyOf(this.root,i))?.met)return i;return-1}
+  room(any){for(let i=0;i<MOST;i++)if((any||i!==this.slot)&&!begun(load(keyOf(this.root,i))))return i;return-1}
   // a new household, with everything that is on this device
-  async make(){const code=newCode();this.h={code,gone:[]};try{const L=[...Array(MOST).keys()].filter(i=>this.save(i)?.met),i=L.includes(this.slot)?this.slot:L[0];if(i==null){if(!await putDoc(code,this.game+'-all',{games:[],gone:[]},0))throw 0}else{this.join(i,'0');if(i===this.slot)await this.api.send();else await new Share(keyOf(this.root,i),this.game).sync(pack(this.save(i)))}this.keep();await this.tend()}
+  async make(){const code=newCode();this.h={code,gone:[]};try{const L=[...Array(MOST).keys()].filter(i=>begun(this.save(i))),i=L.includes(this.slot)?this.slot:L[0];if(i==null){if(!await putDoc(code,this.game+'-all',{games:[],gone:[]},0))throw 0}else{this.join(i,'0');if(i===this.slot)await this.api.send();else await new Share(keyOf(this.root,i),this.game).sync(pack(this.save(i)))}this.keep();await this.tend()}
     catch(e){this.h=null;this.keep();for(let i=0;i<MOST;i++)if(this.link(i)?.code===code)localStorage.removeItem(keyOf(this.root,i)+'-share');if(this.share.d?.code===code)this.share.drop();throw e}}
   // who lives at this code? null: nobody ever did
-  async look(code){const L=await this.list(code);if(!L)return null;const q=await Promise.all(L.games.filter(g=>!L.gone.includes(g)).map(async g=>{const d=await getDoc(code,docOf(this.game,g));return d&&usable(d.o)&&d.o.met?{g,save:d.o}:null}));return q.filter(Boolean)}
+  async look(code){const L=await this.list(code);if(!L)return null;const q=await Promise.all(L.games.filter(g=>!L.gone.includes(g)).map(async g=>{const d=await getDoc(code,docOf(this.game,g));return d&&usable(d.o)&&begun(d.o)?{g,save:d.o}:null}));return q.filter(Boolean)}
   // what happens to the games on this device when that household moves in: they join it, or make room when they are the same cats or were never really played
-  plan(code,found){const stay=[],go=[];for(let i=0;i<MOST;i++){const s=this.save(i);if(!s?.met)continue;const d=this.link(i),q=d?.code===code&&found.find(q=>q.g===(d.g||'0'));if(q){stay.push({i,s,q});continue}
+  plan(code,found){const stay=[],go=[];for(let i=0;i<MOST;i++){const s=this.save(i);if(!begun(s))continue;const d=this.link(i),q=d?.code===code&&found.find(q=>q.g===(d.g||'0'));if(q){stay.push({i,s,q});continue}
       const ids=new Set((s.kits||[]).map(k=>k.id).filter(Boolean));(found.some(q=>q.save.kits.some(k=>ids.has(k.id)))||found.length&&bare(s)?go:stay).push({i,s})}return{stay,go}}
   // the page has stopped saving by now, and opens again afterwards. Gives the place of the game to show
   move(code,found){const{stay,go}=this.plan(code,found),have=new Map();this.share.d=null;for(const{i,q}of stay){const k=keyOf(this.root,i)+'-share';if(q){const d=json(k);delete d.off;localStorage.setItem(k,JSON.stringify(d));have.set(q.g,i)}else localStorage.removeItem(k)}
