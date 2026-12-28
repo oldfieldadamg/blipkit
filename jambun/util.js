@@ -14,7 +14,7 @@ const h3=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-
 export function noise(x,y,z){const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);let u=x-i,v=y-j,w=z-k;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);
   const L=lerp;return L(L(L(h3(i,j,k),h3(i+1,j,k),u),L(h3(i,j+1,k),h3(i+1,j+1,k),u),v),L(L(h3(i,j,k+1),h3(i+1,j,k+1),u),L(h3(i,j+1,k+1),h3(i+1,j+1,k+1),u),v),w)}
 export class Spring{constructor(k=120,d=10,x=0){this.k=k;this.d=d;this.x=x;this.v=0}
-  step(t,dt){this.v+=((t-this.x)*this.k-this.v*this.d)*dt;this.x+=this.v*dt;return this.x}}
+  step(t,dt){this.v+=((t-this.x)*this.k-this.v*this.d)*dt;this.x+=this.v*dt;if(this.x!==this.x){this.x=t===t?t:0;this.v=0}return this.x}}
 
 // rounded-box-ish ellipsoid: n=2 is a sphere, higher is squarer
 export const se=(a,b,c,n=2.5)=>d=>d.clone().multiplyScalar(Math.pow(Math.abs(d.x/a)**n+Math.abs(d.y/b)**n+Math.abs(d.z/c)**n,-1/n));

@@ -124,13 +124,16 @@ export class Pet{
   show(v){this.hidden=!v;this.root.visible=v;for(const m of this.tail)m.visible=v}
   ahead(d,o=new V3()){return o.set(this.pos.x+Math.sin(this.yaw)*d,0,this.pos.z+Math.cos(this.yaw)*d)}
   // rough shapes of her head, chest and rump, so cats can lean on each other without sinking in
-  blobs(){const Z=this.z,B=this._bl||(this._bl=[0,1,2].map(()=>({p:new V3(),r:0,h:0}))),k=this.baby?1.14:1;this.head.getWorldPosition(B[0].p);B[0].r=.7*Z*k;B[0].h=.56*Z*k;this.torso.localToWorld(B[1].p.set(0,0,.2));this.torso.localToWorld(B[2].p.set(0,0,-.25));const f=1+.2*this.tum;for(const i of[1,2]){B[i].r=.57*Z*f;B[i].h=.45*Z*f}return B}
+  blobs(){const Z=this.z,B=this._bl||(this._bl=[0,1,2].map(()=>({p:new V3(),r:0,h:0}))),k=this.baby?1.14:1;this.head.getWorldPosition(B[0].p);B[0].r=.76*Z*k;B[0].h=.56*Z*k;this.torso.localToWorld(B[1].p.set(0,0,.2));this.torso.localToWorld(B[2].p.set(0,0,-.25));const f=1+.2*this.tum;for(const i of[1,2]){B[i].r=.57*Z*f;B[i].h=.45*Z*f}return B}
   // step aside from another cat; e is how quickly
   aside(o,e){const mine=this.blobs();let x=0,z=0;for(const a of mine)for(const b of o.blobs()){const dy=(a.p.y-b.p.y)/(a.h+b.h);if(Math.abs(dy)>=1)continue;const dx=a.p.x-b.p.x,dz=a.p.z-b.p.z,d=Math.hypot(dx,dz)||.01,n=(a.r+b.r)*Math.sqrt(1-dy*dy)-d;if(n>0){const k=n*e;if(Math.abs(dx/d*k)>Math.abs(x))x=dx/d*k;if(Math.abs(dz/d*k)>Math.abs(z))z=dz/d*k}}this.pos.x+=x;this.pos.z+=z}
   // keep a point outside a rounded shape that belongs to one of her parts
   shut(p,part,a,b,c){part.worldToLocal(p);const q=Math.sqrt((p.x/a)**2+(p.y/b)**2+(p.z/c)**2);if(q<1&&q>.001)p.multiplyScalar(1/q);part.localToWorld(p)}
-  update(dt,t,floor){const P=this.P,T=this.T;const Z=this.z;if(!this.baby){this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);U.prism.value=damp(U.prism.value,this.fxPrism>0?.92:0,4,dt);U.freeze.value=damp(U.freeze.value,this.fxFreeze>0?.5:0,5,dt)}
-    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='blep'?18:k==='y'?5:k==='sit'||k==='lie'?7:9,dt);
+  // almost everything here is carried on from one frame to the next, so a single bad number would stay, and a head or a tail be gone for good
+  heal(){if(this.ox!==this.ox||this.oz!==this.oz){this.ox=this.pos.x;this.oz=this.pos.z}for(const k in this){const v=this[k];if(typeof v==='number'&&v!==v)this[k]=0}}
+  update(dt,t,floor){this.heal();const P=this.P,T=this.T;const Z=this.z;if(!this.baby){this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);U.prism.value=damp(U.prism.value,this.fxPrism>0?.92:0,4,dt);U.freeze.value=damp(U.freeze.value,this.fxFreeze>0?.5:0,5,dt)}
+    // one bad number would stay for ever, and take her head with it
+    for(const k in P)P[k]=damp(P[k]===P[k]?P[k]:0,T[k]||0,k==='jaw'?26:k==='blep'?18:k==='y'?5:k==='sit'||k==='lie'?7:9,dt);
     // jump physics
     const g=floor;let landed=false;if(this.air){this.vy-=15*dt;this.y+=this.vy*dt;if(this.y<=0&&this.vy<0){landed=this.vy;this.y=0;this.air=false;this.vy=0;this.sq.v-=6}}
     this.ground=this.ground===undefined?g:damp(this.ground,g,18,dt);this.pos.y=this.ground;
@@ -165,7 +168,7 @@ export class Pet{
       _f.applyMatrix4(_i).sub(l.position);_q.premultiply(_r.copy(T3.quaternion).invert());_u.set(0,.12,-.015).applyQuaternion(_q);_g.copy(_f).add(_u);let L=_g.length();if(L>.72){_g.multiplyScalar(.72/L);_f.copy(_g).sub(_u);L=.72}
       paw.position.copy(_f);paw.quaternion.copy(_q);const k=Math.max(.42,L/.38),w=clamp(1/Math.sqrt(k),.88,1.12);limb.scale.set(w,k,w);limb.quaternion.setFromUnitVectors(DOWN,_g.normalize())});
     // head tracks what it cares about
-    if(this.look){const h=this.headPos(this._h||(this._h=new V3())),dx=this.look.x-h.x,dz=this.look.z-h.z,dy=this.look.y-h.y;T.hy=clamp(angDiff(this.yaw,Math.atan2(dx,dz)),-1.05,1.05);T.hx+=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.55,.6);T.hy=T.hy||0;P.hy=damp(P.hy,T.hy,7,dt);P.hx=damp(P.hx,T.hx,7,dt)}
+    if(this.look){const h=this.headPos(this._h||(this._h=new V3())),dx=this.look.x-h.x,dz=this.look.z-h.z,dy=this.look.y-h.y;T.hy=clamp(angDiff(this.yaw,Math.atan2(dx,dz)),-1.05,1.05);T.hx+=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.55,.6);/* the head is looked up from where it was: one bad number here would keep itself alive */T.hy=T.hy||0;T.hx=T.hx||0;P.hy=damp(P.hy,T.hy,7,dt);P.hx=damp(P.hx,T.hx,7,dt)}
     this.neck.rotation.set(P.hx-tp*.85+Math.sin(ph*2+.8)*.02*A*(1-run),P.hy-sway*.8,P.hz-lean*.8-P.belly*.75,'YXZ');this.neck.position.set(.16*P.belly,.2-.1*lie-(this.baby?.04:.1)*smooth(.8,1,lie),.36);this.mouthM.shape(P.jaw,P.blep,this.vis===false?0:P.hy*-.03);
     // face
     const F=this.face;F.mood=this.mood;this.blinkT-=dt;if(this.blinkT<0)this.blinkT=2.4+Math.random()*5;F.blink=this.blinkT<.16?1-Math.abs(this.blinkT-.08)/.08:0;F.lx=clamp(P.hy*1.1,-1,1);F.ly=clamp(P.hx*1.2,-1,1);F.blush=damp(F.blush,.45+P.cheek*.6,5,dt);F.draw(t);
@@ -177,7 +180,7 @@ export class Pet{
     this.wagT+=dt*(1.3+P.wag*1.5);const strut=A*(1-Math.max(sit,lie)),tr=strut*Math.max(run*.95,W.trot*.45)*(1-P.mast),mast=P.mast*(1-tr);const w=this._w||(this._w=new V3()),ch=this.chain,down=Math.max(sit,lie)*(1-free);this.root.updateMatrixWorld(true);for(let i=0;i<ch.length;i++){const k=i/(ch.length-1),wag=lerp(Math.sin(this.wagT-k*2.6)*Math.min(.42,.07+.1*P.wag),Math.sin(ph-k*1.6)*lerp(.17,.1,run)+Math.sin(this.wagT-k*2.6)*.05,strut)*k*1.4*(1-.6*mast),q0=TAIL[i],q1=STREAM[i],q2=MAST[i],q=_t.set(lerp(q0[0],q1[0],tr),lerp(q0[1],q1[1],tr),lerp(q0[2],q1[2],tr)).lerp(_u.set(...q2),mast).toArray(_ta);w.set(q[0]+wag*(1-down),q[1]-(i===1?.24:.1)*lie*(1-free),q[2]+(i===1?.02:.04)*lie);this.torso.localToWorld(w);
       if(i>1&&down>.001){const c=CURL[i];_g.set(c[0]*this.side,c[1]+Math.max(0,wag)*.4,c[2]-(c[0]>.7?wag*.3:0));this.rig.localToWorld(_g);w.lerp(_g,down)}
       if(i&&P.tuck>.01){_g.set(TUCK[i][0]*this.side,TUCK[i][1],TUCK[i][2]);this.rig.localToWorld(_g);w.lerp(_g,P.tuck)}
-      const a=i<2?1:1-Math.exp(-dt*(30-i*3.2));if(i<2||ch[i].distanceToSquared(w)>4*Z*Z)ch[i].copy(w);else ch[i].lerp(w,a);
+      const a=i<2?1:1-Math.exp(-dt*(30-i*3.2));if(i<2||!(ch[i].distanceToSquared(w)<=4*Z*Z))ch[i].copy(w);else ch[i].lerp(w,a);
       if(i>1){const r=i>4?.17:.13;this.shut(ch[i],this.torso,.59*(1+.26*tm)+r,.455*(1+.2*tm)+r,.64*(1+.1*tm)+r);this.shut(ch[i],this.head,.8+r,.6+r,.63+r);ch[i].y=Math.max(ch[i].y,this.ground+(r+.02)*Z)}}
     {const g=this.tailG,pp=g.attributes.position.array,nn=g.attributes.normal.array,c=this._c||(this._c=new V3()),d=this._d||(this._d=new V3()),nx=this._n||(this._n=new V3()),bx=this._b||(this._b=new V3());let o=0;nx.set(1,0,0).transformDirection(this.torso.matrixWorld);
       // each ring is turned only as far as the tail bends, so it can't twist
