@@ -1,3 +1,5 @@
+@font-face{font-family:Fredoka;font-weight:500 700;font-display:swap;src:url(lib/fonts/fredoka-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20AB}
+@font-face{font-family:Fredoka;font-weight:500 700;font-display:swap;src:url(lib/fonts/fredoka.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light;--plum:#a8264d;--deep:#6d1534;--cream:#fff4ea;--gold:#ffd166;--coral:#ff6b88;--aqua:#a5e887}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -158,7 +160,7 @@ footer{position:relative}#eyes{position:absolute;right:max(12px,env(safe-area-in
 @media(max-height:480px){#sub button,.cooking #sub button{height:38px;border-radius:19px}#pers span{padding:7px 12px}}
 #fam{padding-left:max(14px,env(safe-area-inset-left))!important}@media(max-height:480px){#edit,#cook{right:max(14px,env(safe-area-inset-right))!important}}
 #start .two{flex-wrap:wrap}#qual{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;margin-top:10px;padding:0 14px;border-radius:18px;color:var(--gold);font-size:16px;box-shadow:inset 0 0 0 2px var(--gold)}#qual svg{width:19px;height:19px;fill:var(--gold)}#start.kit #qual,#start.new #qual{display:none}
-#wish{padding:0}#wish:active{scale:.94}#wipe.on{pointer-events:auto}
+#wish{padding:0;pointer-events:none!important}#wipe.on{pointer-events:auto}
 /* the Parlour: the treat stands between the buttons, nothing is in front of it, and messages go over the bars at the top */
 #cook{pointer-events:none;justify-content:space-between!important;align-items:flex-end;width:100%!important;max-width:560px!important;margin-bottom:8px!important;padding:0 12px}#cook .l{display:flex;flex-direction:column;gap:8px}#cook button{width:64px!important;height:54px!important}#cook #cserve{width:92px!important;height:66px!important}
 .cooking #say{bottom:auto!important;top:var(--bar,58px)}
@@ -174,3 +176,9 @@ button svg,button img,button b,button span{pointer-events:none}
 .cooking.eating #cook{visibility:hidden}
 /* a low screen with a piece in the hand: the little faces make room */
 @media(max-height:480px){.moving #fam button[data-i]{display:none}}
+
+#start #kept{display:flex;flex-wrap:wrap;gap:0 14px;margin:9px 2px 0;font-size:14px;line-height:1.35;color:#ffe3e8}#start #kept span[hidden],#start.kit #kept{display:none}#kept .ok::before{content:"";display:inline-block;width:12px;height:7px;margin:0 6px 4px 1px;border:solid var(--gold);border-width:0 0 3px 3px;border-radius:1px;transform:rotate(-45deg) scale(.8)}
+@media(max-width:480px),(max-height:480px){#start .two{gap:7px;flex-wrap:nowrap}#add,#same,#qual{font-size:15px;padding:0 6px}#qual{gap:4px;padding:0 9px;flex:none}#add,#same{min-width:0}}
+@media(max-width:350px){#add,#same,#qual{font-size:13px;padding:0 4px}#qual{padding:0 6px}#qual svg{width:15px;height:15px}}
+@media(max-height:480px){#add,#same,#qual{height:42px;margin-top:7px}#start #kept{margin-top:6px;font-size:13px}}
+#eyes button,#fly,#tabs button{touch-action:none}

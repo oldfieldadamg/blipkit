@@ -47,6 +47,9 @@ const bubM=once(bubbleMat);
 const bubG=once(()=>new THREE.SphereGeometry(1,22,16));
 export function bubble(){const b=new THREE.Mesh(bubG(),bubM());b.renderOrder=3;return b}
 
+// what is thrown again and again is kept and used again, so an afternoon of tapping does not fill up the phone's memory
+const shelf={};export function reuse(key,build){const L=shelf[key]||(shelf[key]=[]),o=L.shift()||build();o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0);o.userData.home=L;return o}
+export function putBack(o){const L=o.userData.home;if(L&&!L.includes(o))L.push(o)}
 export function make(kind,type){const g=new THREE.Group();kind[type].make(g);return g}
 
 // ---------- effects: a fixed pool of sprites
@@ -66,6 +69,6 @@ export class FX{constructor(scene){this.scene=scene;this.p=[];const M=(d,o={})=>
 }
 
 // ---------- bubbles
-export class Bubble{constructor(G,p,v){this.G=G;this.o=bubble();this.p=p;this.v=v;this.r=rand(.13,.27);this.age=0;this.life=rand(8,14);this.w=rand(TAU);G.scene.add(this.o);G.bubs.push(this)}
-  pop(){if(!this.G.bubs.includes(this))return;this.G.bubs=this.G.bubs.filter(b=>b!==this);this.G.scene.remove(this.o);sfx.pop();this.G.fx.emit('spark',this.p,5,{size:.16,out:1.2,up:.3,life:.5,spread:.1})}
+export class Bubble{constructor(G,p,v){this.G=G;this.o=reuse('bubble',bubble);this.p=p;this.v=v;this.r=rand(.13,.27);this.age=0;this.life=rand(8,14);this.w=rand(TAU);G.scene.add(this.o);G.bubs.push(this)}
+  pop(){if(!this.G.bubs.includes(this))return;this.G.bubs=this.G.bubs.filter(b=>b!==this);this.G.scene.remove(this.o);putBack(this.o);sfx.pop();this.G.fx.emit('spark',this.p,5,{size:.16,out:1.2,up:.3,life:.5,spread:.1})}
   update(dt){this.age+=dt;const v=this.v;v.x=v.x*(1-1.1*dt)+Math.sin(this.age*.9+this.w)*.35*dt;v.z=v.z*(1-1.1*dt)+Math.cos(this.age*.7+this.w)*.35*dt;v.y=lerp(v.y,Math.sin(this.age*.8+this.w)*.18-(this.p.y-height(this.p.x,this.p.z)>1.9?.25:-.05),1-Math.exp(-dt*2));this.p.addScaledVector(v,dt);const k=Math.min(1,this.age*4),w=Math.sin(this.age*4+this.w)*.05;this.o.position.copy(this.p);this.o.scale.set(this.r*k*(1+w),this.r*k*(1-w),this.r*k*(1+w));if(this.age>this.life||!inside(this.p.x,this.p.z,-1.5))this.pop()}}

@@ -1,7 +1,7 @@
 // The family code card: make a code, or type one in, to have the same cats on every phone and tablet.
 import {pretty,tidy,good,newCode,clean} from './sync.js';
-const $=i=>document.getElementById(i),QR='https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.mjs';
-const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m===1?'a minute ago':m<60?`${m} minutes ago`:m<120?'an hour ago':m<1440?`${Math.round(m/60)} hours ago`:'more than a day ago'};
+const $=i=>document.getElementById(i),QR='./lib/qrcode.js';
+export const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m===1?'a minute ago':m<60?`${m} minutes ago`:m<120?'an hour ago':m<1440?`${Math.round(m/60)} hours ago`:'more than a day ago'};
 const list=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L.at(-1),names=o=>list([o.name,...(o.kits||[]).map(k=>k.name)]);
 // api: share, save(), send(), face(coat), use(save,code), before() and restore(), sound(name)
 export function familyCard(api){
@@ -11,12 +11,12 @@ export function familyCard(api){
   const offline=()=>text('kmsg','There is no connection just now. Check the internet and try again.');
   const wait=async(id,f)=>{const b=$(id),t=b.textContent,me=turn;b.disabled=true;b.textContent='One moment…';text('kmsg','');try{await f()}catch{if(me===turn)offline()}finally{if(me===turn){b.disabled=false;b.textContent=t}}};
   function home(){if(share.code)return mine();const old=api.before();
-    put(`<h2>The same cats everywhere</h2><p>Play with the same cats on every phone and tablet. There is no login, just a family code.</p><p id="kmsg" role="alert"></p><button id="kmake" class="gold">Make a family code</button><button id="khave">I have a code</button>${old?'<button id="kold" class="plain"></button>':''}<button id="kdone" class="plain">Close</button>`,
+    put(`<h2>Log in with a family code</h2><p>Then your cats are saved online by themselves, and every phone and tablet with the code has the same cats.</p><p id="kmsg" role="alert"></p><button id="kmake" class="gold">Make our family code</button><button id="khave">We have a code</button>${old?'<button id="kold" class="plain"></button>':''}<button id="kdone" class="plain">Close</button>`,
       {kmake:()=>wait('kmake',async()=>{share.start(newCode(),null);try{if(!await api.send())throw 0}catch(e){share.stop();throw e}api.sound('chime');mine()}),khave:()=>enter(),kold:()=>api.restore(),kdone:shut});if(old)text('kold',`Bring back ${names(old)}`)}
   function mine(){const c=share.code,url=location.origin+location.pathname+'#f='+c;let sure=false;
-    const me=put(`<div class="kq"><div id="kqr"></div><div><h2>Your family code</h2><p class="kcode">${pretty(c)}</p><p>On the other phone or tablet, open the game, tap <b>Family code</b> and type this in. Or point its camera at the picture.</p><p class="small" id="kmsg"></p><p class="small">Keep it in the family: anyone with this code can play with these cats.</p></div></div><button id="ksend" class="gold">Send the code</button><button id="kdone">Done</button><button id="kstop" class="plain">Stop using it on this device</button>`,
+    const me=put(`<div class="kq"><div id="kqr"></div><div><h2>Your family code</h2><p class="kcode">${pretty(c)}</p><p>On the other phone or tablet, open the game, tap <b>Log in</b> and type this in. Or point its camera at the picture.</p><p class="small" id="kmsg"></p><p class="small">Keep it in the family: anyone with this code can play with these cats.</p></div></div><button id="ksend" class="gold">Send the code</button><button id="kdone">Done</button><button id="kstop" class="plain">Log out on this device</button>`,
       {kdone:shut,ksend:async()=>{const t=`Play with our cats! The family code is ${pretty(c)}`;try{if(navigator.share)await navigator.share({title:'Jambun',text:t,url});else{await navigator.clipboard.writeText(`${t}\n${url}`);text('ksend','Copied!')}}catch(e){if(e.name!=='AbortError')text('ksend',pretty(c))}},
-        kstop:()=>{if(!sure){sure=true;text('kstop','Tap again to stop. The cats stay on this device.');return}share.stop();home()}});
+        kstop:()=>{if(!sure){sure=true;text('kstop','Tap again to log out. The cats stay on this device.');return}share.stop();home()}});
     const said=()=>me===turn&&text('kmsg',share.d?.ok?`Saved online ${ago(share.d.ok)}.`:'Not saved online yet. The game keeps trying.');said();api.send().then(said,said);
     import(QR).then(m=>{if(me!==turn)return;const q=m.default(0,'M');q.addData(url);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x)){let w=1;while(x+w<n&&q.isDark(y,x+w))w++;d+=`M${x} ${y}h${w}v1h-${w}z`;x+=w-1}
       $('kqr').innerHTML=`<svg viewBox="-3 -3 ${n+6} ${n+6}" role="img" aria-label="Picture to scan with the other device"><path fill="#5a0f2a" shape-rendering="crispEdges" d="${d}"/></svg>`}).catch(()=>{})}

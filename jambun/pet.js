@@ -43,13 +43,16 @@ class Face{constructor(k=1){this.k=k;this.c=document.createElement('canvas');thi
 
 // how high she stands, where each leg joins (front left, front right, back left, back right) and where each paw rests: standing, sitting and lying down
 const TALL=.65,HIPS=[[-.28,-.14,.36],[.28,-.14,.36],[-.32,-.15,-.34],[.32,-.15,-.34]],STAND=[[.275,.4],[.325,-.39]],SIT=[[.17,.38],[.43,.02]],LIE=[[.21,.56],[.48,-.18]];
-// the order real cats put their paws down: back left, front left, back right, front right. Running, the back pair pushes and the front pair lands
-const WALK=[.25,.75,0,.5],RUN=[.5,.6,0,.1];
+// how real cats go. at: when each paw comes down (front left, front right, back left, back right) as a part of one round,
+// duty: how much of the round it stays down. Walking, back left is followed by front left; trotting, they go in diagonal
+// pairs; running, the back pair pushes and the front pair lands. up/down: from which pace she changes over
+const GAIT=[{at:[.22,.72,0,.5],duty:.65,lift:.075,bend:.06,stride:f=>.73*Math.max(.3,f)**.41,up:2,sway:1,bob:.015},{at:[.52,.02,0,.5],duty:.46,lift:.1,bend:.08,stride:f=>.69+.156*f,down:1.7,up:3.7,upB:2.9,sway:.55,bob:.02},{at:[.5,.63,0,.08],duty:.36,lift:.15,bend:.13,stride:f=>.98+.21*f,down:3.3,downB:2.5,sway:.3,bob:0}];
 // where the tail goes: held up behind her, or curled round her on the floor
-const TAIL=[[0,.12,-.42],[0,.22,-.68],[0,.41,-.85],[0,.61,-.91],[0,.82,-.86],[0,.98,-.75],[0,1.07,-.61]],CURL=[0,0,[.2,.13,-.88],[.48,.125,-.87],[.71,.125,-.68],[.83,.13,-.44],[.85,.15,-.2]];
+const TAIL=[[0,.12,-.42],[0,.22,-.68],[0,.41,-.85],[0,.61,-.91],[0,.82,-.86],[0,.98,-.75],[0,1.07,-.61]],STREAM=[[0,.12,-.42],[0,.2,-.67],[0,.26,-.92],[0,.31,-1.11],[0,.37,-1.31],[0,.43,-1.5],[0,.5,-1.67]],MAST=[[0,.12,-.42],[0,.27,-.63],[0,.52,-.71],[0,.72,-.74],[0,.93,-.76],[0,1.13,-.74],[0,1.31,-.7]],CURL=[0,0,[.2,.13,-.88],[.48,.125,-.87],[.71,.125,-.68],[.83,.13,-.44],[.85,.15,-.2]];
 const TUCK=[0,[0,.42,-.72],[.03,.62,-.8],[.08,.82,-.82],[.14,1.0,-.8],[.2,1.15,-.74],[.24,1.25,-.64]];
 const _m=new THREE.Matrix4(),_i=new THREE.Matrix4(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_e=new THREE.Euler(),_f=new V3(),_g=new V3(),_u=new V3(),DOWN=new V3(0,-1,0),fr=x=>x-Math.floor(x);
-const EMPTY={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,knead:0,belly:0,cheek:0,blep:0,tuck:0};
+const _t=new V3(),_ta=[0,0,0];
+const EMPTY={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,knead:0,belly:0,cheek:0,blep:0,tuck:0,mast:0};
 const store={}; // babies of the same colour share their shapes
 export class Pet{
   constructor(scene,o={}){const{z=1,baby=false,coat='berry',pitch=1}=o;this.scene=scene;this.z=z;this.baby=baby;this.pitch=pitch;this.pos=new V3(0,0,.6);this.yaw=.25;this.y=0;this.vy=0;this.speed=0;this.phase=Math.random()*6;this.air=false;this.pal=COAT[coat]||COAT.berry;this.coat=coat;
@@ -127,25 +130,30 @@ export class Pet{
   // keep a point outside a rounded shape that belongs to one of her parts
   shut(p,part,a,b,c){part.worldToLocal(p);const q=Math.sqrt((p.x/a)**2+(p.y/b)**2+(p.z/c)**2);if(q<1&&q>.001)p.multiplyScalar(1/q);part.localToWorld(p)}
   update(dt,t,floor){const P=this.P,T=this.T;const Z=this.z;if(!this.baby){this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);U.prism.value=damp(U.prism.value,this.fxPrism>0?.92:0,4,dt);U.freeze.value=damp(U.freeze.value,this.fxFreeze>0?.5:0,5,dt)}
-    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='blep'?18:k==='y'?5:9,dt);
+    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='blep'?18:k==='y'?5:k==='sit'||k==='lie'?7:9,dt);
     // jump physics
     const g=floor;let landed=false;if(this.air){this.vy-=15*dt;this.y+=this.vy*dt;if(this.y<=0&&this.vy<0){landed=this.vy;this.y=0;this.air=false;this.vy=0;this.sq.v-=6}}
     this.ground=this.ground===undefined?g:damp(this.ground,g,18,dt);this.pos.y=this.ground;
-    const v=this.speed,s=v/Z,run=smooth(1.9,3.4,s),stride=this.moon?.7:lerp(.46,.66,smooth(.3,1.3,s))+.62*run+.22*Math.max(0,s-3.4),duty=Math.min(lerp(.68,.42,run),.52/stride),reach=stride*duty;
-    this.phase+=v*dt*TAU/(stride*Z);const A=this.moon?1:smooth(.03,.35,s),ph=this.phase,mv=A,wad=this.baby?1.5:1,sit=P.sit*(1-P.lie),lie=P.lie,up=smooth(.03,.22,this.y/Z),free=Math.max(up,P.belly);
-    const breathe=Math.sin(t*2.1)*.012*(1-mv),sq=this.sq.step(0,dt),low=clamp(P.y,-.1,0),bob=A*(lerp(.014*-Math.cos(ph*2),.05*Math.sin(ph+1),run));
+    // small cats change from walking to trotting to running sooner than big ones
+    const v=this.speed,s=v/Z,f=Math.abs(v)/Math.sqrt(Z),yaw0=this.yaw0??this.yaw;this.yaw0=this.yaw;this.yr=damp(this.yr||0,clamp(angDiff(yaw0,this.yaw)/Math.max(dt,.001),-7,7),18,dt);
+    let G=this.gait||0;{const g=GAIT[G],hi=this.baby&&g.upB||g.up,lo=this.baby&&g.downB||g.down;if(hi&&f>hi)G++;else if(lo&&f<lo)G--;this.gait=G=this.moon?0:G}const g3=GAIT[G],W=this.gw||(this.gw={run:0,trot:0,duty:.65,lift:.075,bend:.06,sway:1,bob:.015,at:[...GAIT[0].at]});
+    for(const k of['duty','lift','bend','sway','bob'])W[k]=damp(W[k],g3[k],9,dt);W.run=damp(W.run,G===2?1:0,9,dt);W.trot=damp(W.trot,G===1?1:0,9,dt);for(let i=0;i<4;i++){const d=fr(g3.at[i]-W.at[i]+.5)-.5;W.at[i]+=d*(1-Math.exp(-dt*9))}
+    // turning on the spot takes steps too: the ground a paw covers is part forward, part round
+    const run=W.run,spin=this.air||this.spin?0:Math.abs(this.yr)*.42*Z*smooth(.9,.25,s),pace=Math.abs(v)+spin,stride=this.moon?.7:lerp(g3.stride(f),.5,spin/(pace+.01)),duty=Math.min(W.duty,.56/stride),round=stride*Z/Math.max(pace,.02),fwd=this.moon?stride*duty:v*round*duty/Z,arc=clamp(this.yr*round*duty,-.8,.8)*smooth(.02,.1,spin);
+    this.phase+=(this.moon?v:pace)*dt*TAU/(stride*Z);const A=this.moon?1:smooth(.03,.35,pace/Z)*(1-.7*P.sit*(1-P.lie))*(1-P.lie),ph=this.phase,mv=A,wad=this.baby?1.5:1,sit=P.sit*(1-P.lie),lie=P.lie,up=smooth(.03,.22,this.y/Z),free=Math.max(up,P.belly);
+    const breathe=Math.sin(t*2.1)*.012*(1-mv),sq=this.sq.step(0,dt),low=clamp(P.y,-.1,0),bob=A*(W.bob*-Math.cos(ph*2)-.05*run*Math.cos(ph-.94));
     this.root.position.set(this.pos.x,this.pos.y+this.y+(P.y-low+.01*P.belly+.09*Math.sin(Math.PI*clamp(P.belly)))*Z,this.pos.z);this.root.rotation.y=this.yaw+this.spin;const pop=this.pop.step(this.popT,dt);this.root.scale.setScalar(Math.max(.001,pop*Z));
     this.flip.rotation.set(this.flipA,0,this.rollA+P.belly*1.36);const hug=this.hug.step(this.hugT,dt),tallS=(1+sq+P.stretch*.05-breathe*.5)*(1+hug*.2);const wide=(1-sq*.5+breathe)*(1-hug*.34),bl=clamp(P.belly);this.flip.scale.set(lerp(wide,tallS,bl),lerp(tallS,wide,bl),(1-sq*.5+breathe)*(1+hug*.16));
     this.flip.position.y=.55*lerp(tallS,1,up); // squash down onto the paws, not up off the ground
     // a very full tummy makes a very round kitty
     const tm=this.tum;if(tm!==this._tm){this._tm=tm;for(const b of this.barrel){b.scale.set(1+.26*tm,1+.2*tm,1+.1*tm);b.position.set(0,-.02*tm,-.05*tm)}const B=this.wear.back;B.scale.set(1+.26*tm,1+.2*tm,1+.1*tm);B.position.set(0,.36*(1+.2*tm)-.02*tm,-.12-.06*tm);this.wear.neck.scale.setScalar(1+.12*tm);this.ruff.scale.setScalar(1+.12*tm)}
-    const tp=-.6*sit+P.pitch+Math.sin(ph)*.1*A*run,T3=this.torso;
-    T3.position.set(0,TALL-.145*sit-.22*lie-.07*P.stretch*(1-sit)+low+bob+tm*(.015+.05*sit+.075*lie),-.1*sit);T3.rotation.set(tp,Math.sin(ph)*.055*A*(1-run)*wad,P.roll*(1-.55*Math.max(sit,lie))+Math.sin(ph+.5)*.05*A*(1-run*.6)*wad);T3.updateMatrix();_m.copy(T3.matrix);_i.copy(_m).invert();
-    this.kneadT+=dt*7.5;this.legs.forEach((l,i)=>{const{limb,paw,side,front}=l.userData,n=front?0:1,far=smooth(.85,1,lie);
+    const tp=-.6*sit+P.pitch-Math.cos(ph-.5)*(this.baby?.15:.12)*A*run-clamp(this.vy/4.5,-1,1)*.26*up*(1-P.belly),T3=this.torso,sway=Math.sin(ph)*.05*A*W.sway*wad,lean=Math.sin(ph+.5)*.038*A*W.sway*wad;
+    T3.position.set(0,TALL-.145*sit-.22*lie-.07*P.stretch*(1-sit)+low+bob+tm*(.015+.05*sit+.075*lie),-.1*sit);T3.rotation.set(tp,sway,P.roll*(1-.55*Math.max(sit,lie))+lean);T3.updateMatrix();_m.copy(T3.matrix);_i.copy(_m).invert();
+    this.kneadT+=dt*4.6;this.legs.forEach((l,i)=>{const{limb,paw,side,front}=l.userData,n=front?0:1,far=smooth(.85,1,lie);
       // where this paw stands, sits or lies
       let x=lerp(lerp(STAND[n][0],SIT[n][0],sit),LIE[n][0],lie)*side+side*(front?-.04:.05)*A,z=lerp(lerp(STAND[n][1],SIT[n][1],sit),LIE[n][1]+(front?.2*far:0),lie),y=0,rx=0,ry=side*lerp(.06,front?.05:.35,Math.max(sit,lie));
       // one step: planted and carried back under her, then lifted, tucked and swung forward
-      if(A>.001){const u=fr(ph/TAU-lerp(WALK[i],RUN[i],run));if(u<duty)z+=(.5-u/duty)*reach*A;else{const q=(u-duty)/(1-duty),e=q*q*(3-2*q);z+=(e-.5)*reach*A;const bend=(q<.62?Math.sin(q/.62*Math.PI)*.95:-Math.sin((q-.62)/.38*Math.PI)*.3)*A;rx+=bend;y+=Math.sin(Math.PI*q)*lerp(.12,.17,run)*A+Math.max(0,Math.sin(bend))*.13}}
+      if(A>.001){const u=fr(ph/TAU-W.at[i]);let c;if(u<duty)c=.5-u/duty;else{const q=(u-duty)/(1-duty);c=q*q*(3-2*q)-.5;const bend=(q<.62?Math.sin(q/.62*Math.PI)*.95:-Math.sin((q-.62)/.38*Math.PI)*.3)*A;rx+=bend;y+=Math.sin(Math.PI*q)*W.lift*A+Math.max(0,Math.sin(bend))*W.bend}z+=(c*fwd-(front?0:.03))*A;if(arc){const r=c*arc*A,X=x*Math.cos(r)+z*Math.sin(r);z=z*Math.cos(r)-x*Math.sin(r);x=X}}
       if(front&&P.stretch>.01)z+=.3*P.stretch*(1-sit);
       if(front&&P.knead>.01){const kn=Math.max(0,Math.sin(this.kneadT+(i?Math.PI:0)))*P.knead;y+=.13*kn;z+=.05*kn;rx+=.35*kn}
       _f.set(x,y,z);_q.setFromEuler(_e.set(rx,ry,0,'YXZ'));
@@ -158,14 +166,15 @@ export class Pet{
       paw.position.copy(_f);paw.quaternion.copy(_q);const k=Math.max(.42,L/.38),w=clamp(1/Math.sqrt(k),.88,1.12);limb.scale.set(w,k,w);limb.quaternion.setFromUnitVectors(DOWN,_g.normalize())});
     // head tracks what it cares about
     if(this.look){const h=this.headPos(this._h||(this._h=new V3())),dx=this.look.x-h.x,dz=this.look.z-h.z,dy=this.look.y-h.y;T.hy=clamp(angDiff(this.yaw,Math.atan2(dx,dz)),-1.05,1.05);T.hx+=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.55,.6);T.hy=T.hy||0;P.hy=damp(P.hy,T.hy,7,dt);P.hx=damp(P.hx,T.hx,7,dt)}
-    this.neck.rotation.set(P.hx-tp*.85+Math.sin(ph*2+.8)*.03*A*(1-run),P.hy,P.hz-P.belly*.75,'YXZ');this.neck.position.set(.16*P.belly,.2-.1*lie-(this.baby?.04:.1)*smooth(.8,1,lie),.36);this.mouthM.shape(P.jaw,P.blep,this.vis===false?0:P.hy*-.03);
+    this.neck.rotation.set(P.hx-tp*.85+Math.sin(ph*2+.8)*.02*A*(1-run),P.hy-sway*.8,P.hz-lean*.8-P.belly*.75,'YXZ');this.neck.position.set(.16*P.belly,.2-.1*lie-(this.baby?.04:.1)*smooth(.8,1,lie),.36);this.mouthM.shape(P.jaw,P.blep,this.vis===false?0:P.hy*-.03);
     // face
-    const F=this.face;F.mood=this.mood;this.blinkT-=dt;if(this.blinkT<0)this.blinkT=1.6+Math.random()*3.6;F.blink=this.blinkT<.16?1-Math.abs(this.blinkT-.08)/.08:0;F.lx=clamp(P.hy*1.1,-1,1);F.ly=clamp(P.hx*1.2,-1,1);F.blush=damp(F.blush,.45+P.cheek*.6,5,dt);F.draw(t);
+    const F=this.face;F.mood=this.mood;this.blinkT-=dt;if(this.blinkT<0)this.blinkT=2.4+Math.random()*5;F.blink=this.blinkT<.16?1-Math.abs(this.blinkT-.08)/.08:0;F.lx=clamp(P.hy*1.1,-1,1);F.ly=clamp(P.hx*1.2,-1,1);F.blush=damp(F.blush,.45+P.cheek*.6,5,dt);F.draw(t);
     // ears lag behind motion
     const yawV=angDiff(this.py??this.yaw,this.yaw)/Math.max(dt,.001);this.py=this.yaw;
+    if(!this.baby&&(this.flick=(this.flick??3)-dt)<0){this.flick=3.5+Math.random()*6;if(P.lie<.5||Math.random()<.4){const e=this.ears[Math.random()*2|0];e.z.v+=e.s*(4+Math.random()*3)}}
     if(!this.baby)for(const e of this.ears){e.o.rotation.z=-e.s*(.34+P.ear*.75)+e.z.step(clamp(yawV*.05,-.5,.5),dt);e.o.rotation.x=e.x.step(-.08-v*.09-clamp(this.vy*.07,-.6,.6)+P.ear*.25+Math.sin(t*1.3+e.s)*.03,dt)}
     // tail: springs that follow a held-up curl, or wrap round her on the floor. The first two points are part of her, so the base never drifts
-    this.wagT+=dt*(1.6+P.wag*2.6);const w=this._w||(this._w=new V3()),ch=this.chain,down=Math.max(sit,lie)*(1-free);this.root.updateMatrixWorld(true);for(let i=0;i<ch.length;i++){const k=i/(ch.length-1),wag=Math.sin(this.wagT-k*2.6)*Math.min(.42,.07+.1*P.wag)*k*1.4,q=TAIL[i];w.set(q[0]+wag*(1-down),q[1]-(i===1?.24:.1)*lie*(1-free),q[2]+(i===1?.02:.04)*lie);this.torso.localToWorld(w);
+    this.wagT+=dt*(1.3+P.wag*1.5);const strut=A*(1-Math.max(sit,lie)),tr=strut*Math.max(run*.95,W.trot*.45)*(1-P.mast),mast=P.mast*(1-tr);const w=this._w||(this._w=new V3()),ch=this.chain,down=Math.max(sit,lie)*(1-free);this.root.updateMatrixWorld(true);for(let i=0;i<ch.length;i++){const k=i/(ch.length-1),wag=lerp(Math.sin(this.wagT-k*2.6)*Math.min(.42,.07+.1*P.wag),Math.sin(ph-k*1.6)*lerp(.17,.1,run)+Math.sin(this.wagT-k*2.6)*.05,strut)*k*1.4*(1-.6*mast),q0=TAIL[i],q1=STREAM[i],q2=MAST[i],q=_t.set(lerp(q0[0],q1[0],tr),lerp(q0[1],q1[1],tr),lerp(q0[2],q1[2],tr)).lerp(_u.set(...q2),mast).toArray(_ta);w.set(q[0]+wag*(1-down),q[1]-(i===1?.24:.1)*lie*(1-free),q[2]+(i===1?.02:.04)*lie);this.torso.localToWorld(w);
       if(i>1&&down>.001){const c=CURL[i];_g.set(c[0]*this.side,c[1]+Math.max(0,wag)*.4,c[2]-(c[0]>.7?wag*.3:0));this.rig.localToWorld(_g);w.lerp(_g,down)}
       if(i&&P.tuck>.01){_g.set(TUCK[i][0]*this.side,TUCK[i][1],TUCK[i][2]);this.rig.localToWorld(_g);w.lerp(_g,P.tuck)}
       const a=i<2?1:1-Math.exp(-dt*(30-i*3.2));if(i<2||ch[i].distanceToSquared(w)>4*Z*Z)ch[i].copy(w);else ch[i].lerp(w,a);
