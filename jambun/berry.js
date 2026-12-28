@@ -11,12 +11,12 @@ export const seedPaint=(gold=uniform(new THREE.Vector3(1,.74,.24)))=>c=>{const A
 // where seeds go: k>1 makes them finer, k<1 bolder
 export function seedy(g,a,b,on,k=1){const p=g.attributes.position,A=new Float32Array(p.count*4),B=new Float32Array(p.count*2),q=new V3();for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i);A.set([q.x*k,q.z*k,q.y*k,on?on(q,i):0],i*4);B.set([a*k,b*k],i*2)}g.setAttribute('seedA',new THREE.BufferAttribute(A,4));g.setAttribute('seedB',new THREE.BufferAttribute(B,2));return g}
 // (houses have one of their own: they can turn see-through, a berry hat must not)
-const bms={};export const berryMat=(k='')=>{let bm=bms[k];if(!bm){const paint=seedPaint();bm=bms[k]=mat({vertexColors:true,paint,roughness:.32,envMapIntensity:.95},.38);bm.userData.paint=paint}return bm};
+const bms={};export const berryMat=(k='')=>{let bm=bms[k];if(!bm){const paint=seedPaint();bm=bms[k]=mat({vertexColors:true,paint,roughness:.32,envMapIntensity:.95},.38);bm.userData.paint=paint;bm.userData.shared=!k}return bm};
 // a plump strawberry, widest near the top
 export function berryGeo(w,h,{col='#f0435d',deep='#c91f42',top='#ff7d86',seg=40,rings=30,k=.24/w,tip=.55}={}){const a=C(col),b=C(deep),c2=C(top);
   return seedy(surface(d=>{const p=se(w,h,w,2.15)(d),t=clamp((p.y+h)/(2*h)),f=tip+(1-tip)*Math.sin(Math.min(1,t*1.32+.12)*Math.PI/2);p.x*=f;p.z*=f;return p},seg,rings,(p,n,c)=>c.copy(a).lerp(b,smooth(.1,-h,p.y)*.55).lerp(c2,smooth(h*.35,h,p.y)*.6)),w,h*1.03,p=>smooth(h*.86,h*.72,p.y)*smooth(-h*.97,-h*.86,p.y),k)}
 export function berry(w,h,o={}){const g=new THREE.Group();g.add(mesh(berryGeo(w,h,o),berryMat()),cap(w*(o.cap||.95),o.leaves||7,h*.93));return g}
-const lm={};export const leafMat=(c=LEAF)=>lm[c]||(lm[c]=mat({color:c,roughness:.6},.35));
+const lm={};export const leafMat=(c=LEAF)=>lm[c]||(lm[c]=mat({color:c,roughness:.6},.35),lm[c].userData.shared=true,lm[c]);
 // one plump leaf, growing along +z from the origin
 export const leafGeo=(L,W,droop=.25,lift=.06)=>surface(d=>{const p=se(W,L*.055+.004,L*.55,2)(d);p.z+=L*.45;const t=clamp(p.z/L);p.x*=1.2-1.05*t*t;p.y+=L*(.05*Math.sin(t*5)-t*t*droop+t**5*lift)-Math.abs(p.x)*.18;return p},16,10);
 export function cap(r,n=7,y=0,droop=.42,stalk=true){const g=new THREE.Group();g.position.y=y;for(let i=0;i<n;i++){const l=mesh(leafGeo(r*(i%2?.86:1),r*.33,droop,.14),leafMat());l.rotation.y=i/n*TAU+.2;l.position.y=r*.06;g.add(l)}

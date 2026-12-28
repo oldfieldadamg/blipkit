@@ -16,7 +16,9 @@ const H=n=>hash(instanceIndex.add(n*200003));
 export const SEE={at:uniform(new THREE.Vector3()),k:uniform(0),gap:uniform(.8),r:uniform(1),y:uniform(0)};
 const VEIL=Fn(()=>{const to=SEE.at.sub(cameraPosition),L=length(to),n=to.div(L),q=positionWorld.sub(cameraPosition),d=dot(q,n),r=length(q.sub(n.mul(d))),e=L.sub(SEE.gap);
   const R=SEE.r.mul(mix(float(1.6),float(1.16),smoothstep(.55,.9,d.div(L)))),gone=smoothstep(R.mul(.72),R,r).oneMinus().mul(smoothstep(e.sub(.2),e,d).oneMinus()).mul(smoothstep(.1,.32,positionWorld.y.sub(SEE.y))).mul(SEE.k);return gone.lessThan(fract(float(52.9829).mul(fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))))))})();
-export function veil(g){g.traverse(o=>{if(o.isMesh)for(const m of[o.material].flat())m.maskNode=m.maskNode||VEIL});return g}
+// Hats, treats and toys are made of the same stuff as the furniture (shared). They must never fade, so the furniture gets its own copy of it
+const twins=new Map(),twin=m=>{let t=twins.get(m);if(!t){t=m.clone();t.userData={...m.userData,shared:false};t.maskNode=VEIL;twins.set(m,t)}return t};
+export function veil(g){g.traverse(o=>{if(!o.isMesh)return;const f=m=>m.userData.shared?twin(m):(m.maskNode=m.maskNode||VEIL,m);o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)});return g}
 // the same question for a finger: is this point one of those that cannot be seen?
 const a0=new THREE.Vector3(),a1=new THREE.Vector3();export function veiled(p,cam){if(SEE.k.value<.5||p.y-SEE.y.value<.2)return false;a0.subVectors(SEE.at.value,cam);const L=a0.length();a0.divideScalar(L);a1.subVectors(p,cam);const d=a1.dot(a0),f=Math.min(1,Math.max(0,(d/L-.55)/.35));return d<L-SEE.gap.value-.1&&a1.addScaledVector(a0,-d).length()<SEE.r.value*.86*(1.6-.44*f*f*(3-2*f))}
 
