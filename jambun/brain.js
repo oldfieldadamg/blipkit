@@ -191,7 +191,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     T.belly=1;T.wag=.6;p.mood=t%4<2.6?'closed':'happy';T.blep=1;T.hy=Math.sin(t*.8)*.15;this.purr=.45;this.face(dt);if(this.k===1&&t>1.5){this.k=2;p.sq.v-=6;sfx.squish(p.pitch)}if(this.k===2&&t>3.4){this.k=3;sfx.burp(p.pitch);T.jaw=1;p.sq.v+=3;G.fx.emit('puff',p.mouth(b),2,{size:.16,up:.3,life:.7})}if(t>3.4&&t<3.7)T.jaw=.8;if(t>8.5){this.rest('stuffed',26);this.calm()}}
   // off to the litter box when it is time
   loo(){if((this.need||0)<62||this.off('loo'))return false;const u=this.G.deco.find('litter',this);if(!u)return false;if((u.mess||0)>=3){this.rest('loo',14);this.G.say('The litter box needs a scoop! Give it a tap.',3200);return false}this.go('use',{u});return true}
-  pickUse(){if(this.off('use'))return null;const L=this.G.deco.uses(this).filter(u=>u!==this.lastUse&&u.def.use.kind!=='litter');return L.length?pick(L):null}
+  pickUse(){if(this.off('use'))return null;const L=this.G.deco.uses(this).filter(u=>u!==this.lastUse&&!this.G.behind?.(u,this)&&u.def.use.kind!=='litter');return L.length?pick(L):null}
   // ---------- rides: walk to the start, wait for a turn, then the ride carries her along
   rideIt(dt,go){const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,crew=u.crew||(u.crew=new Set()),end=()=>{crew.delete(this);this.seatY=null;p.y=0;p.vy=0;p.air=false;p.flipA=p.rollA=p.spin=0;p.popT=1;this.lastUse=u;this.rest('use',this.star?rand(6,12):rand(2,6))};
     if(!u.live||!this.k&&d.len===0){end();this.calm();return}

@@ -21,7 +21,7 @@ export function height(x,z){if(place.room)return place.room.h?place.room.h(x,z):
   return h-.7*smooth(.9,1.03,t)**2}
 export const inside=(x,z,m=0)=>Math.hypot(x,z)<(place.room?(place.room.rim?place.room.rim(Math.atan2(z,x)):place.room.r):rim(Math.atan2(z,x)))-m&&!(place.room?.z<z+m);
 // nudge a point back on to the island, or back into the room
-export function keepIn(p,m=0){if(place.room?.z<p.z+m)p.z=place.room.z-m;for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98}return p}
+export function keepIn(p,m=0){const front=()=>{if(place.room?.z<p.z+m)p.z=place.room.z-m-.001/* a hair further, or rounding says she is still outside */};front();for(let i=0;i<60&&!inside(p.x,p.z,m);i++){p.x*=.98;p.z*=.98;front()}return p}
 export const U=gfx.U;
 // the same hills, written for the graphics chip
 const groundT=(x,z)=>{const d2=(p)=>x.sub(p.x).mul(x.sub(p.x)).add(z.sub(p.z).mul(z.sub(p.z)));let h=sin(x.mul(.4).add(1)).mul(cos(z.mul(.36))).mul(.2).add(exp(d2(TREE).div(-5)).mul(.55));h=mix(h,float(.12),exp(d2(HOUSE).div(-6)));const pd=d2(POND).sqrt();h=mix(h,float(-.02),smoothstep(1.9,3,pd).oneMinus());return h.sub(smoothstep(POND.r-.8,POND.r,pd).oneMinus().mul(.04))};

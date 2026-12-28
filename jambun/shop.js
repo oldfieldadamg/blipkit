@@ -88,7 +88,7 @@ export function kiosk(){const g=new THREE.Group();g.add(put(mesh(waffle(.95,1.18
 
 // ---------- inside
 const Z0=.92,Y0=1.02; // where the dish stands on the counter
-export const ROOM={id:'shop',r:4.3,z:-.3,wall:'stripes',floor:'check',items:()=>[{k:'table',x:-2.6,z:-1.7,r:.4,c:1},{k:'pouf',x:-1.55,z:-2.75,r:.5,c:3},{k:'plant',x:2.9,z:-1.55,r:0,c:1}],walls:()=>[{k:'bunting',a:3.05,y:2.45,c:1}]};
+export const ROOM={id:'shop',r:4.3,z:-.3,wall:'stripes',floor:'check',items:()=>[{k:'table',x:-2.6,z:-1.7,r:.4,c:1},{k:'pouf',x:1.55,z:-2.85,r:-.5,c:3},{k:'plant',x:2.9,z:-1.55,r:0,c:1}],walls:()=>[{k:'bunting',a:3.05,y:2.45,c:1}]};
 export class Shop{
   constructor(G,parent){this.G=G;this.g=new THREE.Group();this.g.visible=false;parent.add(this.g);this.m='ice';this.c={m:'ice',p:{}};this.step='base';this.wait=1;this.parts=[];const s=new THREE.Group();
     // the counter: candy stripes with a wavy cream top
@@ -104,7 +104,7 @@ export class Shop{
     const st=this.stool=new THREE.Group();st.add(cy(.05,.05,1,'#fffaf2',0,-.5,0),cy(.3,.3,.06,'#ff8fae',0,-.03,0));fuse(st);st.position.set(0,.6,-.62);this.g.add(st);
     this.at=new THREE.Group();this.at.position.set(0,Y0+.02,Z0);this.at.scale.setScalar(.92);this.g.add(this.at);this.ov=oven();fuse(this.ov);this.ov.visible=false;this.g.add(this.ov);
     // the order, in a bubble
-    const bub=this.bub=new THREE.Group(),w=new THREE.MeshBasicMaterial({color:'#fffaf4'}),disc=(r,x,y,z=0)=>{const m=mesh(new THREE.CircleGeometry(r,40),w,x,y,z,false);bub.add(m)};disc(.52,0,0);disc(.1,-.44,-.44);disc(.055,-.6,-.6);const rim=mesh(new THREE.RingGeometry(.5,.55,44),new THREE.MeshBasicMaterial({color:'#ff8fae'}),0,0,.002,false);bub.add(rim);this.want=new THREE.Group();this.want.position.set(0,-.36,.32);bub.add(this.want);bub.visible=false;this.g.add(bub);this.bs=new Spring(170,11,0)}
+    const bub=this.bub=new THREE.Group(),w=new THREE.MeshBasicMaterial({color:'#fffaf4'}),disc=(r,x,y,z=0)=>{const m=mesh(new THREE.CircleGeometry(r,40),w,x,y,z,false);bub.add(m)};disc(.52,0,0);disc(.1,-.44,-.44);disc(.055,-.6,-.6);this.dots=bub.children.slice(1,3);const rim=mesh(new THREE.RingGeometry(.5,.55,44),new THREE.MeshBasicMaterial({color:'#ff8fae'}),0,0,.002,false);bub.add(rim);this.want=new THREE.Group();this.want.position.set(0,-.36,.32);bub.add(this.want);bub.visible=false;this.g.add(bub);this.bs=new Spring(170,11,0)}
   get steps(){return MAKER[this.m].steps}
   spot(v=new V3()){return v.set(0,Y0+.4,Z0)}
   open(){this.g.visible=true;this.wait=1.2;this.asked=this.G.star;this.had=new Map();this.cur=null;this.order=null;this.bub.visible=false;if(this.any)this.draw();else this.fresh(this.m)}
@@ -113,7 +113,7 @@ export class Shop{
   swap(m){if(m===this.m||this.baking)return;const K=this.kept||(this.kept={});K[this.m]={c:this.c,s:this.step,h:this.past};this.m=m;const o=K[m];if(o){this.c=o.c;this.step=o.s;this.past=o.h||[];this.draw()}else this.fresh(m)}
   // a clean plate
   fresh(m=this.m){this.m=m;this.past=[];this.c={m,p:m==='ice'?{scoop:[]}:{}};this.step=Object.keys(MAKER[m].steps)[0];this.baking=0;this.ov.visible=false;this.draw()}
-  draw(neu){const old=this.at.children[0];if(old){this.at.remove(old);old.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}const d=melt(dish(this.c));this.at.add(d);this.drop=neu&&d.userData.parts[neu]?{o:d.userData.parts[neu],y:d.userData.parts[neu].position.y,t:0,z:neu==='icing'||neu==='spr'||neu==='top'?this.c.m==='cookie':0}:null;if(this.drop)this.drop.pz=this.drop.o.position.z}
+  draw(neu){const old=this.at.children[0];if(old){this.at.remove(old);old.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}const d=melt(dish(this.c));this.hi=this.any?new THREE.Box3().setFromObject(d).max.y:0;this.at.add(d);this.drop=neu&&d.userData.parts[neu]?{o:d.userData.parts[neu],y:d.userData.parts[neu].position.y,t:0,z:neu==='icing'||neu==='spr'||neu==='top'?this.c.m==='cookie':0}:null;if(this.drop)this.drop.pz=this.drop.o.position.z}
   get any(){const p=this.c.p;return Object.keys(p).some(k=>k!=='scoop'||p.scoop.length)}
   // is it far enough along to eat?
   get ready(){const p=this.c.p;return this.m==='ice'?p.base&&p.scoop.length>0:this.m==='shake'?p.base&&p.fill:this.m==='cake'?p.base&&p.dough&&p.bake:p.shape&&p.bake}
@@ -151,8 +151,12 @@ export class Shop{
     this.asked=null;this.cur=b;this.last=b;b.leaving=0;G.faces();this.order=this.invent();this.done=false;if(b.d.item?.carried)b.drop();if(b.s==='use'){b.hurry();this.wait=1.5;this.cur=null;this.last=null;this.asked=b;return}b.go('guest')}
   // with a full room, somebody who has eaten goes out to play
   room(b){const G=this.G;if(G.here().length>5&&b!==G.star&&b!==this.asked)G.send(b)}
+  // the order hangs in front of the picture: at x,y in pixels, D across, its little dots towards the customer
+  hang(x,y,D,side,vw,vh){const b=this.bub;if(!b.visible)return;const c=this.G.camera,v=b.position.set(x/vw*2-1,1-y/vh*2,.5).unproject(c).sub(c.position),f=c.getWorldDirection(this._f||(this._f=new V3())),k=2.5/v.dot(f);v.multiplyScalar(k).add(c.position);b.scale.setScalar(Math.max(.01,this.bubS)*D/1.1*2*2.5*Math.tan(c.fov*Math.PI/360)/vh);b.quaternion.copy(c.quaternion);this.dots[0].position.x=side*.44;this.dots[1].position.x=side*.6}
+  // how tall is what stands on the plate
+  get high(){return Math.max(.8,this.hi||0)}
   // the cat's side of things
-  guest(b,dt,go){const G=this.G,p=b.pet,T=p.T,d=b.d,t=b.t,H=p.baby?1.72:.94,X=0,Z=-.62;if(this.cur!==b||!this.g.visible){b.seatY=null;b.calm();return}
+  guest(b,dt,go){const G=this.G,p=b.pet,T=p.T,d=b.d,t=b.t,H=p.baby?1.25:.7,X=0,Z=-.62;if(this.cur!==b||!this.g.visible){b.seatY=null;b.calm();return}
     const seat=()=>{p.speed=0;p.pos.x=X;p.pos.z=Z;b.seatY=H;p.yaw+=angDiff(p.yaw,0)*(1-Math.exp(-dt*8))};
     if(b.k===0){p.look=this.at.position;if(go(X,Z-1.0,3.2,.25)||t>6){b.k=1;b.t=0;d.x=p.pos.x;d.z=p.pos.z;sfx.chirp(p.pitch);this.stool.position.y=H}}
     else if(b.k===1){const e=clamp(t/.6),ov=smooth(.25,1,e),ri=smooth(0,.75,e);p.speed=0;p.pos.x=lerp(d.x,X,ov);p.pos.z=lerp(d.z,Z,ov);b.seatY=lerp(0,H,ri);p.y=Math.sin(e*Math.PI)*.35;p.yaw+=angDiff(p.yaw,0)*(1-Math.exp(-dt*9));if(e>=1){p.y=0;p.sq.v-=5;b.k=2;b.t=0;sfx.bell();sfx.mew(p.pitch);this.ask();G.say(`${b.me.name} would like this, please!`,2300)}}
@@ -168,8 +172,8 @@ export class Shop{
   thank(b){const G=this.G,p=b.pet,k=this.mark,n=k>.99?3:k>.5?2:1,h=p.headPos(new V3());sfx.love(p.pitch);if(n===3)sfx.star();G.fx.emit('heart',h,n*5,{out:1.3,up:1.3});if(n===3)G.fx.emit('star',h,12,{out:1.6,up:1.4});G.earn(n,this.spot());b.full=Math.min(125,(b.full||0)+13);b.need=(b.need||0)+8;G.gain(3+n*2,{food:b===G.star||b===G.brain?7:3,fun:5});G.say(n===3?pick(['Purrfect! Exactly right!','That is just what I wanted!','Yummy yummy yummy!']):n===2?pick(['Mmm, delicious!','Ooh, nearly the same. Yum!']):pick(['A surprise treat! Yum!','Not what I asked for… but I love it!']),2800)}
   update(dt,t){if(!this.g.visible)return;const G=this.G;this.clear(dt);if(!this.cur&&(this.wait-=dt)<0)this.next();else if(this.cur&&this.cur.s!=='guest'){this.cur.seatY=null;this.cur=null;this.order=null;this.wait=1.5;if(this.meal){this.g.remove(this.meal);this.meal=null}}
     const D=this.drop;if(D){D.t+=dt;const e=clamp(D.t/.32),h=(1-e*e)*.75;if(D.z)D.o.position.z=D.pz+h;else D.o.position.y=D.y+h;D.o.scale.y=e<1?1:1-.22*Math.exp(-(D.t-.32)*9)*Math.cos((D.t-.32)*26);if(D.t>1.1){D.o.scale.y=1;this.drop=null}}
-    if(this.baking){this.baking-=dt;const e=2.9-this.baking,o=this.ov;o.position.y=Y0+.02+(e<.4?(1-(e/.4)**2)*2.2:e>2.4?((e-2.4)/.5)**2*2.6:0);const w=e>.4&&e<2.2?Math.sin(e*28)*.03:0;o.rotation.z=w;o.scale.set(1+w,1-w,1+w);if(e>.4&&Math.random()<dt*9)G.fx.emit('smoke',new V3(rand(-.2,.2),Y0+1.0,Z0),1,{size:.2,up:.5,out:.15,life:1.1,grow:.8});if(e>.4&&!this.bk){this.bk=1;sfx.clack()}if(e>2.3&&this.bk===1){this.bk=2;this.c.p.bake=1;this.draw();sfx.ding();G.fx.emit('spark2',this.spot(),12,{out:1.2,up:.9,size:.18})}if(this.baking<=0){this.baking=0;this.bk=0;o.visible=false;this.go('icing')}}
-    const s=this.bs.step(this.cur&&this.cur.k===2?1:0,dt);this.bub.visible=s>.03;if(this.bub.visible&&this.cur){const c=G.camera,v=this.bub.position.set(1.2,2.85,-.35).project(c),k=1/(Math.tan(c.fov*Math.PI/360)*c.position.distanceTo(this.at.position)),top=G.top||.6,z=clamp((top-.5)/k,.7,1)*.86;v.x=Math.min(v.x,1-.6*z*k/c.aspect);v.y=Math.min(v.y,top-.57*z*k);v.unproject(c);this.bub.scale.setScalar(Math.max(.01,s*z));this.bub.quaternion.copy(c.quaternion);this.want.rotation.y=Math.sin(t*1.1)*.5}
+    if(this.baking){this.baking-=dt;const e=2.9-this.baking,o=this.ov;o.position.y=Y0+.02+(e<.4?(1-(e/.4)**2)*2.2:e>2.4?((e-2.4)/.5)**2*2.6:0);const w=e>.4&&e<2.2?Math.sin(e*28)*.03:0;o.rotation.z=w;o.scale.set(1+w,1-w,1+w);if(e>.4&&Math.random()<dt*9)G.fx.emit('smoke',new V3(rand(-.2,.2),Y0+1.0,Z0),1,{size:.13,up:.35,out:.2,life:.8,grow:.6});if(e>.4&&!this.bk){this.bk=1;sfx.clack()}if(e>2.3&&this.bk===1){this.bk=2;this.c.p.bake=1;this.draw();sfx.ding();G.fx.emit('spark2',this.spot(),12,{out:1.2,up:.9,size:.18})}if(this.baking<=0){this.baking=0;this.bk=0;o.visible=false;this.go('icing')}}
+    const s=this.bs.step(this.cur&&this.cur.k===2?1:0,dt);this.bub.visible=s>.03;this.bubS=s;this.want.rotation.y=Math.sin(t*1.1)*.5
     const d=this.at.children[0];if(d)d.rotation.y=Math.sin(t*.7)*(this.c.m==='cookie'?.18:.35)}
 }
 // eating, from the top down: toppings, then scoop by scoop. The glass, the cup, the rack or the paper case is left over.
