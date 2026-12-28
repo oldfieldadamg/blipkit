@@ -3,10 +3,8 @@
 <title>Blipkit island</title>
 <meta name="claude:search" content="A 3D virtual pet game for kids. Look after Blipkit, a chubby fox-kit with a glowing pixel face, on a toy-like floating island. Stroke it, feed it six invented fruits, throw a ball or disc, blow bubbles, build block towers, teach tricks and unlock hats. Works by touch on phones; a pet simulator or digital pet.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head><body>
 <canvas id="stage" aria-label="Blipkit's floating island. Drag to look around, stroke the pet to cuddle it."></canvas>
 <div id="hud" inert>
@@ -27,7 +25,15 @@
   </footer>
 </div>
 <form id="start"><div><h1>Blipkit</h1><p id="blurb">A round little fox-kit made of pixels lives on this island. It is hungry, bouncy and very glad to see you.</p>
-  <label for="name">What will you call it?</label><input id="name" maxlength="12" autocomplete="off" value="Blipkit"><button id="play" disabled>Waking up…</button><a id="more" href="jambun/"><img src="jambun/icons/app-192.png" width="52" height="52" alt=""><span>Play <b>Jambun</b>, the strawberry kitten</span></a></div></form>
+  <label for="name">What will you call it?</label><input id="name" maxlength="12" autocomplete="off" value="Blipkit"><button id="play" disabled>Waking up…</button><p id="kept" role="status"></p><a id="more" href="jambun/"><img src="jambun/icons/app-192.png" width="52" height="52" alt=""><span>Play <b>Jambun</b>, the strawberry kitten</span></a></div></form>
 <script>addEventListener('error',()=>{const b=document.getElementById('play');if(b.disabled){document.getElementById('blurb').textContent="The island couldn't load. Check the internet connection, then reopen this page. If it still won't start, this device may not support 3D graphics.";b.textContent='Not ready'}},true)</script>
 <script type="module" src="main.js"></script>
+<script type="module">
+// playing without internet: sw.js keeps a copy, this says on the first card when all of it is here
+const p=document.getElementById('kept'),show=(t,ok)=>{p.textContent=t;p.classList.toggle('ok',!!ok)},yes=()=>show('Works without internet',1),no=()=>show('Not saved for playing offline yet. Open it again with internet.');
+const keep=async()=>{try{const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}),w=r.installing;if(r.active)yes();else if(w){show('Saving the game for trips without internet…');w.addEventListener('statechange',()=>{if(w.state==='activated')yes();else if(w.state==='redundant'&&!r.active)no()})}}catch{const r=await navigator.serviceWorker.getRegistration().catch(()=>0);if(r?.active&&r.scope===new URL('./',location.href).href)yes();else no()}};
+if('serviceWorker'in navigator&&isSecureContext){keep();addEventListener('online',keep)}
+// no way through to the kitten without internet, unless that game is on the device too
+if(!navigator.onLine)caches.has('jambun-kept').then(k=>{if(!k)document.getElementById('more').style.display='none'}).catch(()=>{});
+</script>
 </body></html>

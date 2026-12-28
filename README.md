@@ -18,7 +18,7 @@ A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from ber
 
 [![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/)
 
-A chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up.
+A chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up. It also works without internet once the first card shows the tick, and saves by itself.
 
 ### Also here
 

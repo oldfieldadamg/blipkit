@@ -13,7 +13,7 @@ let S=fresh();try{const o=window.claude?.hot?.data?.S||JSON.parse(localStorage.g
 {const h=clamp((Date.now()-S.at)/36e5,0,72);S.food=Math.max(18,S.food-h*9);S.fun=Math.max(18,S.fun-h*9);S.rest=Math.min(100,S.rest+h*14)}
 const store=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 try{window.claude?.hot?.snapshot?.(()=>({S}))}catch{}
-setInterval(store,4000);addEventListener('pagehide',store);
+setInterval(store,4000);addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=()=>{let l=1;while(l<STEPS.length&&S.xp>=STEPS[l])l++;return l};
 
 // ---------- renderer, scene
@@ -124,7 +124,7 @@ function step(dt){G.t+=dt;const t=G.t;pet.begin();if(!intro)brain.update(dt);els
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(raw>.5)return;const dt=Math.min(.05,raw);step(dt);renderer.render(scene,camera);
   if(sayT&&now>sayT){$('say').classList.remove('on');sayT=0}if(frames++%40===0&&!intro)hud();
   // ease off the detail if a phone struggles
-  if(frames>90&&raw>.026)slow++;else slow=Math.max(0,slow-.5);if(slow>50&&ratio>1){ratio=Math.max(1,ratio*.8);size();slow=0}else if(slow>90&&world.grass.count>world.grassN*.45){world.grass.count=Math.floor(world.grass.count*.75);slow=0}}
+  if(frames>90&&raw>.026)slow++;else slow=Math.max(0,slow-.5);if(slow>50&&ratio>1){ratio=Math.max(1,ratio*.8);size();renderer.render(scene,camera);slow=0}else if(slow>90&&world.grass.count>world.grassN*.45){world.grass.count=Math.floor(world.grass.count*.75);slow=0}}
 wear(S.hat);world.setName(S.name);document.fonts?.load('700 60px Fredoka').then(()=>world.setName(S.name)).catch(()=>{});hud();tray();$('name').value=S.name;$('sound').setAttribute('aria-pressed',S.sound);
 if(S.met)$('blurb').textContent=`${S.name} has been waiting for you by the hut.`;
 $('play').disabled=false;$('play').textContent=S.met?'Play':'Say hello';$('hud').inert=true;
