@@ -67,7 +67,7 @@ export class Gifts{constructor(A,scene,cam,api){Object.assign(this,{A,scene,cam,
   cap(i){if(this.c&&this.c.i===i)return this.c;if(this.c)this.scene.remove(this.c.g);const g=capsule(i);this.scene.add(g);return this.c={g,i,k:0,p:null}}
   step(dt,t){this.t+=dt;const A=this.A,ev=this.api.ev,burst=this.api.burst;
    // the next one hangs high up and comes to life as the heart fills
-   const nx=this.next??0;if(!this.open&&this.due.length&&!A.hold){const d=this.due.shift(),c=this.cap(d.i);this.open={...d,c,f:'come',t:0,from:c.p?c.g.position.clone():this.front(this.ndc.wait,this.d*.62)};ev('wow',.8)}
+   const nx=this.next??0;if(!this.open&&this.due.length&&!A.hold&&A.state!=='zap'){const d=this.due.shift(),c=this.cap(d.i);this.open={...d,c,f:'come',t:0,from:c.p?c.g.position.clone():this.front(this.ndc.wait,this.d*.62)};ev('wow',.8)}
    if(!this.open){const c=this.cap(nx),k=this.quiet?0:lerp(.42,.8,this.p);c.k=damp(c.k,k,3,dt);const p=this.front(this.ndc.wait,this.d*.62);p.y+=Math.sin(t*1.4)*.06;c.g.position.copy(p);c.p=1;const w=smooth(.55,1,this.p);c.g.rotation.set(.12*Math.sin(t*1.1),.5*Math.sin(t*.7),.10*Math.sin(t*1.7)+w*.22*Math.sin(t*11)*Math.max(0,Math.sin(t*1.9)));c.g.scale.setScalar(Math.max(.001,c.k));this.halo.visible=w>.02;if(w>.02){this.halo.position.copy(p).addScaledVector(p.clone().sub(this.cam.position).normalize(),.6);this.halo.scale.setScalar(1.7*c.k);this.halo.material.opacity=.55*w*(.7+.3*Math.sin(t*4))}}
    else this.unpack(dt,t);
    this.dress(dt,t);this.play(dt,t);
