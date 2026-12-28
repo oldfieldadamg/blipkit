@@ -2,6 +2,7 @@
 // Database, spoken to directly over its web address, so there is no library to load; its rules are in database.rules.json). There is no login: whoever has the code has the cats.
 // Every device keeps its own save and stays playable without internet. It remembers the save as it was when it last
 // spoke to the cloud (base), so it can send just what has changed since, and two devices never undo each other.
+import {roomy} from './size.js';
 export const CLOUD={at:'https://blipkit-1f618-default-rtdb.firebaseio.com',...window.DEMO_CLOUD};
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LONG=12;
 export const tidy=t=>t.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,LONG),pretty=c=>c.match(/.{1,4}/g)?.join('-')||'',good=c=>new RegExp(`^[${ABC}]{${LONG}}$`).test(c);
@@ -18,7 +19,7 @@ const still=o=>{const q={...o};for(const k of[...MOOD,'by'])delete q[k];return q
 export const differs=(a,b)=>!same(still(a),still(b));
 
 // ---------- three saves into one: base is what both sides started from
-export function merge(base,mine,theirs){const b=base||{},late=(mine.at||0)>=(theirs.at||0);
+export function merge(base,mine,theirs){base=roomy(base);mine=roomy(mine);theirs=roomy(theirs);const b=base||{},late=(mine.at||0)>=(theirs.at||0);
   const three=(b,m,t)=>same(m,b)?t:same(t,b)||same(m,t)?m:plain(m)&&plain(t)?both(plain(b)?b:{},m,t):late?m:t;
   const both=(b,m,t)=>{const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=three(b[k],m[k],t[k]);if(v!==undefined)o[k]=v}return o};
   const o=both(b,mine,theirs);

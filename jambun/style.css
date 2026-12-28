@@ -195,3 +195,6 @@ button svg,button img,button b,button span{pointer-events:none}
 #sub .step.ok:after{background-color:#4fb14e;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 13 5 5 9-11' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .cooking #sub{padding:5px 8px 8px!important;gap:7px!important}@media(max-height:480px){#sub .step{width:52px}#sub .step img{width:34px;height:34px}}@media(min-width:740px) and (min-height:640px){#sub .step{width:76px;height:52px!important}#sub .step img{width:48px;height:48px}}
 #tag.hold{background-image:linear-gradient(var(--gold),var(--gold));background-repeat:no-repeat;animation:hold 1.3s linear .25s both}@keyframes hold{from{background-size:0 100%}to{background-size:100% 100%}}
+
+/* the litter box wants cleaning */
+#eyes #scoop.ready{animation:nudge 1.1s ease-in-out infinite;background:var(--gold)}@media(prefers-reduced-motion:reduce){#eyes #scoop.ready{animation:none}}
