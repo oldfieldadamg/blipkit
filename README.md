@@ -10,9 +10,9 @@ Two 3D virtual pet games for phones, tablets and computers. They run in the brow
 
 A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes for them in the Berry Parlour. Fly the strawberry balloon to Wobble Island, which is full of slides, trampolines and other rides, or to Yum-Yum Grove, where the plants grow snacks. Zoom out to see a whole island at once, and look around wherever you like.
 
-**To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen, and works without an internet connection after the first visit.
+**To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen. **For a trip without internet:** open it once from the Home Screen while you are online and wait for the tick next to "Works without internet". Everything saves by itself.
 
-**To have the same cats on every phone and tablet:** tap **Family code** on the first card, then **Make a family code**. On the other device, scan the picture with its camera, or tap **Family code** there and type the code in. There is no login: anyone with the code can play with those cats.
+**To have the same cats on every phone and tablet:** tap **Log in** on the first card, then **Make our family code**. On the other device, scan the picture with its camera, or tap **Log in**, then **We have a code**, and type it in. There are no accounts or passwords: anyone with the code can play with those cats.
 
 ### 🦊 [Play Blipkit](https://oldfieldadamg.github.io/blipkit/)
 
