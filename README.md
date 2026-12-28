@@ -12,6 +12,8 @@ A plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from ber
 
 **To put it on a phone or tablet like an app:** open the game, tap **Add to Home Screen** on the first card and follow the steps. It then opens full screen, and works without an internet connection after the first visit.
 
+**To have the same cats on every phone and tablet:** tap **Family code** on the first card, then **Make a family code**. On the other device, scan the picture with its camera, or tap **Family code** there and type the code in. There is no login: anyone with the code can play with those cats.
+
 ### 🦊 [Play Blipkit](https://oldfieldadamg.github.io/blipkit/)
 
 [![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/)
@@ -34,8 +36,8 @@ There is no build step. Serve the folder and open the address it prints:
 | Folder | What is in it |
 |---|---|
 | top level | Blipkit: `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
-| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera) and `sw.js` (offline play) |
+| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera), `sw.js` (offline play), `sync.js` and `family.js` (family codes) and `database.rules.json` (the rules of their Firebase Realtime Database; a change only counts once it is published in the Firebase console) |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
 
-Jambun's meows are real cats and kittens (public domain, see `jambun/sound/CREDITS.md`). Other sounds and all the models are made in code. Three.js and Rapier load from the jsDelivr CDN. Progress is saved in the browser on each device.
+Jambun's meows are real cats and kittens (public domain, see `jambun/sound/CREDITS.md`). Other sounds and all the models are made in code. Three.js and Rapier load from the jsDelivr CDN. Progress is saved in the browser on each device, and online too when a family code is used.
