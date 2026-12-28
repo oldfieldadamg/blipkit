@@ -8,7 +8,7 @@ export const LOOKS={
   // a warm afternoon with cool lilac shade, like a picture book
   story:{sun:[-8.5,10.5,5],sunC:'#ffeac8',sunI:[4.2,2.8],sky:'#c4d6ff',gnd:'#f3b9bd',hemI:[1.12,.86],env:[.5,.4],fog:'#f4d3dc',exp:1.04,ray:1.15,shaft:.8,con:1.13,sat:1.13,shade:'#e2d8f8',lite:'#fffaf0',glow:.92,rim:.6,rimC:'#ffe0b0',ao:.85,soft:3.4,root:.6},
   // a big soft lamp and strawberry milk in the shade, like a toy photographed in a studio
-  milk:{sun:[-6,11,7.5],sunC:'#fff3e6',sunI:[3.5,2.45],sky:'#ffe4ee',gnd:'#ffb0c6',hemI:[1.2,.95],env:[.52,.43],fog:'#f8ccd8',exp:1.03,ray:1.2,shaft:.5,con:1.12,sat:1.12,shade:'#fbd6e2',lite:'#ffffff',glow:.7,rim:.5,rimC:'#ffeef2',ao:1,soft:5.5,root:.6,dome:[[1,.80,.835],[.95,.80,.90],[.46,.66,.93]]},
+  milk:{sun:[-6,11,7.5],sunC:'#fff3e6',sunI:[3.5,2.45],sky:'#ffe4ee',gnd:'#ffb0c6',hemI:[1.2,.95],env:[.52,.43],fog:'#f8ccd8',exp:1.03,ray:1.2,shaft:.5,con:1.12,sat:1.12,shade:'#fbd6e2',lite:'#ffffff',glow:.7,rim:.5,rimC:'#ffeef2',ao:1,soft:5.5,root:.42,dome:[[1,.80,.835],[.95,.80,.90],[.46,.66,.93]]},
   // late sun, long shadows, glowing edges on every bit of fluff
   gold:{sun:[-11,6.6,3],sunC:'#ffd299',sunI:[4.7,3],sky:'#b9c6fa',gnd:'#efa3b4',hemI:[1.12,.84],env:[.46,.38],fog:'#f9cdbb',exp:1.08,ray:1.05,shaft:1.15,con:1.12,sat:1.12,shade:'#d8cbf5',lite:'#fff3dc',glow:.85,rim:1.1,rimC:'#ffc98a',ao:.8,soft:3,root:.6}};
 export const L={...LOOKS.now};

@@ -33,9 +33,11 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     let ux=dx/d,uz=dz/d;const wide=W?.34:1.15;if(!isle()||!(this.aid>this.G.t))for(const c of this.G.solids(!p.baby)){const cx=c.x-p.pos.x,cz=c.z-p.pos.z,cd=Math.hypot(cx,cz),f=(cx*ux+cz*uz)/cd;if(cd<c.r+wide&&f>.1&&cd<d+c.r){const s=(cx*uz-cz*ux)>0?-1:1,w=smooth(c.r+wide,c.r+wide*.39,cd)*1.7;ux+=(-cz/cd*-s)*w;uz+=(cx/cd*-s)*w}}
     // and round any cat who is standing in the way, unless she is the one we are going to
     for(const o of this.G.cats?.()||[]){if(o===this||o.pet.hidden||o.pet.pos.y-p.pos.y>.8)continue;const q=o.pet.pos,r=o.pet.baby?.2:.55,R=r+(p.baby?.75:.95);if(Math.hypot(q.x-x,q.z-z)<r+(p.baby?.3:.55))continue;const cx=q.x-p.pos.x,cz=q.z-p.pos.z,cd=Math.hypot(cx,cz)||.01,f=(cx*ux+cz*uz)/cd;if(cd<R&&f>.1&&cd<d+r){const s=(cx*uz-cz*ux)>0?-1:1,w=smooth(R,r+.25,cd)*1.7;ux+=(-cz/cd*-s)*w;uz+=(cx/cd*-s)*w}}
-    const want=Math.atan2(ux,uz),da=angDiff(p.yaw,want);p.yaw+=da*(1-Math.exp(-dt*(5+sp*1.6)));const face=Math.max(.12,Math.cos(da));p.speed=damp(p.speed,Math.min(sp,.5+rest*3.2)*face,7,dt);
+    const want=Math.atan2(ux,uz),da=angDiff(p.yaw,want);p.yaw+=clamp(da*(1-Math.exp(-dt*(5+sp*1.6))),-dt*(3.6+sp*1.1),dt*(3.6+sp*1.1));const face=Math.max(.12,Math.cos(da));
+    // up on all four paws first (but never wait for long)
+    const low=Math.max(p.P.sit,p.P.lie);if(low<.12)this.riseT=0;else this.riseT=(this.riseT||0)+dt;p.speed=damp(p.speed,low>.2&&this.riseT<.6?0:Math.min(sp,.5+rest*3.2)*face,7,dt);
     p.pos.x+=Math.sin(p.yaw)*p.speed*dt;p.pos.z+=Math.cos(p.yaw)*p.speed*dt;this.stepT=(this.stepT||0)+p.speed*dt;if(this.stepT>.42){this.stepT=0;sfx.step();if(p.speed>2.6)this.G.fx.emit('puff',a.set(p.pos.x,p.pos.y+.06,p.pos.z),1,{size:.24,life:.5,up:.4})}return false}
-  turn(x,z,dt,k=6){const p=this.pet,d=angDiff(p.yaw,Math.atan2(x-p.pos.x,z-p.pos.z));p.yaw+=d*(1-Math.exp(-dt*k));return Math.abs(d)<.25}
+  turn(x,z,dt,k=6){const p=this.pet,d=angDiff(p.yaw,Math.atan2(x-p.pos.x,z-p.pos.z)),m=dt*(p.baby?5.2:3.9);p.yaw+=clamp(d*(1-Math.exp(-dt*k)),-m,m);return Math.abs(d)<.25}
   face(dt){const c=this.G.camera.position;return this.turn(c.x,c.z,dt)}
   front(d=3.4){const c=this.G.camera.position,p=this.G.focus,x=c.x-p.x,z=c.z-p.z,l=Math.hypot(x,z)||1;a.set(p.x+x/l*Math.min(d,l-3),0,p.z+z/l*Math.min(d,l-3));if(place.room)return keepIn(a,1.1);const r=Math.hypot(a.x,a.z);if(r>6.6)a.multiplyScalar(6.6/r);if(Math.hypot(a.x-POND.x,a.z-POND.z)<2.6)a.x-=2.4;return a}
   call(){if(this.busy())return;this.awake=45;if(this.s==='carry')return;const f=this.front(1.4);this.go('come',{x:f.x,z:f.z})}
