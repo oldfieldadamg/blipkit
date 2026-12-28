@@ -13,6 +13,8 @@ export const NAMES=['Pip','Dot','Jammy','Bean','Truffle','Button','Crumb','Poppe
 // where everyone sleeps: the first two snuggle up against mum on the big cushion, the rest make a ring round the bed
 const nook=(i,n)=>{const f=.35;if(i<2){const s=i?-1:1,a=.86*s,b=-.28;return[BED.x+Math.cos(f)*a+Math.sin(f)*b,BED.z-Math.sin(f)*a+Math.cos(f)*b,f-s*.12]}const an=f+(i-2-(n-3)/2)*.72;return[BED.x+Math.sin(an)*1.86,BED.z+Math.cos(an)*1.86,an+1.9]};
 // states with a kitten's own way of doing things. Everything else, she does just like her mum
+// on the way to a toy or a door they are still in each other's way; only once they sit in it they are not
+const walks=o=>/^(use|house)$/.test(o.s)&&!(o.k>0);
 const OWN=/^(born|follow|tag|nuzzle|tail|ride|hop|ball|pick|house|toBed|sleep)$/,TINY=/^(idle|antic|wander|zoom|butterfly|beg)$/;
 export class Kit extends Brain{
   constructor(G,data,at){const p=new Pet(G.scene,{z:.43,baby:true,coat:data.coat,pitch:data.pitch});super(G,p);this.data=data;p.pos.copy(at);p.yaw=rand(TAU);p.root.userData.owner=this;this.pet=p;tot(p);dress(p,data.out||{});this.go('idle');this.d.wait=rand(.3,2)}
@@ -35,7 +37,7 @@ export class Kit extends Brain{
   antic(n){this.last=n;this.go('antic',{n,s:{n:-1}});if(ANTIC[n].say)this.say(ANTIC[n].say,.22)}
   update(dt){const G=this.G,p=this.pet,m=G.brain.pet,star=this.star;p.begin();const own=()=>OWN.test(this.s)||(!star&&TINY.test(this.s));
     if(own())this.mine(dt);else{super.update(dt)}
-    if(!/ride|hop|house/.test(this.s)&&!(this.s==='use'&&this.k>0)&&!/tramp|boxin|hopout|guest/.test(this.s)){const e=Math.min(1,dt*18);if(!m.hidden)p.aside(m,e);for(const o of G.kits)if(o!==this&&!o.away&&!/ride|hop|house|use|tramp|box/.test(o.s))p.aside(o.pet,e*.6);keepIn(p.pos,p.z)}
+    if((walks(this)||!/ride|hop|house|use|tramp|boxin|hopout|guest/.test(this.s))){const e=Math.min(1,dt*18);if(!m.hidden)p.aside(m,e);for(const o of G.kits)if(o!==this&&!o.away&&(walks(o)||!/ride|hop|house|use|tramp|box/.test(o.s)))p.aside(o.pet,e);{const S=!this.busy()&&!/toBed|sleep/.test(this.s);for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}if(S)nose(p,G,this,dt)}keepIn(p.pos,p.z)}
     p.update(dt,G.t+this.slot*1.7,this.floor??G.floor(this));this.floor=null}
   mine(dt){const G=this.G,p=this.pet,Z=p.z,m=G.brain.pet;this.t+=dt;this.awake=Math.max(0,this.awake-dt);p.hugT=this.hugK||0;this.tummy(dt);const T=p.T,sp=pers(this.me.pers).speed*(1-.42*p.tum);this.purr=0;let mv=0,floor=null;
     if(!/antic|trick/.test(this.s)){p.flipA=p.rollA=p.spin=0;p.moon=0}
@@ -70,6 +72,6 @@ export class Kit extends Brain{
     case'toBed':{const[x,z,an]=nook(this.slot,G.kits.length);p.mood='sleepy';if(go(x,z,1.05,.2)||t>16)this.go('sleep',{an});break}
     case'sleep':{if(this.star)G.save.rest=Math.min(100,G.save.rest+dt*1.1);T.lie=1;T.hx=.26;T.hz=this.slot%2?.22:-.22;T.ear=.8;T.wag=.05;p.mood='closed';p.yaw+=angDiff(p.yaw,d.an??p.yaw)*(1-Math.exp(-dt*2));if(t-this.k>3.4){this.k=t;G.fx.emit('z',p.headPos(b).add(a.set(.1,.25,0)),1,{size:.18,up:.35,out:.15,life:2,spread:.04})}if(G.world.target===0||this.awake>0)this.antic('yawn');break}}
     if(!mv)p.speed=damp(p.speed,0,12,dt);
-    if(!/ride|hop|house/.test(this.s))for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}if(place.room?.isle&&!/ride|hop|house/.test(this.s))nose(p,G,this,dt)
+    if(!/ride|hop|house/.test(this.s))for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}
     this.floor=floor}
 }
