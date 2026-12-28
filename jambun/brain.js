@@ -72,6 +72,8 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if(G.world.target===1&&this.awake<=0&&S.rest<99.5)return this.bedtime();
     if(me&&G.box&&!room&&!this.off('box'))return this.go('boxin');
     if((this.full||0)>78&&!this.off('stuffed'))return this.go('stuffed');
+    // while you are cheek to cheek she stays with you
+    if(me&&G.toy?.pic==='face'){if(Math.random()<.45)return this.antic(chooseAntic(this.me.pers,this.last));return this.lazy()}
     const use=this.pickUse();if(use&&Math.random()<(isle()?.62:room?.5:.22))return this.go('use',{u:use});
     if(!me&&!this.pet.baby&&G.star.pet&&!/house/.test(G.star.s)){const f=G.star.pet.pos,far=Math.hypot(f.x-p.pos.x,f.z-p.pos.z);if(far>(isle()?10:3.6)){a.set(p.pos.x-f.x,0,p.pos.z-f.z).setLength(1.9).add(f);keepIn(a,1);return this.go('wander',{x:a.x,z:a.z})}}
     // mostly silly things, picked to suit her personality
