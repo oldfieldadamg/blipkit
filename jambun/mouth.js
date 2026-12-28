@@ -13,7 +13,7 @@ export const carve=p=>{if(p.z>0)p.z-=DENT*dent(p.x,p.y);return p};
 // no fur where the mouth is
 export const bald=p=>p.z>0?smooth(.12,.5,Math.exp(-((p.x/.135)**2)-((p.y+.283)/.074)**2)):0;
 // the drawn smile, right half: it is the upper lip, so the mouth opens exactly along it
-export const SMILE=[[0,-.17,.65],[0,-.2,.633],[.008,-.226,.624],[.03,-.2485,.612],[.06,-.255,.607],[.09,-.248,.611],[.112,-.228,.621],[.122,-.207,.622]];
+export const SMILE=[[0,-.17,.65],[0,-.2,.633],[.008,-.226,.624],[.03,-.2485,.612],[.06,-.255,.607],[.09,-.248,.6185],[.11,-.23,.632],[.12,-.211,.638],[.1235,-.2,.632]];
 const smile=x=>{x=Math.abs(x);for(let i=2;i<SMILE.length;i++)if(x<=SMILE[i][0]||i===SMILE.length-1){const a=SMILE[i-1],b=SMILE[i],t=clamp((x-a[0])/(b[0]-a[0]));return[i===2?-.226:lerp(a[1],b[1],t),i===2?.624:lerp(a[2],b[2],t)]}};
 const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 export class Mouth{

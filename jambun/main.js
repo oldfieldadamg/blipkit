@@ -18,7 +18,7 @@ import * as phys from './physics.js';
 import {pushers,finish,burst,ripple} from './gfx.js';
 const {Thing}=phys;
 import * as audio from './audio.js';
-import {Share,pack,differs,merge,good,tidy as asCode,newCode,clean} from './sync.js';import {familyCard} from './family.js';
+import {Share,pack,differs,merge,good,tidy as asCode,newCode,clean} from './sync.js';import {familyCard,ago} from './family.js';import {keeper} from './keep.js';
 const {sfx}=audio,$=i=>document.getElementById(i),TEST=/jambun-test/.test(location.pathname)||/[?&]test\b/.test(location.search),KEY=TEST?'jambun-test':'jambun-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- saved progress: always in this browser, and with a family code online too (sync.js)
@@ -33,7 +33,7 @@ const tagged=()=>{for(const k of S.kits=S.kits||[])k.id=k.id||newCode().slice(0,
 if(S._f){if(Share.on&&good(S._f)&&!share.code)share.start(S._f,pack(S));delete S._f}
 // what came from the cloud becomes this device's save. Whom she plays with, and the sound switch, stay as they were here
 const take=(q,own=S)=>{const who=own.kits?.[(own.star|0)-1]?.id,o={...fresh(),...JSON.parse(JSON.stringify(q)),sound:own.sound!==false};delete o.by;o.star=who?o.kits.findIndex(k=>k.id===who)+1:0;return o};
-if(share.code)try{const r=await Promise.race([share.sync(pack(S),{fetch:true,ms:4000}),new Promise(r=>setTimeout(r,4500))]);if(r){moved=S.met&&differs(r,pack(S));S=take(r);share.adopt(S);localStorage.setItem(KEY,JSON.stringify(S))}}catch{}
+if(share.code)try{const r=await Promise.race([share.sync(pack(S),{fetch:true,ms:3000}),new Promise(r=>setTimeout(r,3200))]);if(r){moved=S.met&&differs(r,pack(S));S=take(r);share.adopt(S);localStorage.setItem(KEY,JSON.stringify(S))}}catch{}
 {const h=clamp((Date.now()-S.at)/36e5,0,72);S.food=Math.max(18,S.food-h*9);S.fun=Math.max(18,S.fun-h*9);S.rest=Math.min(100,S.rest+h*14)}
 const left=[];
 const store=()=>{if(frozen)return;S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -50,7 +50,7 @@ const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=()=>{let l=1;while
 // ---------- renderer, scene
 const canvas=$('stage'),lite=matchMedia('(pointer:coarse)').matches||innerWidth<700;
 const low=!!window.DEMO_LOW,renderer=new THREE.WebGPURenderer({canvas,antialias:true,powerPreference:'high-performance',forceWebGL:!!window.DEMO_GL});await renderer.init();const real=!!renderer.backend.isWebGPUBackend;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.NeutralToneMapping;setLook(/[?&]look=(\w+)/.exec(location.search)?.[1]||'now');renderer.toneMappingExposure=L.exp;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.NeutralToneMapping;setLook(/[?&]look=(\w+)/.exec(location.search)?.[1]||'milk');renderer.toneMappingExposure=L.exp;
 let ratio=Math.min(devicePixelRatio||1,2);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,200),world=build(scene,lite,low?9000:!real?26000:lite?90000:130000),pm=new THREE.PMREMGenerator(renderer);
 camera.layers.enable(1);world.relight();const relook=n=>{setLook(n);renderer.toneMappingExposure=L.exp;world.relight();world.rooted()};await phys.init(world.ground,world.colliders);
@@ -239,7 +239,7 @@ if(TEST){document.title='Jambun (test)';document.querySelector('link[rel=manifes
 let cardAt=0;function card(o,title,blurb,go){naming=o;$('start').classList.toggle('new',!S.met);cardAt=performance.now();$('h').textContent=title;$('blurb').textContent=blurb;$('name').value=o.me.name;$('play').textContent=go;$('start').classList.toggle('kit',o!==brain);$('start').classList.remove('gone');$('hud').inert=true;persNote()}
 function askName(k){if(!G.kits.includes(k)||!$('start').classList.contains('gone'))return;card(k,'A new kitty!',`This little one is a ${PERS[k.me.pers].name}. ${PERS[k.me.pers].note}. What is her name?`,'Welcome home')}
 $('tag').onclick=()=>card(star,star.me.name,`You and ${star.me.name} are at friendship level ${level()}.`,'Done');
-$('start').onsubmit=e=>{e.preventDefault();if(naming!==brain&&performance.now()-cardAt<700)return;audio.start();audio.setOn(S.sound);const n=$('name').value.trim();document.activeElement?.blur();if(isles&&!S.flew&&naming===brain)setTimeout(()=>{if(!where&&!S.flew&&$('map').hidden)say('Tap the balloon to fly to a new island!',7000)},6500);G.naming=null;$('start').classList.add('gone');$('hud').inert=false;
+let begun=false;$('start').onsubmit=e=>{e.preventDefault();if(naming!==brain&&performance.now()-cardAt<700)return;audio.start();audio.setOn(S.sound);const n=$('name').value.trim();document.activeElement?.blur();begun=true;if(!/firefox/i.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{});if(isles&&!S.flew&&naming===brain)setTimeout(()=>{if(!where&&!S.flew&&$('map').hidden)say('Tap the balloon to fly to a new island!',7000)},6500);G.naming=null;$('start').classList.add('gone');$('hud').inert=false;
   if(naming!==brain){const old=naming.data.name,newcomer=!naming.data.named;naming.data.named=1;naming.data.name=n||old;sfx.mew(naming.pet.pitch);fx.emit('heart',naming.pet.headPos(new V3()),6,{spread:.3});say(newcomer?`Welcome home, ${naming.data.name}!`:`Hello, ${naming.data.name}!`,3000);store();hud();faces();tray();return}
   S.name=n||'Jambun';const change=S.pers!==persK;S.pers=persK;world.setName(S.name);const first=intro;intro=false;hud();faces();store();tray();sfx.mew();if(first){if(!S.met){S.met=true;setTimeout(()=>say('Stroke her, or press and hold to squish!',3600),1400);nestAt=G.t+16}pet.jump(3);brain.awake=45;brain.go('giggle')}else if(change&&!brain.busy())brain.antic(PERS[persK].fav[0])};
 
@@ -456,11 +456,11 @@ requestAnimationFrame(t=>{last=t;frame(t)});
  add.onclick=async()=>{if(ask){ask.prompt();const r=await ask.userChoice.catch(()=>0);ask=null;if(r?.outcome==='accepted')add.hidden=true;return}store();
    if(apple){document.querySelector('link[rel=manifest]')?.remove();const o={...S,pantry:(S.pantry||[]).map(q=>({...q,i:null}))};history.replaceState(null,'',here+'#s='+encodeURIComponent(btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(share.code?{...o,_f:share.code}:o))))))}
    $('steps').innerHTML=(apple?['Tap the <b>Share</b> button <svg viewBox="0 0 24 24"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5v11h14V10h-2"/></svg> in Safari','Choose <b>Add to Home Screen</b>','Tap <b>Add</b>, then open Jambun from the new picture']:['Open the browser menu <b>⋮</b>','Choose <b>Add to Home screen</b> or <b>Install app</b>','Open Jambun from the new picture']).map(t=>`<li>${t}</li>`).join('');$('how').hidden=false};$('howok').onclick=shut;
- if(!TEST&&('serviceWorker'in navigator&&/^https:$/.test(location.protocol)||window.DEMO_SW))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active?.postMessage([here,'sound/cats.mp3','manifest.webmanifest','isles.js','rides.js','grove.js',...Object.values(VIEWS),...Object.entries(window.blipkit.kinds).flatMap(([k,L])=>L.filter(n=>!/^(none|c_)/.test(n)).map(n=>icons[k+n])),...['homecottage','homeshop'].map(k=>icons[k]),...performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https?:/.test(u)&&!/\/sw\.js/.test(u))]),4000)).catch(()=>{})}
+ if(!TEST&&('serviceWorker'in navigator&&/^https:$/.test(location.protocol)||window.DEMO_SW))keeper({playing:()=>begun,show(t,ok){const e=$('koff');e.hidden=false;e.textContent=t;e.className=ok?'ok':''}})}
 // ---------- the same cats on every device
 if(Share.on){const B=KEY+'-before',before=()=>{try{const o=JSON.parse(localStorage.getItem(B));return o?.kits?o:null}catch{return null}},kin=familyCard({share,save:()=>S,send,face:FACE,before,sound:n=>n==='mew'?sfx.mew(2):sfx.star(),
   use(q,c){store();if(S.met)localStorage.setItem(B,JSON.stringify(S));share.start(c,null);start(q,q)},restore(){const o=before();if(!o)return;localStorage.removeItem(B);share.stop();S.sound=S.sound!==false;start(o)}});
- $('same').hidden=false;$('same').onclick=()=>{sfx.ui();kin.open()};const h=location.hash.match(/^#f=([A-Za-z0-9-]+)/);if(h){history.replaceState(null,'',location.pathname+location.search);if(asCode(h[1])!==share.code)kin.open(asCode(h[1]))}}
+ const kept=()=>{const c=share.code;$('same').textContent=c?'Family code':'Log in';$('ksave').className=c&&!share.d.ok?'':'ok';$('ksave').textContent=!c?'Saves by itself on this device':share.d.ok?`Saved online ${ago(share.d.ok)}`:'Not saved online yet'};kept();setInterval(()=>{if(!$('start').classList.contains('gone'))kept()},1500);$('same').hidden=false;$('same').onclick=()=>{sfx.ui();kin.open()};const h=location.hash.match(/^#f=([A-Za-z0-9-]+)/);if(h){history.replaceState(null,'',location.pathname+location.search);if(asCode(h[1])!==share.code)kin.open(asCode(h[1]))}}
 // tablets and phones: no page zoom, no text callouts, no stuck touches when the screen turns or the app is left
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if((e.touches.length>1||G.held||press&&press.y-e.touches[0].clientY>Math.max(8,Math.abs(e.touches[0].clientX-press.x))&&/fruit|toy/.test(tab))&&e.cancelable)e.preventDefault()},{passive:false});

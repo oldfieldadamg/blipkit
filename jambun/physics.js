@@ -1,6 +1,6 @@
 // Rapier does the real physics: tumbling, stacking, rolling and toppling.
 import * as THREE from 'three';
-import * as mod from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.0/rapier.mjs';
+import * as mod from './lib/rapier.js';
 import {V3,clamp,lerp,rand} from './util.js';
 import {height,inside,place,POND as POND0,R as R0} from './world.js';
 const FAR={x:1e4,z:1e4,r:1};

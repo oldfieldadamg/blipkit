@@ -23,7 +23,7 @@ export function swayMat(o,amt,up=.75){const m=new THREE.MeshLambertNodeMaterial(
 
 // ---- sky
 export function skyMat(){const m=new THREE.MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false,fog:false}),v=normalize(positionGeometry),y=v.y,sun=vec3(U.sun.x,U.sun.y,U.sun.z);
-  let day=mix(vec3(1,.83,.85),vec3(.62,.82,.96),smoothstep(-.04,.26,y));day=mix(day,vec3(.3,.58,.9),smoothstep(.25,.95,y));day=mix(day,vec3(.98,.72,.8),smoothstep(.02,.5,y.negate()));
+  let day=mix(K.dome[0],K.dome[1],smoothstep(-.04,.26,y));day=mix(day,K.dome[2],smoothstep(.25,.95,y));day=mix(day,vec3(.98,.72,.8),smoothstep(.02,.5,y.negate()));
   const s=max(dot(v,sun),0);day=day.add(vec3(1,.78,.46).mul(pow(s,12).mul(.35).add(pow(s,90).mul(.8)).add(smoothstep(.9962,.9975,s).mul(6))));
   {const rb=acos(clamp(dot(v,normalize(vec3(.42,-.16,-.88))),-1,1)),k=rb.sub(.50).div(.085),hue=cos(vec3(0,.33,.67).add(k.mul(.8)).add(.02).mul(6.283)).mul(.5).add(.5);day=mix(day,day.mul(.55).add(hue.mul(.5)),smoothstep(0,.18,k).mul(smoothstep(1,.82,k)).mul(smoothstep(-.02,.12,y)).mul(.5))}
   let ni=mix(vec3(.36,.26,.55),vec3(.09,.1,.34),smoothstep(-.05,.35,y));ni=mix(ni,vec3(.03,.035,.16),smoothstep(.3,.95,y));ni=mix(ni,vec3(.1,.1,.3),smoothstep(0,.5,y.negate()));
@@ -112,7 +112,7 @@ export function burst(n){const S=new Float32Array(n*4),K=new Float32Array(n*4),s
   return{mesh:o,u,n,S,K,send(){src.value.needsUpdate=true;col.value.needsUpdate=true}}}
 
 // ---- final picture: glow, sun shafts, gentle grade
-export function finish(renderer,scene,camera){const post=new THREE.PostProcessing(renderer),sp=pass(scene,camera),tex=sp.getTextureNode(),glow=bloom(tex,.42,.35,1),sunUV=uniform(new THREE.Vector2(.5,.9)),shaft=uniform(0),dither=fract(sin(dot(screenCoordinate.xy,vec2(12.9898,78.233))).mul(43758.5453));
+export function finish(renderer,scene,camera){const post=new THREE.PostProcessing(renderer),sp=pass(scene,camera),tex=sp.getTextureNode(),glow=bloom(tex,.42,.35,1.2),sunUV=uniform(new THREE.Vector2(.5,.9)),shaft=uniform(0),dither=fract(sin(dot(screenCoordinate.xy,vec2(12.9898,78.233))).mul(43758.5453));
   const rays=Fn(()=>{const at=screenUV.toVar(),stepv=sunUV.sub(at).mul(.94/16),sum=vec3(0).toVar();at.addAssign(stepv.mul(dither));Loop(16,({i})=>{const c=tex.sample(clamp(at,.001,.999)).rgb;sum.addAssign(max(min(c,vec3(1.6).add(K.ray).sub(.8)).sub(K.ray),0).mul(float(1).sub(float(i).div(20))));at.addAssign(stepv)});return sum.div(16).mul(shaft)})();
   const full=()=>{const c=grade(tex.rgb.add(glow.rgb).add(rays)),v=smoothstep(1.25,.45,length(screenUV.sub(.5).mul(vec2(1,1.05)).mul(1.5)));return vec4(c.mul(mix(float(.8),float(1),v)),1)};
   const light=()=>vec4(grade(tex.rgb.add(glow.rgb)),1);post.outputNode=full();const v=new THREE.Vector3();
