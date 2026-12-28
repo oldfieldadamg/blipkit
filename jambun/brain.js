@@ -192,15 +192,17 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   // off to the litter box when it is time
   loo(){if((this.need||0)<62||this.off('loo'))return false;const u=this.G.deco.find('litter',this);if(!u)return false;if((u.mess||0)>=3){this.rest('loo',14);this.G.say('The litter box needs a scoop! Give it a tap.',3200);return false}this.go('use',{u});return true}
   pickUse(){if(this.off('use'))return null;const L=this.G.deco.uses(this).filter(u=>u!==this.lastUse&&!this.G.behind?.(u,this)&&u.def.use.kind!=='litter');return L.length?pick(L):null}
+  // the camera follows the ride
+  film(d,u,p){const G=this.G;if(this.star&&u.def.cam&&!G.calm){const q=u.def.cam;if(!d.cam)G.glance=d.cam={x:u.data.x+(q.x||0),z:u.data.z+(q.z||0),y:u.o.position.y+q.y,zoom:q.zoom*(p.baby?.8:1),pitch:q.pitch,yaw:u.data.r+(q.turn?.(d)??q.yaw??0),t:.6,u};else if(G.glance===d.cam){d.cam.t=.6;if(q.turn)d.cam.yaw=u.data.r+q.turn(d);d.cam.y=Math.max(u.o.position.y+q.y*(isle()?.65:1),p.pos.y+.55);if(isle()){const m=innerWidth<innerHeight?.88:.75;d.cam.x=lerp(u.data.x+(q.x||0),p.pos.x,m);d.cam.z=lerp(u.data.z+(q.z||0),p.pos.z,m)}}}}
   // ---------- rides: walk to the start, wait for a turn, then the ride carries her along
   rideIt(dt,go){const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,crew=u.crew||(u.crew=new Set()),end=()=>{crew.delete(this);this.seatY=null;p.y=0;p.vy=0;p.air=false;p.flipA=p.rollA=p.spin=0;p.popT=1;this.lastUse=u;this.rest('use',this.star?rand(6,12):rand(2,6))};
     if(!u.live||!this.k&&d.len===0){end();this.calm();return}
-    if(!this.k){const o=u.at(...U.from(this,u)),room=crew.size<(U.many||1)&&(!U.ready||U.ready(u)),n=Math.hypot(o.x-p.pos.x,o.z-p.pos.z);p.look=u.at(0,Math.min(2.4,u.def.tall||.6),0);d.w??=0;
+    if(!this.k){const o=u.at(...U.from(this,u)),room=crew.size<(U.many||1)&&(!U.ready||U.ready(u)),n=Math.hypot(o.x-p.pos.x,o.z-p.pos.z);p.look=u.at(0,Math.min(2.4,u.def.tall||.6),0);if(u.def.cam?.turn&&n<4.5)this.film(d,u,p);d.w??=0;
       if(!room&&n<(p.baby?1.6:1.1)){T.sit=1;T.wag=2.4;p.mood='star';this.turn(u.o.position.x,u.o.position.z,dt,6);p.speed=damp(p.speed,0,12,dt);if((d.w+=dt)>12){end();this.calm()}return}
       // somebody may be standing on the very spot: near enough will do
       if(!(Math.hypot(p.pos.x-d.bx,p.pos.z-d.bz)<.12)){d.bx=p.pos.x;d.bz=p.pos.z;d.bt=0}else d.bt+=dt;
       if(go(o.x,o.z,(p.baby?3:2.9)*(this.star&&n>3?1.4:1),.28)||n<1.3&&d.bt>.7){if(room){this.k=1;this.t=0;d.t0=0;crew.add(this);sfx.chirp(p.pitch);G.rode?.(u,this)}}else if(this.t-d.w>22){end();this.calm()}return}
-    if(this.star&&u.def.cam&&!G.calm){const q=u.def.cam;if(!d.cam)G.glance=d.cam={x:u.data.x+(q.x||0),z:u.data.z+(q.z||0),y:u.o.position.y+q.y,zoom:q.zoom*(p.baby?.8:1),pitch:q.pitch,yaw:u.data.r+(q.yaw||0),t:.6,u};else if(G.glance===d.cam){d.cam.t=.6;d.cam.y=Math.max(u.o.position.y+q.y*(isle()?.65:1),p.pos.y+.55);if(isle()){const m=innerWidth<innerHeight?.88:.75;d.cam.x=lerp(u.data.x+(q.x||0),p.pos.x,m);d.cam.z=lerp(u.data.z+(q.z||0),p.pos.z,m)}}}
+    this.film(d,u,p);
     if(U.run({c:this,u,p,T,dt,d,G,h:height})){end();if(this.star||Math.random()<.4)G.gain(this.star?4:1,{fun:this.star?14:4,rest:this.star?-2:0});p.sq.v-=3;this.go('giggle')}}
   // ---------- using the furniture: walk up, hop on, enjoy it, hop off
   useIt(dt,go){if(this.d.u.def.use.run)return this.rideIt(dt,go);const G=this.G,p=this.pet,T=p.T,d=this.d,u=d.u,U=u.def.use,t=this.t,z=p.z,stop=()=>{if(u.busy===this)u.busy=null;this.seatY=null;this.lastUse=u;this.rest('use',rand(5,12))};
