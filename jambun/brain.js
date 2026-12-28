@@ -5,6 +5,7 @@ import {height,inside,keepIn,place,bedH,BED,POND} from './world.js';
 import {FRUIT} from './items.js';
 import {sfx,beat} from './audio.js';
 import {ANTIC,FEEL,feel,chooseAntic,pers} from './antics.js';
+import {together} from './mama.js';
 const isle=()=>place.room?.isle;
 // a cat's big head keeps clear of things as well, not only her body
 const nh=new V3();
@@ -12,7 +13,7 @@ export function nose(p,G,o,dt){const h=p.headPos(nh);/* only somebody who is squ
 export const TRICK={hug:{name:'Big hug',len:2.7},belly:{name:'Belly rub',len:1},knead:{name:'Biscuits',len:5},jelly:{name:'Wobble',len:2.6},loaf:{name:'Be a loaf',len:5},pose:{name:'Pose',len:4},spin:{name:'Twirl',len:1.1},dance:{name:'Dance',len:5},flip:{name:'Backflip',len:1.3},pixel:{name:'Sprinkles',len:4.5}};
 const a=new V3(),b=new V3(),ID=new THREE.Quaternion();
 export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this.idleKind='look';this.awake=0;this.cool={};this.hint=0}
-  go(s,d={}){if(s==='wander'&&!Number.isFinite(d.x))s='idle';this.s=s;this.t=0;this.d=d;this.k=0}
+  go(s,d={}){if(s==='wander'&&!Number.isFinite(d.x))s='idle';const S=this.s==='mama'&&this.d.S;if(S&&S!==d.S){this.s='';S.leave(this)}this.s=s;this.t=0;this.d=d;this.k=0}
   leap(v){this.pet.jump(v*(this.pet.baby?.72:1))}
   get star(){return this.G.star===this}
   get q(){return this.pet.baby?.6:1}
@@ -52,9 +53,9 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   hurry(){if(this.s==='use')this.d.len=0;else if(this.s==='ride')this.t=99;else if(this.s==='house')this.d.w=0}
   drop(){const i=this.d.item;if(i){i.launch({x:Math.sin(this.pet.yaw)*1.1,y:1.6,z:Math.cos(this.pet.yaw)*1.1});i.thrown=false;i.fly=false}}
   // a stroke, a long press, or a tap. part is where the finger landed
-  petted(where){this.awake=45;this.touch=this.G.t;this.where=where;if(/petted|belly/.test(this.s)||(this.busy()&&!(this.s==='trick'&&/loaf|knead/.test(this.d.n))))return;if(/house|ride|hop|eat|born/.test(this.s))return;if(this.d.item?.carried)this.drop();this.go('petted')}
-  squeeze(where){this.awake=45;this.touch=this.G.t;this.where=where;if(FEEL.test(this.s)&&this.s!=='petted'||this.busy()||/house|ride|hop|eat|born/.test(this.s))return;if(this.d.item?.carried)this.drop();this.go('squished')}
-  boop(part){this.awake=45;const G=this.G,p=this.pet;if(this.busy())return;if(this.s==='sleep'){sfx.yawn(this.pet.pitch);G.say(`${this.me.name} woke up!`);this.go('idle');return}G.gain(1,{fun:2});p.sq.v+=4;
+  petted(where){this.awake=45;this.touch=this.G.t;this.where=where;if(this.s==='mama'&&this.d.S.pet(this))return;if(/petted|belly/.test(this.s)||(this.busy()&&!(this.s==='trick'&&/loaf|knead/.test(this.d.n))))return;if(/house|ride|hop|eat|born/.test(this.s))return;if(this.d.item?.carried)this.drop();this.go('petted')}
+  squeeze(where){this.awake=45;this.touch=this.G.t;this.where=where;if(this.s==='mama'&&this.d.S.pet(this))return;if(FEEL.test(this.s)&&this.s!=='petted'||this.busy()||/house|ride|hop|eat|born/.test(this.s))return;if(this.d.item?.carried)this.drop();this.go('squished')}
+  boop(part){this.awake=45;const G=this.G,p=this.pet;if(this.s==='mama'&&this.d.S.tap(this))return;if(this.busy())return;if(this.s==='sleep'){sfx.yawn(this.pet.pitch);G.say(`${this.me.name} woke up!`);this.go('idle');return}G.gain(1,{fun:2});p.sq.v+=4;
     if(part==='nose'){G.say('Boop!');this.go('sneeze')}else if(part==='ear'){p.ears.forEach(e=>e.z.v+=9*e.s);sfx.squeak(this.pet.pitch);this.antic('tilt')}else if(part==='paw'){sfx.squeak(1.2);G.fx.emit('heart',p.bodyPos(a),2);this.go('five')}else if(part==='belly'){this.touch=G.t;this.go('belly')}else{this.leap(2.6);sfx.mew(this.pet.pitch);G.fx.emit('heart',p.headPos(a),2);this.go('giggle')}}
   hunt(dt,go){const G=this.G,p=this.pet,T=p.T,i=G.lure,d=this.d,q=p.baby?.62:1;if(!i?.live){if(this.k>0)sfx.chirp(p.pitch);this.go('idle');return}p.look=i.p;p.mood='focus';const n=Math.hypot(i.p.x-p.pos.x,i.p.z-p.pos.z);d.st??=0;d.c??=0;
     if(d.st===0){if(n>1.55*q)go(i.p.x,i.p.z,3,1.4*q);else{this.turn(i.p.x,i.p.z,dt,10);T.pitch=.2;T.roll=Math.sin(this.t*23)*.08;T.y=-.04;T.wag=3;T.ear=-.2;d.w=(d.w||0)+dt;if(d.w>(d.need||.7)){d.st=1;d.w=0;d.need=rand(.5,1.1);d.at=this.t;p.jump(p.baby?3:4.3);if(Math.random()<.6)sfx.yip(p.pitch)}}}
@@ -62,6 +63,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     else{p.mood='star';T.sit=.7;T.paw=1;this.turn(i.p.x,i.p.z,dt,9);if(this.t-d.at>.8)d.st=0}}
   think(){const G=this.G,S=G.save,p=this.pet,me=this.star||G.aimed===this,room=!!place.room,room4=(this.full||0)<100;
     if(this.next){const n=this.next;this.next=null;return this.trick(n)}
+    /* mama is about to do something with her babies: nobody starts anything new */if(G.wanted&&!G.held&&this.s!=='mama')return this.go('idle',{wait:.4});
     if(me&&room4&&G.held?.cat==='fruit')return this.go('beg',{item:G.held});
     const near=f=>G.things.filter(t=>f(t)&&!t.held&&!t.carried&&t.p.y>-1).sort((q,w)=>q.p.distanceTo(p.pos)-w.p.distanceTo(p.pos))[0];
     const W=G.want,food=me&&(W?.live&&!W.held&&!W.carried&&W.age>.35?W:near(t=>t.cat==='fruit'&&t.age>.35));if(food)return room4?this.go('toEat',{item:food}):this.off('nope')?this.lazy():this.go('nope',{item:food});if(this.loo())return;
@@ -74,13 +76,15 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if(G.world.target===1&&this.awake<=0&&S.rest<99.5)return this.bedtime();
     if(me&&G.box&&!room&&!this.off('box'))return this.go('boxin');
     if((this.full||0)>78&&!this.off('stuffed'))return this.go('stuffed');
+    // her babies come before the furniture
+    if(!p.baby&&G.kits.length&&!this.off('mama')&&!(G.t-(this.touch??-9)<4)&&Math.random()<.8){if(together(G))return;this.rest('mama',4)}
     const use=this.pickUse();if(use&&Math.random()<(isle()?.62:room?.5:.22))return this.go('use',{u:use});
     if(!me&&!this.pet.baby&&G.star.pet&&!/house/.test(G.star.s)){const f=G.star.pet.pos,far=Math.hypot(f.x-p.pos.x,f.z-p.pos.z);if(far>(isle()?10:3.6)){a.set(p.pos.x-f.x,0,p.pos.z-f.z).setLength(1.9).add(f);keepIn(a,1);return this.go('wander',{x:a.x,z:a.z})}}
     // mostly silly things, picked to suit her personality
     if(Math.random()<.56)return this.antic(chooseAntic(this.me.pers,this.last));
     const o=['look','sit','wander','wander','come'];const fly=room?isle()?.flies:G.world.flies;if(fly?.length&&G.world.target<.5)o.push('butterfly');if(me&&G.tramp&&!room&&!this.off('tramp'))o.push('tramp','tramp');const ball=near(t=>t.cat==='ball');if(me&&ball&&!this.off('ball'))o.push('nudge','nudge');if(this.me.pers==='zoomy')o.push('zoom','zoom');if(p.baby)o.push('nuzzle','nuzzle','tail',...(G.perch()?['ride']:[]));else if(G.near().length)o.push('lick','lick');if(near(t=>t.cat==='berry'))o.push('zoom');
     const c=pick(o);if(c==='wander'){for(let i=0;i<20;i++){const q=isle(),x=q?p.pos.x+rand(-4.5,4.5):rand(-6.6,6.2),z=q?p.pos.z+rand(-4.5,4.5):rand(-3.8,6.8);if(inside(x,z,1)&&G.solids(!p.baby).every(c=>Math.hypot(c.x-x,c.z-z)>c.r+.8))return this.go('wander',{x,z})}}
-    if(c==='tramp')return this.go('toTramp');if(c==='nudge')return this.go('nudge',{item:ball});if(c==='butterfly')return this.go('butterfly',{f:pick(fly)});if(c==='zoom')return this.go('zoom',{n:1});if(c==='come'){const f=this.front(1.6);return this.go('come',{x:f.x,z:f.z})}if(c==='lick'){const k=pick(G.near().filter(k=>!/house|ride|hop|use|guest/.test(k.s)));if(k)return this.go('lick',{kit:k})}if(/nuzzle|tail|ride/.test(c))return this.go(c);this.go('idle');this.idleKind=c}
+    if(c==='tramp')return this.go('toTramp');if(c==='nudge')return this.go('nudge',{item:ball});if(c==='butterfly')return this.go('butterfly',{f:pick(fly)});if(c==='zoom')return this.go('zoom',{n:1});if(c==='come'){const f=this.front(1.6);return this.go('come',{x:f.x,z:f.z})}if(c==='lick'){if(together(G,'wash'))return;const k=pick(G.near().filter(k=>!/house|ride|hop|use|guest/.test(k.s)));if(k)return this.go('lick',{kit:k})}if(/nuzzle|tail|ride/.test(c))return this.go(c);this.go('idle');this.idleKind=c}
   // the big cushion outside; in a house, any soft thing will do, or just the floor
   bedtime(){if(!place.room)return this.go('toBed');const u=this.G.deco.find('nap',this)||this.G.deco.find('sit',this);if(u)return this.go('use',{u,len:36});this.go('sleep',{x:this.pet.pos.x,z:this.pet.pos.z,an:this.pet.yaw})}
   lazy(){this.go('idle');this.idleKind='sit'}
@@ -99,6 +103,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     const q=this.q,pace=pers(this.me.pers).speed*(1-.42*(p.tum||0)),moving=(x,z,s,st)=>{sp=1;return this.walk(x,z,s*pace,st,dt)};if(FEEL.test(this.s))feel(this,dt);
     switch(this.s){
     case'antic':{const A=ANTIC[d.n];this.purr=A.purr||0;if(A.run(p,T,t,d.s,G)){p.spin=0;p.moon=0;this.go('idle');this.idleKind='sit'}break}
+    case'mama':sp=1;d.S.step(this,dt,moving);break;
     case'five':{p.look=G.camera.position;T.sit=1;T.paw=1;p.mood='happy';T.hz=.15;this.face(dt);if(t>.4&&!this.k){this.k=1;G.fx.emit('star',p.bodyPos(a),4,{out:1});sfx.chirp(this.pet.pitch);G.say('High five!')}if(t>1.8)this.calm();break}
     case'hunt':this.hunt(dt,moving);break;
     case'use':sp=1;this.useIt(dt,moving);break;

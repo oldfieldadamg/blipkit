@@ -8,6 +8,7 @@ import {ANTIC,chooseAntic,pers} from './antics.js';
 import {sfx} from './audio.js';
 import {tot} from './physics.js';
 import {dress,TALL} from './style.js';
+import {together} from './mama.js';
 const a=new V3(),b=new V3();
 export const NAMES=['Pip','Dot','Jammy','Bean','Truffle','Button','Crumb','Poppet','Tart','Scone','Pudding','Biscuit','Sorbet','Posy','Jelly','Minnow'];
 // where everyone sleeps: the first two snuggle up against mum on the big cushion, the rest make a ring round the bed
@@ -15,29 +16,29 @@ const nook=(i,n)=>{const f=.35;if(i<2){const s=i?-1:1,a=.86*s,b=-.28;return[BED.
 // states with a kitten's own way of doing things. Everything else, she does just like her mum
 // on the way to a toy or a door they are still in each other's way; only once they sit in it they are not
 const walks=o=>/^(use|house)$/.test(o.s)&&!(o.k>0);
-const OWN=/^(born|follow|tag|nuzzle|tail|ride|hop|ball|pick|house|toBed|sleep)$/,TINY=/^(idle|antic|wander|zoom|butterfly|beg)$/;
+const OWN=/^(mama|audience|born|follow|tag|nuzzle|tail|ride|hop|ball|pick|house|toBed|sleep)$/,TINY=/^(idle|antic|wander|zoom|butterfly|beg)$/;
 export class Kit extends Brain{
   constructor(G,data,at){const p=new Pet(G.scene,{z:.43,baby:true,coat:data.coat,pitch:data.pitch});super(G,p);this.data=data;p.pos.copy(at);p.yaw=rand(TAU);p.root.userData.owner=this;this.pet=p;tot(p);dress(p,data.out||{});this.go('idle');this.d.wait=rand(.3,2)}
   get me(){return this.data}
   get slot(){return this.G.kits.indexOf(this)}
   calm(){this.go('idle');this.d.wait=1.2}
   say(line,odds=1){if(Math.random()<odds&&place.room?.id!=='shop')this.G.say(`${this.me.name} ${line}`)}
-  boop(part){const p=this.pet;if(this.star&&!OWN.test(this.s))return super.boop(part);this.awake=30;if(this.s==='sleep'){sfx.yawn(p.pitch);this.go('idle');return}if(/eat|house/.test(this.s)||this.busy())return;sfx.mew(p.pitch);p.sq.v+=4;this.G.fx.emit('heart',p.headPos(a),2,{spread:.15});this.G.gain(1,{fun:1.5});this.G.say(pick([`Mew! I'm ${this.me.name}!`,`${this.me.name} says mew!`,`Boop! Hello, ${this.me.name}!`]),1600);if(/ride|hop/.test(this.s))return;
+  boop(part){const p=this.pet;if(this.s==='mama'&&this.d.S.tap(this))return;if(this.star&&!OWN.test(this.s))return super.boop(part);this.awake=30;if(this.s==='sleep'){sfx.yawn(p.pitch);this.go('idle');return}if(/eat|house/.test(this.s)||this.busy())return;sfx.mew(p.pitch);p.sq.v+=4;this.G.fx.emit('heart',p.headPos(a),2,{spread:.15});this.G.gain(1,{fun:1.5});this.G.say(pick([`Mew! I'm ${this.me.name}!`,`${this.me.name} says mew!`,`Boop! Hello, ${this.me.name}!`]),1600);if(/ride|hop/.test(this.s))return;
     if(part==='nose')this.antic('sneeze');else if(part==='belly')this.go('belly',{},this.touch=this.G.t);else{p.jump(2.2);this.go('idle');this.d.wait=.8}}
-  think(){if(this.star)return super.think();if(this.next){const n=this.next;this.next=null;return this.trick(n)}const G=this.G,room=!!place.room,p=this.pet,mum=G.brain,m=mum.pet,k=this.me.pers,far=Math.hypot(m.pos.x-p.pos.x,m.pos.z-p.pos.z);
+  think(){if(this.star)return super.think();if(this.next){const n=this.next;this.next=null;return this.trick(n)}const G=this.G,room=!!place.room,p=this.pet,mum=G.brain,m=mum.pet,k=this.me.pers,far=Math.hypot(m.pos.x-p.pos.x,m.pos.z-p.pos.z);if(G.wanted&&!G.held){this.go('idle');this.d.wait=.4;return}
     const I=place.room?.isle,fly=room?I?.flies:G.world.flies;if(this.loo())return;if(G.world.target===1&&this.awake<=0)return this.bedtime();
     if((this.full||0)>78&&!this.off('stuffed'))return this.go('stuffed');const use=this.pickUse();if(use&&Math.random()<(I?.72:room?.45:.16))return this.go('use',{u:use});
     if(far>(I?12:4.4)||(far>2.7&&Math.random()<pers(k).follow*(I?.3:1)))return this.go('follow');
-    const o=['antic','antic','antic','antic','wander',fly?.length?'butterfly':'wander','play'],calm=/idle|antic|petted|sleep/.test(mum.s)&&!mum.away&&!G.kits.some(q=>q.s==='ride');if(calm&&!TALL.test(G.save.out?.hat))o.push('ride','ride');if(!/tramp|trick|domino/.test(mum.s))o.push('tail','nuzzle','nuzzle');if(G.things.some(t=>t.cat==='ball'&&!t.held&&!t.carried))o.push('ball','ball','ball');if(!room&&(G.world.homes.filter(h=>h.on).length>1||Math.random()<.4))o.push('house');if(!room&&G.world.plants.some(q=>q.ripe)&&!this.off('pick'))o.push('pick');const pals=G.near().filter(q=>q!==this&&q.data);if(pals.length)o.push('tag','tag');
+    /* mama is busy with one of the others: come and see */const show=mum.s==='mama'&&!mum.d.S.all.includes(this);if(show&&!mum.d.S.K.moves&&Math.random()<.6)return this.antic(chooseAntic(k,this.last));const o=show?['antic','antic','wander']:['antic','antic','antic','antic','wander',fly?.length?'butterfly':'wander','play'],calm=/idle|antic|petted|sleep/.test(mum.s)&&!mum.away&&!G.kits.some(q=>q.s==='ride');if(calm&&!TALL.test(G.save.out?.hat))o.push('ride','ride');if(!/tramp|trick|domino|mama/.test(mum.s))o.push('tail','nuzzle','nuzzle');if(G.things.some(t=>t.cat==='ball'&&!t.held&&!t.carried))o.push('ball','ball','ball');if(!room&&(G.world.homes.filter(h=>h.on).length>1||Math.random()<.4))o.push('house');if(!room&&G.world.plants.some(q=>q.ripe)&&!this.off('pick'))o.push('pick');const pals=G.near().filter(q=>q!==this&&q.data);if(pals.length)o.push('tag','tag');
     const c=pick(o);
     if(c==='antic')return this.antic(chooseAntic(k,this.last));if(c==='wander'){for(let i=0;i<20;i++){const o=I?p:m,x=o.pos.x+rand(-3,3),z=o.pos.z+rand(-2.4,2.4);if(inside(x,z,1.4)&&G.solids().every(q=>Math.hypot(q.x-x,q.z-z)>q.r+.5))return this.go('wander',{x,z})}}
     if(c==='butterfly')return this.go('butterfly',{f:pick(fly)});if(c==='tag'){return this.go('tag',{to:pick(pals)})}
     if(c==='pick'){const q=pick(G.world.plants.filter(q=>q.ripe));return this.go('pick',{q})}
-    if(c==='play'){this.go('zoom');return}this.go(c)}
+    if(c==='play'){this.go('zoom');return}if(c==='nuzzle'&&/idle|antic/.test(mum.s)&&!mum.off('rub')&&!(G.t-(mum.touch??-9)<4)&&together(G,pick(['rub','rub','nose']),[this])){mum.rest('rub',20);return}this.go(c)}
   antic(n){this.last=n;this.go('antic',{n,s:{n:-1}});if(ANTIC[n].say)this.say(ANTIC[n].say,.22)}
   update(dt){const G=this.G,p=this.pet,m=G.brain.pet,star=this.star;p.begin();const own=()=>OWN.test(this.s)||(!star&&TINY.test(this.s));
     if(own())this.mine(dt);else{super.update(dt)}
-    if((walks(this)||!/ride|hop|house|use|tramp|boxin|hopout|guest/.test(this.s))){const e=Math.min(1,dt*18);if(!m.hidden)p.aside(m,e);for(const o of G.kits)if(o!==this&&!o.away&&(walks(o)||!/ride|hop|house|use|tramp|box/.test(o.s)))p.aside(o.pet,e);{const S=!this.busy()&&!/toBed|sleep/.test(this.s);for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}if(S)nose(p,G,this,dt)}keepIn(p.pos,p.z)}
+    if((walks(this)||!/ride|hop|house|use|tramp|boxin|hopout|guest/.test(this.s))){const e=Math.min(1,dt*18),MS=this.s==='mama'&&this.d.S,late=MS&&MS.push&&!MS.play&&!MS.here.has(this)&&MS.t<7,act=MS&&(MS.push||MS.play&&!MS.K.line);/* in a scene everybody has her own place already */if(!m.hidden&&!act)p.aside(m,e);if(!act||late/* gently, on the last steps to her place */)for(const o of G.kits)if(o!==this&&!o.away&&(walks(o)||!/ride|hop|house|use|tramp|box/.test(o.s)))p.aside(o.pet,late?e*.4:e);{const S=!this.busy()&&!/toBed|sleep/.test(this.s);for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}if(S&&!act)nose(p,G,this,dt)}keepIn(p.pos,p.z)}
     p.update(dt,G.t+this.slot*1.7,this.floor??G.floor(this));this.floor=null}
   mine(dt){const G=this.G,p=this.pet,Z=p.z,m=G.brain.pet;this.t+=dt;this.awake=Math.max(0,this.awake-dt);p.hugT=this.hugK||0;this.tummy(dt);const T=p.T,sp=pers(this.me.pers).speed*(1-.42*p.tum);this.purr=0;let mv=0,floor=null;
     if(!/antic|trick/.test(this.s)){p.flipA=p.rollA=p.spin=0;p.moon=0}
@@ -48,6 +49,8 @@ export class Kit extends Brain{
       // in no hurry: she walks when it is near, and trots or runs when it is far
       amble=(x,z,s,st)=>go(x,z,lerp(Math.min(s,.85),s,smooth(1,3.4,Math.hypot(x-p.pos.x,z-p.pos.z))),st);
     switch(this.s){
+    case'mama':mv=1;d.S.step(this,dt,go);break;
+    case'audience':{const q=d.S.mum.pet;p.look=(t%5<3?q:d.S.kits[0].pet).headPos(this._m||(this._m=new V3()));if(!this.k){T.mast=.8;p.mood='happy';if(go(d.x,d.z,2.6,.15)||t>7){this.k=1;this.t=0}}else{this.turn(q.pos.x,q.pos.z,dt,7);T.sit=1;T.wag=1.8;p.mood=t%4<1.6?'star':'happy';if(!p.air&&Math.random()<dt*.25){p.jump(1.6);if(Math.random()<.4)sfx.chirp(p.pitch)}}if(d.S.over||t>40){this.go('idle');this.d.wait=rand(.4,1.6)}break}
     case'born':{p.mood=t<.7?'closed':t<1.7?'wow':t<3||t%5<1.4?'happy':t%5<3.6?'star':'open';T.sit=1;/* she looks at you while you think of a name */if(t>3){T.hz=Math.sin(t*1.3)*.13;T.wag=1.6;p.look=G.camera.position}if(this.k===0&&t>.8){this.k=1;sfx.mew(p.pitch)}if(this.k===1&&t>2){this.k=2;sfx.mew(p.pitch*1.05);p.jump(2.4);G.fx.emit('heart',p.headPos(a),6,{spread:.3})}this.face(dt);if(t>3&&(G.naming!==this||t>150))this.go('nuzzle');break}
     case'idle':{p.look=t%4<2.6?G.camera.position:m.headPos(this._m||(this._m=new V3()));T.sit=1;T.wag=1.4;if(t>(d.wait??1))this.think();break}
     case'antic':{const A=ANTIC[d.n];this.purr=(A.purr||0)*.5;if(A.run(p,T,t,d.s,G)){p.spin=0;p.moon=0;this.go('idle');this.d.wait=rand(.3,1.4)}break}

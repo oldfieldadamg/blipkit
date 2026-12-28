@@ -52,7 +52,9 @@ const TAIL=[[0,.12,-.42],[0,.22,-.68],[0,.41,-.85],[0,.61,-.91],[0,.82,-.86],[0,
 const TUCK=[0,[0,.42,-.72],[.03,.62,-.8],[.08,.82,-.82],[.14,1.0,-.8],[.2,1.15,-.74],[.24,1.25,-.64]];
 const _m=new THREE.Matrix4(),_i=new THREE.Matrix4(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_e=new THREE.Euler(),_f=new V3(),_g=new V3(),_u=new V3(),DOWN=new V3(0,-1,0),fr=x=>x-Math.floor(x);
 const _t=new V3(),_ta=[0,0,0];
-const EMPTY={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,knead:0,belly:0,cheek:0,blep:0,tuck:0,mast:0};
+const EMPTY={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,knead:0,belly:0,cheek:0,blep:0,tuck:0,mast:0,hold:0,limp:0};
+// a kitten who is carried by the scruff lets everything hang
+const HANG=[[0,.12,-.42],[0,.12,-.64],[0,.0,-.82],[0,-.2,-.88],[0,-.4,-.82],[0,-.56,-.7],[0,-.66,-.52]];
 const store={}; // babies of the same colour share their shapes
 export class Pet{
   constructor(scene,o={}){const{z=1,baby=false,coat='berry',pitch=1}=o;this.scene=scene;this.z=z;this.baby=baby;this.pitch=pitch;this.pos=new V3(0,0,.6);this.yaw=.25;this.y=0;this.vy=0;this.speed=0;this.phase=Math.random()*6;this.air=false;this.pal=COAT[coat]||COAT.berry;this.coat=coat;
@@ -108,7 +110,7 @@ export class Pet{
     for(let i=0;i<=R;i++)for(let j=0;j<=Q;j++){const t=i/R,an=j/Q*TAU;tt.push(lerp(.6,-.02,smooth(.16,.5,t))+smooth(.62,.68,t)*.5+smooth(.8,1,t)*.25);re.push(t*1.3,Math.sin(an)*.13,Math.cos(an)*.13);sa.push(Math.sin(an),Math.cos(an),t*1.25,smooth(.7,.73,t)*smooth(.985,.95,t));sb.push(.15,99);if(i<R&&j<Q){const a=i*(Q+1)+j,b=a+Q+1;ix.push(a,a+1,b,b,a+1,b+1)}}
     for(const k of['position','normal','color'])tg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3));tg.setAttribute('seedA',new THREE.Float32BufferAttribute(sa,4));tg.setAttribute('seedB',new THREE.Float32BufferAttribute(sb,2));tg.setAttribute('rest',new THREE.Float32BufferAttribute(re,3));tg.setIndex(ix);tones.push([tg,tt]);this.tint(tg,tt);
     const tm=mesh(tg,M.skin);tm.frustumCulled=false;scene.add(tm);this.tail=[tm];if(!baby){const tf=this.shell(tg);tf.material=M.brush;tf.frustumCulled=false;scene.add(tf);this.tail.push(tf)}this.curve=new THREE.CatmullRomCurve3(this.chain);
-    this.side=Math.random()<.5?-1:1;this.T={};this.P={...EMPTY};this.look=null;this.sq=new Spring(220,13);this.wagT=Math.random()*9;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.hug=new Spring(150,9);this.hugT=0;this.kneadT=Math.random()*9;this.pop=new Spring(170,11,1);this.popT=1;this.quality(12)}
+    this.side=Math.random()<.5?-1:1;this.T={};this.P={...EMPTY};this.look=null;this.sq=new Spring(220,13);this.wagT=Math.random()*9;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.hug=new Spring(150,9);this.hugT=0;this.kneadT=Math.random()*9;this.hand=new V3();this.tip=null;this.pop=new Spring(170,11,1);this.popT=1;this.quality(12)}
   shell(g){const f=new THREE.Mesh(g,this.M.fuzz);f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
   quality(n){const c=this.baby?Math.round(n/2):n;for(const f of this.fuzz){f.count=Math.max(1,c);f.visible=c>0&&!f.off}}
   tint(g,t){const c=new THREE.Color(),{a,b,milk,cream}=this.pal,A=C(a),B=C(b),M=C(milk),K=C(cream),col=g.attributes.color,ao=g.userData.ao;for(let i=0;i<t.length;i++){const r=t[i];c.copy(K).lerp(M,smooth(-.12,.2,r)).lerp(A,smooth(.14,.28,r)).lerp(B,smooth(.5,1.2,r)*.6);const k=ao?ao[i]:1;col.setXYZ(i,c.r*k,c.g*k*(.92+.08*k),c.b*k)}col.needsUpdate=true}
@@ -165,6 +167,8 @@ export class Pet{
       // while she rolls over, a paw that would dip into the grass is lifted clear of it
       if(P.belly>.001){const F=this.flip,dip=.17*Math.sin(Math.min(1.57,Math.abs(F.rotation.z)))+.01-(F.position.y+_g.copy(_f).add(this.rig.position).multiply(F.scale).applyQuaternion(F.quaternion).y+this.root.position.y/Z-this.pos.y/Z);if(dip>0)_f.add(_g.set(0,dip,0).applyQuaternion(_r.copy(F.quaternion).invert()).divide(F.scale))}
       if(i===1&&P.paw>.001){_g.set(.36,.58+Math.sin(t*13)*.05*P.paw,.8);if(sit<.5)_g.y-=.17*(1-sit);if(this.baby)_g.y-=.07;_f.lerp(_g,P.paw);_r.setFromEuler(_e.set(-1.25,.1,0));_q.slerp(_r,P.paw)}
+      // a paw laid gently on somebody (hand is a place in the world)
+      if(i===1&&P.hold>.001){this.rig.worldToLocal(_g.copy(this.hand));_f.lerp(_g,P.hold);_r.setFromEuler(_e.set(-.35,0,0));_q.slerp(_r,P.hold)}
       _f.applyMatrix4(_i).sub(l.position);_q.premultiply(_r.copy(T3.quaternion).invert());_u.set(0,.12,-.015).applyQuaternion(_q);_g.copy(_f).add(_u);let L=_g.length();if(L>.72){_g.multiplyScalar(.72/L);_f.copy(_g).sub(_u);L=.72}
       paw.position.copy(_f);paw.quaternion.copy(_q);const k=Math.max(.42,L/.38),w=clamp(1/Math.sqrt(k),.88,1.12);limb.scale.set(w,k,w);limb.quaternion.setFromUnitVectors(DOWN,_g.normalize())});
     // head tracks what it cares about
@@ -177,8 +181,8 @@ export class Pet{
     if(!this.baby&&(this.flick=(this.flick??3)-dt)<0){this.flick=3.5+Math.random()*6;if(P.lie<.5||Math.random()<.4){const e=this.ears[Math.random()*2|0];e.z.v+=e.s*(4+Math.random()*3)}}
     if(!this.baby)for(const e of this.ears){e.o.rotation.z=-e.s*(.34+P.ear*.75)+e.z.step(clamp(yawV*.05,-.5,.5),dt);e.o.rotation.x=e.x.step(-.08-v*.09-clamp(this.vy*.07,-.6,.6)+P.ear*.25+Math.sin(t*1.3+e.s)*.03,dt)}
     // tail: springs that follow a held-up curl, or wrap round her on the floor. The first two points are part of her, so the base never drifts
-    this.wagT+=dt*(1.3+P.wag*1.5);const strut=A*(1-Math.max(sit,lie)),tr=strut*Math.max(run*.95,W.trot*.45)*(1-P.mast),mast=P.mast*(1-tr);const w=this._w||(this._w=new V3()),ch=this.chain,down=Math.max(sit,lie)*(1-free);this.root.updateMatrixWorld(true);for(let i=0;i<ch.length;i++){const k=i/(ch.length-1),wag=lerp(Math.sin(this.wagT-k*2.6)*Math.min(.42,.07+.1*P.wag),Math.sin(ph-k*1.6)*lerp(.17,.1,run)+Math.sin(this.wagT-k*2.6)*.05,strut)*k*1.4*(1-.6*mast),q0=TAIL[i],q1=STREAM[i],q2=MAST[i],q=_t.set(lerp(q0[0],q1[0],tr),lerp(q0[1],q1[1],tr),lerp(q0[2],q1[2],tr)).lerp(_u.set(...q2),mast).toArray(_ta);w.set(q[0]+wag*(1-down),q[1]-(i===1?.24:.1)*lie*(1-free),q[2]+(i===1?.02:.04)*lie);this.torso.localToWorld(w);
-      if(i>1&&down>.001){const c=CURL[i];_g.set(c[0]*this.side,c[1]+Math.max(0,wag)*.4,c[2]-(c[0]>.7?wag*.3:0));this.rig.localToWorld(_g);w.lerp(_g,down)}
+    this.wagT+=dt*(1.3+P.wag*1.5);const strut=A*(1-Math.max(sit,lie)),tr=strut*Math.max(run*.95,W.trot*.45)*(1-P.mast),mast=P.mast*(1-tr);const w=this._w||(this._w=new V3()),ch=this.chain,down=Math.max(sit,lie)*(1-free);this.root.updateMatrixWorld(true);for(let i=0;i<ch.length;i++){const k=i/(ch.length-1),wag=lerp(Math.sin(this.wagT-k*2.6)*Math.min(.42,.07+.1*P.wag),Math.sin(ph-k*1.6)*lerp(.17,.1,run)+Math.sin(this.wagT-k*2.6)*.05,strut)*k*1.4*(1-.6*mast),q0=TAIL[i],q1=STREAM[i],q2=MAST[i],q=_ta;_t.set(lerp(q0[0],q1[0],tr),lerp(q0[1],q1[1],tr),lerp(q0[2],q1[2],tr)).lerp(_u.set(...q2),mast);if(P.limp>.01)_t.lerp(_u.set(...HANG[i]),P.limp);_t.toArray(_ta);w.set(q[0]+wag*(1-down),q[1]-(i===1?.24:.1)*lie*(1-free),q[2]+(i===1?.02:.04)*lie);this.torso.localToWorld(w);
+      if(i>1&&down>.001){const c=CURL[i];_g.set(c[0]*this.side,c[1]+Math.max(0,wag)*.4,c[2]-(c[0]>.7?wag*.3:0));/* she can flick just the tip, for somebody to chase */if(i>3&&this.tip)_g.addScaledVector(this.tip,(i-3)/3);this.rig.localToWorld(_g);w.lerp(_g,down)}
       if(i&&P.tuck>.01){_g.set(TUCK[i][0]*this.side,TUCK[i][1],TUCK[i][2]);this.rig.localToWorld(_g);w.lerp(_g,P.tuck)}
       const a=i<2?1:1-Math.exp(-dt*(30-i*3.2));if(i<2||!(ch[i].distanceToSquared(w)<=4*Z*Z))ch[i].copy(w);else ch[i].lerp(w,a);
       if(i>1){const r=i>4?.17:.13;this.shut(ch[i],this.torso,.59*(1+.26*tm)+r,.455*(1+.2*tm)+r,.64*(1+.1*tm)+r);this.shut(ch[i],this.head,.8+r,.6+r,.63+r);ch[i].y=Math.max(ch[i].y,this.ground+(r+.02)*Z)}}

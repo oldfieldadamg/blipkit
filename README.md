@@ -11,7 +11,7 @@ Pick who is playing, then pick a pet. Every player has their own Blipkit, their 
 | Pet | |
 |---|---|
 | [![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/) | **Blipkit**, a chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up |
-| [![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/) | **Jambun**, a plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, build and decorate their houses, and make ice cream, cookies, cupcakes and shakes in the Berry Parlour. Fly the strawberry balloon to Wobble Island or to Yum-Yum Grove |
+| [![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/) | **Jambun**, a plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, watch her wash, cuddle, carry and tickle them (or ask for it with a picture button), build and decorate their houses, and make ice cream, cookies, cupcakes and shakes in the Berry Parlour. Fly the strawberry balloon to Wobble Island or to Yum-Yum Grove |
 | ![The lab pet](art/duck.webp) | **???**, a little duck made of floating pieces who lives in a lab. It eats berries, computer chips and lightning, and travels through the cables into the machines. It has no name until you give it one |
 
 **To take a photo of a pet in your own room:** tap **…** and then the camera. Drag the pet to move it, pinch to change its size, tap it for a new pose. Photos stay on the device; nothing is uploaded.
@@ -36,7 +36,7 @@ There is no build step. Serve the folder and open the address it prints:
 | Folder | What is in it |
 |---|---|
 | top level | The start page (`index.html`, `hub.js`, `hub.css`, `pals.js` for the players and their saves, `still.js` against page zoom and accidental exits) and Blipkit: `blip.html`, `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
-| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera), `sw.js` (offline play), `sync.js` and `family.js` (family codes) and `database.rules.json` (the rules of their Firebase Realtime Database; a change only counts once it is published in the Firebase console) |
+| `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `mama.js` (what Jambun and her kittens do together), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera), `sw.js` (offline play), `sync.js` and `family.js` (family codes) and `database.rules.json` (the rules of their Firebase Realtime Database; a change only counts once it is published in the Firebase console) |
 | `duck/` | ???, the lab pet (`duck.html`): `pal.js` and `toy.js` (the model), `alive.js` (how the pieces float), `lab.js` (the room), `play.js`, `sound.js`, `app.js` (`gifts.js`: one present for every heart: hats, toys and a new snack) |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
