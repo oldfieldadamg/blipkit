@@ -47,7 +47,7 @@ DECO.balloon={name:'Strawberry balloon',fixed:1,still:1,d:1,c:[],tall:5,make(g,P
   // a jetty out to it, with a lantern
   const j=new THREE.Group();for(let i=0;i<6;i++)j.add(bx(.98,.08,.24,i%2?'#f4cf9e':'#e6b27a',0,.02,1.02+i*.27,9));for(const s of[-1,1]){j.add(cy(.05,.06,.75,'#e6b27a',s*.5,.3,1.0),cy(.05,.06,.75,'#e6b27a',s*.5,.3,2.35),tube([[s*.5,.62,1],[s*.5,.5,1.7],[s*.5,.62,2.35]],.022,'#fff1e4'),ba(.075,'#ff8fae',s*.5,.7,1),ba(.075,'#ff8fae',s*.5,.7,2.35))}g.add(j);
   u.tick=(dt,t)=>{b.position.y=.12+Math.sin(t*.8)*.09;b.rotation.set(Math.sin(t*.6)*.018,Math.sin(t*.23)*.25,Math.cos(t*.7)*.018)}}};
-export const DOCK={garden:{x:-3.1,z:-10.15,r:.28,up:.55},'isle:play':{x:-3.9,z:-12.95,r:.3,up:.62},'isle:grove':{x:3.3,z:-12.4,r:-.26,up:.62}};
+export const DOCK={garden:{x:-3.8,z:-12.45,r:.28,up:.55},'isle:play':{x:-3.9,z:-12.95,r:.3,up:.62},'isle:grove':{x:3.3,z:-12.4,r:-.26,up:.62}};
 const moored=(D,k,parent)=>{const q=DOCK[k],u=new Piece(D,{k:'balloon',x:q.x,z:q.z,r:q.r,c:0,up:q.up},parent);u.isBalloon=true;const t=new THREE.Mesh(new THREE.CapsuleGeometry(1.25,3.2,4,12),new THREE.MeshBasicMaterial({visible:false}));t.position.y=2.4;u.o.add(t);return u};
 
 // a scatter of one shape, all drawn at once

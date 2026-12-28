@@ -1,7 +1,7 @@
 // Everything you can put in a house or the garden, and the business of moving it about.
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,smooth,rand,pick,Spring,se,surface,mat,mesh,canvasTex} from './util.js';
-import {height,inside,place,indoors,BED} from './world.js';
+import {height,inside,place,indoors,BED,R as R0} from './world.js';import {roomy} from './size.js';
 import {berry,berryGeo,berryMat,blossom,cap,slice,fuse,seedy,leafGeo,leafMat} from './berry.js';
 import {NEST,PATCH} from './home.js';
 import {COAT} from './pet.js';
@@ -98,7 +98,7 @@ export const DECO={
   cloudy:{wall:1,name:'Cloud friends',cost:2,w:.95,h:.4,y:2.3,make(g,P){for(const[X,Y,s,c]of[[-.45,.08,1,'#ffffff'],[.5,-.1,.75,P.l]]){for(const[x,y,r]of[[-.26,-.03,.16],[0,.06,.23],[.26,-.02,.17],[0,-.08,.2]])g.add(put(mesh(surface(se(r*s,r*s*.9,.09,2.3),18,14),M(c)),X+x*s,Y+y*s,.05));for(const q of[-1,1])g.add(ba(.022*s,'#4a1d33',X+q*.08*s,Y+.02*s,.145),ba(.026*s,'#ff9db0',X+q*.15*s,Y-.04*s,.13))}}},
   hatch:{wall:1,name:'Heart glass',cost:3,w:.55,h:.55,y:1.8,make(g,P){g.add(put(ext(heartShape(.5),.05,P.a,.05),0,0,0),live(mesh(new THREE.ShapeGeometry(heartShape(.42),20),new THREE.MeshStandardMaterial({color:'#dff1ff',metalness:1,roughness:.04,envMapIntensity:1.7}),0,.005,.105,false)),put(blossom(.1),.36,.4,.08,1.4,0,0))}}};
 
-export const GARDEN=()=>[{k:'litter',x:4.3,z:-1.15,r:-.8,c:0},{k:'lantern',x:1.9,z:4.1,r:.4,c:0},{k:'lantern',x:-3,z:5.6,r:2.4,c:2}];
+export const GARDEN=()=>roomy({garden:[{k:'litter',x:4.3,z:-1.15,r:-.8,c:0},{k:'lantern',x:1.9,z:4.1,r:.4,c:0},{k:'lantern',x:-3,z:5.6,r:2.4,c:2}]}).garden;
 
 // ---------- one thing in its place
 const see=g=>{const s=new Set();g.traverse(m=>{if(m.isMesh&&m.material.transparent&&!m.renderOrder)m.renderOrder=3;if(m.userData.live)s.add(m);else if(m.isMesh&&(m.material.metalness>.3||m.material.transparent))s.add(m)});return s};
@@ -125,7 +125,9 @@ export class Deco{
   open(data){this.pick(null);for(const u of this.inside||[])u.drop();this.inside=null;if(!data){this.list=this.garden;return}this.list=this.inside=[];this.data=data;for(const d of[...data.items,...data.walls])if(DECO[d.k])this.list.push(new Piece(this,d,this.room.g));for(const u of this.list){u.set();u.body(true)}}
   // an island keeps its things from one visit to the next
   openIsle(list){this.open(null);this.list=list;for(const u of list){u.crew?.clear();u.busy=null;u.set();u.body(true)}}
-  plant(list){this.gdata=list;this.list=this.garden=[];for(const d of list)if(DECO[d.k])this.garden.push(new Piece(this,d,this.out));for(const u of this.garden)u.body(true);this.mow()}
+  plant(list){this.gdata=list;this.list=this.garden=[];for(const d of list)if(DECO[d.k])this.garden.push(new Piece(this,d,this.out));for(const u of this.garden)this.unstick(u);for(const u of this.garden)u.body(true);this.mow()}
+  // something of the garden itself stands where this is: the nearest free spot will do
+  unstick(u){const d=u.data,x=d.x,z=d.z,L=this.walls(),at=()=>{u._c=null;return u.spots.every(c=>inside(c.x,c.z,c.r+.2)&&L.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>o.r+c.r-.08))};if(u.def.flat||at())return;for(let i=1;i<900;i++){const a=i*2.39996,r=.14*Math.sqrt(i);d.x=x+Math.sin(a)*r;d.z=z+Math.cos(a)*r;if(at()&&this.fits(u,.06)){d.x=+d.x.toFixed(3);d.z=+d.z.toFixed(3);u._c=null;u.set();return}}d.x=x;d.z=z;u._c=null}
   mow(){this.G.world.grass.mow?.(this.garden.flatMap(u=>u.def.flat||/litter|flowers|fountain/.test(u.data.k)?u.spots.map(c=>({...c,r:c.r+(u.def.flat?.22:.12)})):[]))}
   solids(big){const o=[];for(const u of this.list)if(!u.wall&&!u.held){o.push(...(u.def.flat?u.ring(u.def.hard):u.spots));if(big&&u.def.big)o.push(...u.big)}return o}
   step(x,z){let y=0;for(const u of this.list)if(u.def.flat&&!u.held)for(const c of u.spots){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r+.12)y=Math.max(y,(u.o.position.y-height(c.x,c.z)+u.def.flat)*smooth(c.r+.12,c.r-.06,d))}return y}
@@ -138,12 +140,12 @@ export class Deco{
     for(const c of u.spots){if(!inside(c.x,c.z,c.r+(place.room?.1:.5)-slack))return false;for(const o of this.hinder(u))if(Math.hypot(o.x-c.x,o.z-c.z)<o.r+c.r-slack)return false}return true}
   hinder(u){const o=[...this.walls()];for(const q of this.list)if(q!==u&&!q.wall){if(!!q.def.flat===!!u.def.flat)o.push(...q.spots,...(!u.def.flat&&q.def.solidMid?q.ring(q.def.solidMid):[]));else if(!u.def.flat&&q.def.hard)o.push(...q.ring(q.def.hard))}return o}
   // move as close to the finger as the room allows
-  move(u,x,z){const d=u.data,was={x:d.x,z:d.z,r:d.r};d.x=x;d.z=z;if(place.room&&!d.fix&&!u.def.flat&&Math.hypot(x,z)>place.room.r-u.def.d-1.1)d.r=Math.atan2(-x,-z);u._c=null;const H=this.hinder(u),lim=place.room?place.room.r-.1:9.2;for(let i=0;i<14;i++){let px=0,pz=0;for(const c of u.spots){const m=Math.hypot(c.x,c.z),k=m+c.r-lim;if(k>0){px-=c.x/m*k;pz-=c.z/m*k}for(const o of H){const dx=c.x-o.x,dz=c.z-o.z,q=Math.hypot(dx,dz)||.01,n=o.r+c.r+.02-q;if(n>0){px+=dx/q*n;pz+=dz/q*n}}}if(!px&&!pz)break;d.x+=px*.7;d.z+=pz*.7;u._c=null}if(!this.fits(u,.06))Object.assign(d,was);u._c=null;u.set()}
+  move(u,x,z){const d=u.data,was={x:d.x,z:d.z,r:d.r};d.x=x;d.z=z;if(place.room&&!d.fix&&!u.def.flat&&Math.hypot(x,z)>place.room.r-u.def.d-1.1)d.r=Math.atan2(-x,-z);u._c=null;const H=this.hinder(u),lim=place.room?place.room.r-.1:R0;for(let i=0;i<14;i++){let px=0,pz=0;for(const c of u.spots){const m=Math.hypot(c.x,c.z),k=m+c.r-lim;if(k>0){px-=c.x/m*k;pz-=c.z/m*k}for(const o of H){const dx=c.x-o.x,dz=c.z-o.z,q=Math.hypot(dx,dz)||.01,n=o.r+c.r+.02-q;if(n>0){px+=dx/q*n;pz+=dz/q*n}}}if(!px&&!pz)break;d.x+=px*.7;d.z+=pz*.7;u._c=null}if(!this.fits(u,.06))Object.assign(d,was);u._c=null;u.set()}
   slide(u,a,y){const d=u.data,was={a:d.a,y:d.y};d.y=clamp(y,u.def.h+.3,HIGH-u.def.h-.12);d.a=a;if(!this.fits(u)){d.y=was.y;if(!this.fits(u)){d.a=was.a;d.y=clamp(y,u.def.h+.3,HIGH-u.def.h-.12);if(!this.fits(u))Object.assign(d,was)}}u.set()}
   // can a grown-up cat walk up to it (from most sides, so it works for all of them)? Otherwise it had better stand somewhere else
   reach(u){if(u.wall||!u.def.use||u.def.flat)return true;const d=u.data,L=[...this.walls(),...this.solids()],R=Math.max(...u.spots.map(c=>Math.hypot(c.x-d.x,c.z-d.z)+c.r))+.5;let n=0;for(let i=0;i<8;i++){const x=d.x+Math.sin(d.r+i*.785)*R,z=d.z+Math.cos(d.r+i*.785)*R;if(inside(x,z,.95)&&L.every(c=>Math.hypot(c.x-x,c.z-z)>c.r+.45)){n++;if(i<2||i>6)n++}}return n>2}
   // put something new where there is space for it
-  place(k,near){const f=DECO[k],data=f.wall?{k,a:0,y:f.y,c:0}:{k,x:0,z:0,r:0,c:0},u=new Piece(this,data,place.room?this.room.g:this.out);u._c=null;let ok=false;
+  place(k,near){const f=DECO[k],data=f.wall?{k,a:0,y:f.y,c:0}:{k,x:0,z:0,r:0,c:0,...(place.room?{}:{w:1})},u=new Piece(this,data,place.room?this.room.g:this.out);u._c=null;let ok=false;
     if(f.wall){const c=this.G.camera.position,b=Math.atan2(-c.x,-c.z);for(let i=0;i<60&&!ok;i++)for(const y of[f.y,1.3,1.9,2.5,2.9]){data.a=b+(i%2?-1:1)*Math.ceil(i/2)*.105;data.y=clamp(y,f.h+.3,HIGH-f.h-.12);if(this.fits(u)){ok=true;break}}}
     else for(let i=0;i<340&&!ok;i++){const a=i*2.39996,r=.32*Math.sqrt(i);data.x=near.x+Math.sin(a)*r;data.z=near.z+Math.cos(a)*r;u._c=null;if(place.room)data.r=Math.hypot(data.x,data.z)>1.4?Math.atan2(-data.x,-data.z):0;else data.r=Math.atan2(this.G.camera.position.x-data.x,this.G.camera.position.z-data.z);u._c=null;ok=this.fits(u)&&(i>239||this.reach(u))}
     if(!ok){u.drop();return null}this.list.push(u);(place.room?(f.wall?this.data.walls:this.data.items):this.gdata).push(data);u.set();u.body(true);if(!place.room)this.mow();return u}

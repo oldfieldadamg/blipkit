@@ -69,7 +69,7 @@ export function petals(n,tree,ground){const pos=instancedArray(n,'vec4'),vel=ins
     const d=p.xz.sub(U.pet.xz),l=length(d).add(.01),sp=length(U.petV),k=smoothstep(1,.2,l).mul(smoothstep(1.4,.2,abs(p.y.sub(U.pet.y)))).mul(clamp(sp.sub(.8),0,5)).toVar();
     a.addAssign(vec3(d.x.div(l).mul(6),9,d.y.div(l).mul(6)).add(U.petV.mul(1.5)).mul(k));
     const nv=v.xyz.add(a.mul(U.dt)).mul(exp(U.dt.mul(-1.25))).toVar();nv.assign(mix(nv,nv.mul(vec3(.86,0,.86)),low.mul(step(k,.02))));
-    const np=p.xyz.add(nv.mul(U.dt)).toVar();const out=step(9.4,length(np.xz));np.y.assign(mix(max(np.y,g),np.y,out));
+    const np=p.xyz.add(nv.mul(U.dt)).toVar();const out=step(11.8,length(np.xz));np.y.assign(mix(max(np.y,g),np.y,out));
     const age=p.w.sub(U.dt).toVar(),dead=max(step(age,0),step(np.y,-3));
     p.assign(mix(vec4(np,age),vec4(spawn(),float(16).add(v.w.mul(22))),dead));v.assign(vec4(mix(nv,vec3(0),dead),v.w))})().compute(n);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.034,0,0,-.012,.021,0,.022,.02,0,.032,0,0,.022,-.02,0,-.012,-.021,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1],3));g.setIndex([0,1,5,1,2,5,2,4,5,2,3,4]);const m=new THREE.MeshLambertNodeMaterial({side:THREE.DoubleSide}),p=pos.element(instanceIndex),v=vel.element(instanceIndex);
@@ -78,7 +78,7 @@ export function petals(n,tree,ground){const pos=instancedArray(n,'vec4'),vel=ins
   const o=new THREE.Mesh(g,m);o.count=n;o.frustumCulled=false;o.layers.set(LAYER);return{mesh:o,init,compute:run}}
 
 // ---- fireflies by night, floating pollen by day
-export function motes(n){const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),a=H(1).mul(6.283),r=H(2).sqrt().mul(9.5),t=U.t.mul(H(3).mul(.5).add(.25));
+export function motes(n){const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),a=H(1).mul(6.283),r=H(2).sqrt().mul(11.9),t=U.t.mul(H(3).mul(.5).add(.25));
   const c=vec3(cos(a).mul(r).add(sin(t.mul(1.3).add(H(4).mul(9))).mul(.8)),H(5).mul(H(5)).mul(3.4).add(.2).add(sin(t.mul(1.9).add(a)).mul(.3)),sin(a).mul(r).add(cos(t.mul(1.1).add(H(6).mul(9))).mul(.8)));
   const look=normalize(cameraPosition.sub(c)),rt=normalize(cross(vec3(0,1,0),look)),up=cross(look,rt),blink=pow(sin(U.t.mul(H(7).mul(1.6).add(.6)).add(H(8).mul(20))).mul(.5).add(.5),3),sz=mix(float(.018),float(.026),U.night).mul(H(9).add(.5)).mul(smoothstep(1,3.5,length(cameraPosition.sub(c))));
   m.positionNode=c.add(rt.mul(positionGeometry.x).add(up.mul(positionGeometry.y)).mul(sz));const d=length(positionGeometry.xy);

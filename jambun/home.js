@@ -1,14 +1,15 @@
 // Strawberry houses, the berry patch, and the leafy nest where kitties come from.
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,smooth,rand,Spring,se,surface,mat,mesh,bake} from './util.js';
+import {WIDE} from './size.js';
 import {berry,berryGeo,berryMat,blossom,cap,slice,fuse,leafGeo,leafMat} from './berry.js';
-export const NEST={x:-1.7,z:-3.1},PATCH={x:-6.15,z:1.15,w:1.35,d:1.55};
+export const NEST={x:-1.7*WIDE,z:-3.1*WIDE},PATCH={x:-6.15*WIDE,z:1.15*WIDE,w:1.35,d:1.55};
 // each step adds a building and beds for two more kitties
 export const HOMES=[
   {id:'cottage',name:'Cottage',x:3.5,z:-4.1,yaw:-.42,r:1.55,tall:3,cost:0,paint:0},
   {id:'nursery',name:'Nursery',x:.75,z:-5.7,yaw:-.05,r:1.05,tall:2,cost:8,paint:1},
   {id:'tower',name:'Berry tower',x:6.35,z:-3.55,yaw:-.75,r:1,tall:4,cost:15,paint:0},
-  {id:'play',name:'Playhouse',x:-1.9,z:-6.5,yaw:.12,r:.95,tall:2.4,cost:25,paint:0}];
+  {id:'play',name:'Playhouse',x:-1.9,z:-6.5,yaw:.12,r:.95,tall:2.4,cost:25,paint:0}].map(h=>({...h,x:h.x*WIDE,z:h.z*WIDE}));
 export const beds=n=>n*2;
 // colours to paint a house: body, shade, top
 export const PAINT=[{name:'Strawberry',a:'#f0435d',b:'#c91f42',t:'#ff7d86',door:'#ff7f9b'},{name:'Pink',a:'#ff8db0',b:'#f0668f',t:'#ffc0d2',door:'#f0668f'},{name:'Cream',a:'#ffece6',b:'#ffd3d0',t:'#fffaf6',door:'#ff9dbb'},{name:'Honey',a:'#ffd568',b:'#f0a93c',t:'#ffeeb4',door:'#ffb347'},{name:'Mint',a:'#97e2bb',b:'#5fc496',t:'#cdf6df',door:'#6fd0a4'},{name:'Sky',a:'#93cff7',b:'#5fa9e6',t:'#cfeafd',door:'#74b9f0'},{name:'Lavender',a:'#c3a8f5',b:'#9a7ae0',t:'#e6dafd',door:'#b190ef'},{name:'Chocolate',a:'#8f5747',b:'#643528',t:'#ad7765',door:'#c98a6d'}];
