@@ -107,7 +107,7 @@ export class Shop{
     const bub=this.bub=new THREE.Group(),w=new THREE.MeshBasicMaterial({color:'#fffaf4'}),disc=(r,x,y,z=0)=>{const m=mesh(new THREE.CircleGeometry(r,40),w,x,y,z,false);bub.add(m)};disc(.52,0,0);disc(.1,-.44,-.44);disc(.055,-.6,-.6);const rim=mesh(new THREE.RingGeometry(.5,.55,44),new THREE.MeshBasicMaterial({color:'#ff8fae'}),0,0,.002,false);bub.add(rim);this.want=new THREE.Group();this.want.position.set(0,-.36,.32);bub.add(this.want);bub.visible=false;this.g.add(bub);this.bs=new Spring(170,11,0)}
   get steps(){return MAKER[this.m].steps}
   spot(v=new V3()){return v.set(0,Y0+.4,Z0)}
-  open(){this.g.visible=true;this.wait=1.2;this.asked=this.G.star;this.had=new Map();this.cur=null;this.order=null;this.bub.visible=false;this.fresh(this.m)}
+  open(){this.g.visible=true;this.wait=1.2;this.asked=this.G.star;this.had=new Map();this.cur=null;this.order=null;this.bub.visible=false;if(this.any)this.draw();else this.fresh(this.m)}
   close(){this.g.visible=false;this.cur=null;this.asked=null;this.order=null;this.baking=0;this.ov.visible=false;this.tidy();if(this.meal){this.g.remove(this.meal);this.meal=null}}
   // every maker keeps its own half-made thing on the side
   swap(m){if(m===this.m||this.baking)return;const K=this.kept||(this.kept={});K[this.m]={c:this.c,s:this.step};this.m=m;const o=K[m];if(o){this.c=o.c;this.step=o.s;this.draw()}else this.fresh(m)}
@@ -134,6 +134,8 @@ export class Shop{
   invent(){const n=this.G.save.served||0,m=n<2?'ice':pick(Object.keys(MAKER)),p={},o=s=>pick(Object.keys(MAKER[m].steps[s].opts).filter(k=>k!=='none')),some=k=>n>=k&&Math.random()<.7;
     if(m==='ice'){p.base=o('base');p.scoop=Array.from({length:n<1?1:n<4?2:Math.ceil(rand(3))},()=>o('scoop'));if(some(3))p.sauce=o('sauce')}else if(m==='cookie'){p.shape=o('shape');p.dough=o('dough');p.bake=1;p.icing=o('icing')}else if(m==='cake'){p.base=o('base');p.dough=o('dough');p.bake=1;p.icing=o('icing')}else{p.base=o('base');p.fill=o('fill');p.cream=n<6?'white':o('cream')}
     if(some(5))p.spr=o('spr');if(n<1||Math.random()<.8)p.top=o('top');return{m,p}}
+  // what to press next to make what was ordered: another maker {m}, another step {s}, or it is done {go}
+  hint(){const o=this.order,b=this.cur;if(!o||!b||b.k!==2||this.baking)return null;if(o.m!==this.m)return{m:o.m};const p=o.p,q=this.c.p,K=Object.keys(this.steps);for(const s of K){if(s==='bake'?!q.bake:s==='scoop'?(q.scoop?.length||0)<p.scoop.length:p[s]&&p[s]!=='none'&&q[s]!==p[s])return s===this.step?null:{s}}return this.ready?{go:1}:null}
   score(a,b){if(a.m!==b.m)return 0;let n=0,k=0;for(const s in b.p){if(s==='bake')continue;if(s==='scoop'){for(let i=0;i<Math.max(b.p.scoop.length,a.p.scoop.length);i++){n++;if(a.p.scoop[i]===b.p.scoop[i])k++}}else{n++;if((a.p[s]||'none')===b.p[s])k++}}return k/n}
   serve(){const b=this.cur,G=this.G;if(this.baking)return;if(!this.ready){G.say(this.any?'It is not ready yet!':'Make something yummy first!');sfx.aww();return}if(!b||b.k!==2){G.say('Somebody is coming to the counter!');return}
     this.tidy();if(this.meal)this.g.remove(this.meal);this.had.set(b,(this.had.get(b)||0)+1);this.mark=this.score(this.c,this.order);const d=this.at.children[0];this.at.remove(d);this.meal=d;d.scale.setScalar(.92);d.position.copy(this.at.position);this.g.add(d);this.served=this.c;this.eat=nibble(d,this.c);b.k=3;b.t=0;b.d.n=-1;this.bs.v=-3;this.done=true;sfx.ding();G.save.served=(G.save.served||0)+1;this.fresh();G.trayNow()}

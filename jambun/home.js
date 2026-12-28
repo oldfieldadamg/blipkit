@@ -53,7 +53,7 @@ export function buildNest(scene,W,height){const y=height(NEST.x,NEST.z),g=new TH
   // the two ears of whoever is inside, and the flower it all begins with
   const ears=[-1,1].map(s=>{const e=new THREE.Group(),q=(w,h,d,c,z)=>mesh(surface(u=>{const p=se(w,h,d,2)(u),t=clamp((p.y+h)/(2*h));p.x*=1.15-.95*t;p.y+=h*.8;return p},18,14),c,0,0,z);e.add(q(.15,.17,.07,leafMat('#ef4660'),0),q(.09,.11,.035,leafMat('#ffb3c2'),.052));e.position.set(s*.25,.36,.1);e.rotation.set(.12,s*.25,-s*.42);b.add(e);return e});
   const bud=new THREE.Group(),bl=blossom(.27);bl.rotation.x=.55;bl.position.y=.34;bud.add(mesh(new THREE.CylinderGeometry(.022,.03,.34,10),leafMat(),0,.17,0),bl);bud.position.y=.12;g.add(bud);let shown=-1;const N=W.nest={g,b:spin,p:new V3(NEST.x,y+.65,NEST.z),grow:0,on:false,sp:new Spring(110,7,0),nudge:0,beat:0,ears:new Spring(140,8,0),bud:new Spring(120,9,0)};
-  W.nestUp=(dt,t)=>{N.nudge=Math.max(0,N.nudge-dt*1.6);if(N.on&&N.grow<1)N.grow=Math.min(1,N.grow+dt/20);const G=N.grow,s=Math.max(.01,N.sp.step(N.on&&G>.16?.2+.8*smooth(.1,1,G):0,dt));spin.scale.setScalar(s);spin.visible=s>.02;
+  W.nestUp=(dt,t)=>{N.nudge=Math.max(0,N.nudge-dt*1.6);if(N.on&&N.grow<1&&!N.wait)N.grow=Math.min(1,N.grow+dt/20);const G=N.grow,s=Math.max(.01,N.sp.step(N.on&&G>.16?.2+.8*smooth(.1,1,G):0,dt));spin.scale.setScalar(s);spin.visible=s>.02;
     const f=Math.max(.01,N.bud.step(N.on&&G<.19?.5+3.4*G:0,dt));bud.scale.setScalar(f);bud.visible=f>.03;bud.rotation.z=Math.sin(t*2)*.08;
     // every step of the way is worth a little cheer
     const beat=N.on?[.16,.33,.5,.68,.82,1].filter(q=>G>=q).length:0;if(beat>N.beat){N.sp.v+=2.2;N.nudge=Math.max(N.nudge,.7);N.onBeat?.(beat)}N.beat=beat;
