@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {Fn,uniform,uniformArray,instancedArray,instanceIndex,positionLocal,positionGeometry,positionWorld,normalView,normalWorld,normalLocal,positionViewDirection,cameraPosition,output,vertexColor,transformNormalToView,hash,Loop,varying,reflector,pass,screenUV,screenCoordinate,mx_noise_float,vec2,vec3,vec4,float,int,color,mix,smoothstep,sin,cos,exp,min,max,abs,dot,length,normalize,cross,clamp,fract,floor,pow,step,atan,select,acos} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
+import {K,L,floorAO,tintAO,grade} from './look.js';
 
 export const U={t:uniform(0),dt:uniform(.016),night:uniform(0),pet:uniform(new THREE.Vector3()),petV:uniform(new THREE.Vector3()),prism:uniform(0),freeze:uniform(0),sun:new THREE.Vector3(-.55,.42,-.72).normalize()};
 const PUSH=12,push=uniformArray(Array.from({length:PUSH},()=>new THREE.Vector4(0,-99,0,0)),'vec4');
@@ -14,7 +15,7 @@ export function vinyl(o={},rim=.3,skin=false){const{vertexColors,paint,...p}=o,m
   let c=vertexColors?vertexColor().rgb:null;if(paint)c=paint(c);
   if(skin){c=c||uniform(m.color);const lum=dot(c,vec3(.3,.59,.11)),rb=cos(vec3(0,.33,.67).add(U.t.mul(.35)).add(positionWorld.y.mul(.9)).mul(6.283)).mul(.45).add(.55);c=mix(mix(c,rb.mul(lum.mul(.75).add(.45)),U.prism),vec3(.55,.85,1).mul(lum.mul(.7).add(.4)),U.freeze)}
   if(c)m.colorNode=c;const base=c||uniform(m.color),r=pow(float(1).sub(clamp(dot(normalView,positionViewDirection),0,1)),3);
-  m.outputNode=vec4(output.rgb.add(base.mul(.6).add(.25).mul(r).mul(rim)),output.a);return m}
+  const day=U.night.mul(.75).oneMinus();m.outputNode=vec4(output.rgb.add(base.mul(.6).add(mix(float(.06),float(.25),K.glow)).mul(r).mul(rim).mul(mix(float(.55),float(1),K.glow))).add(K.rimC.mul(base.mul(.7).add(.3)).mul(r).mul(max(dot(normalWorld,K.back).mul(.6).add(.4),0)).mul(K.rim).mul(day).mul(.6)),output.a);return m}
 
 // ---- leaves and flowers: instanced shapes that sway, lit softly from above
 export function swayMat(o,amt,up=.75){const m=new THREE.MeshLambertNodeMaterial(o),p=positionLocal,w=sin(U.t.mul(1.7).add(p.x.mul(.8)).add(p.z.mul(.6))).mul(.7).add(sin(U.t.mul(3.3).add(p.x.mul(2.1)).add(p.z)).mul(.3));
@@ -52,12 +53,12 @@ export function grass(list){const my=fields++*1e-6,n=list.length/8,A=new Float32
   const lean=s.xy.add(vec2(.62,.36).mul(gust.mul(gust).mul(.75).add(flut))).add(vec2(cos(b.w),sin(b.w)).mul(.2)),L=min(length(lean),1.4),h=k.w;
   const across=vec2(sin(b.w).negate(),cos(b.w)).mul(positionGeometry.x).mul(float(.021)).mul(float(1).sub(pow(t,2.2)).add(.04));
   m.positionNode=vec3(b.x.add(lean.x.mul(t).mul(t).mul(h).mul(.85)).add(across.x),b.y.add(h.mul(t).mul(float(1).sub(L.mul(L).mul(t).mul(.36)))),b.z.add(lean.y.mul(t).mul(t).mul(h).mul(.85)).add(across.y));
-  const shine=varying(gust.mul(gust)),tt=varying(t),kc=varying(k.rgb);
-  m.colorNode=kc.mul(mix(vec3(.4,.5,.42),vec3(1.12,1.1,.92),tt)).add(vec3(.3,.34,.1).mul(shine).mul(tt).mul(tt).mul(.55));m.normalNode=transformNormalToView(vec3(0,1,0));
+  const shine=varying(gust.mul(gust)),tt=varying(t),kc=varying(k.rgb),ao=varying(floorAO(b.xyz.add(vec3(0,.04,0))));
+  m.colorNode=kc.mul(mix(vec3(.4,.5,.42),vec3(1.12,1.1,.92),tt)).add(vec3(.3,.34,.1).mul(shine).mul(tt).mul(tt).mul(.55)).mul(tintAO(ao));m.normalNode=transformNormalToView(vec3(0,1,0));
   const o=new THREE.Mesh(g,m);o.count=n;o.frustumCulled=false;o.receiveShadow=true;o.layers.set(LAYER);
   // cut the blades under furniture, and let them grow back when it moves
   const tall=new Float32Array(n);for(let i=0;i<n;i++)tall[i]=B[i*4+3];const L4=look.value.array;
-  return{mesh:o,compute:step1,n,mow(list){for(let i=0;i<n;i++){const x=A[i*4],z=A[i*4+2];let h=tall[i];for(const c of list){const d=(x-c.x)**2+(z-c.z)**2;if(d<c.r*c.r){h=0;break}}L4[i*4+3]=h}look.value.needsUpdate=true}}}
+  const rgb=B.slice();return{mesh:o,compute:step1,n,dim(f){for(let i=0;i<n;i++){const k=1-(1-f(A[i*4],A[i*4+2]))*.8;for(let j=0;j<3;j++)L4[i*4+j]=rgb[i*4+j]*k}look.value.needsUpdate=true},mow(list){for(let i=0;i<n;i++){const x=A[i*4],z=A[i*4+2];let h=tall[i];for(const c of list){const d=(x-c.x)**2+(z-c.z)**2;if(d<c.r*c.r){h=0;break}}L4[i*4+3]=h}look.value.needsUpdate=true}}}
 
 // ---- petals: fall, tumble, settle, and get kicked up by a running fox-kit
 export function petals(n,tree,ground){const pos=instancedArray(n,'vec4'),vel=instancedArray(n,'vec4');
@@ -112,9 +113,9 @@ export function burst(n){const S=new Float32Array(n*4),K=new Float32Array(n*4),s
 
 // ---- final picture: glow, sun shafts, gentle grade
 export function finish(renderer,scene,camera){const post=new THREE.PostProcessing(renderer),sp=pass(scene,camera),tex=sp.getTextureNode(),glow=bloom(tex,.42,.35,1),sunUV=uniform(new THREE.Vector2(.5,.9)),shaft=uniform(0),dither=fract(sin(dot(screenCoordinate.xy,vec2(12.9898,78.233))).mul(43758.5453));
-  const rays=Fn(()=>{const at=screenUV.toVar(),stepv=sunUV.sub(at).mul(.94/16),sum=vec3(0).toVar();at.addAssign(stepv.mul(dither));Loop(16,({i})=>{const c=tex.sample(clamp(at,.001,.999)).rgb;sum.addAssign(max(min(c,vec3(1.6)).sub(.8),0).mul(float(1).sub(float(i).div(20))));at.addAssign(stepv)});return sum.div(16).mul(shaft)})();
-  const full=()=>{const c=tex.rgb.add(glow.rgb).add(rays),v=smoothstep(1.25,.45,length(screenUV.sub(.5).mul(vec2(1,1.05)).mul(1.5)));return vec4(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.07).mul(mix(float(.8),float(1),v)),1)};
-  const light=()=>vec4(tex.rgb.add(glow.rgb),1);post.outputNode=full();const v=new THREE.Vector3();
-  return{post,glow,set(q){post.outputNode=q?full():light();post.needsUpdate=true},track(night,k=1){v.copy(camera.position).addScaledVector(U.sun,60).project(camera);const front=v.z<1,far=Math.max(Math.abs(v.x),Math.abs(v.y));sunUV.value.set(v.x*.5+.5,.5-v.y*.5);shaft.value=front?Math.max(0,1-Math.max(0,far-1)/1.6)*(1-night)*1.1:0;glow.strength.value=(.2+night*.16)*k}}}
+  const rays=Fn(()=>{const at=screenUV.toVar(),stepv=sunUV.sub(at).mul(.94/16),sum=vec3(0).toVar();at.addAssign(stepv.mul(dither));Loop(16,({i})=>{const c=tex.sample(clamp(at,.001,.999)).rgb;sum.addAssign(max(min(c,vec3(1.6).add(K.ray).sub(.8)).sub(K.ray),0).mul(float(1).sub(float(i).div(20))));at.addAssign(stepv)});return sum.div(16).mul(shaft)})();
+  const full=()=>{const c=grade(tex.rgb.add(glow.rgb).add(rays)),v=smoothstep(1.25,.45,length(screenUV.sub(.5).mul(vec2(1,1.05)).mul(1.5)));return vec4(c.mul(mix(float(.8),float(1),v)),1)};
+  const light=()=>vec4(grade(tex.rgb.add(glow.rgb)),1);post.outputNode=full();const v=new THREE.Vector3();
+  return{post,glow,set(q){post.outputNode=q?full():light();post.needsUpdate=true},track(night,k=1){v.copy(camera.position).addScaledVector(U.sun,60).project(camera);const front=v.z<1,far=Math.max(Math.abs(v.x),Math.abs(v.y));sunUV.value.set(v.x*.5+.5,.5-v.y*.5);shaft.value=front?Math.max(0,1-Math.max(0,far-1)/1.6)*(1-night)*L.shaft:0;glow.strength.value=(.2+night*.16)*k}}}
 
 export function bubbleMat(){const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false}),f=float(1).sub(abs(dot(normalView,positionViewDirection))),c=cos(vec3(0,.33,.67).add(f.mul(1.4)).add(positionLocal.y.mul(.4)).add(U.t.mul(.12)).mul(6.283)).mul(.4).add(.65),h=smoothstep(.93,.97,dot(normalView,normalize(vec3(-.45,.6,.65))));m.colorNode=c.add(h.mul(1.6));m.opacityNode=clamp(pow(f,2.2).mul(.8).add(.08).add(h.mul(.9)),0,1);return m}

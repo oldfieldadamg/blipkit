@@ -6,6 +6,7 @@ import {berry,blossom,fuse,leafGeo,leafMat} from './berry.js';
 import {DECO,Piece,bx,cy,to,ba,la,put,bry,tube,heartShape,ext,live,M,disc,thin} from './deco.js';
 import {Way} from './way.js';
 import * as gfx from './gfx.js';
+import {floorMat} from './look.js';
 import {Fn,positionWorld,floor,fract,abs,max,min,mix,step,smoothstep,fwidth,mod,vec2,vec3,sin,sqrt,select,uniform,length,float} from 'three/tsl';
 const C=h=>new THREE.Color(h),v3=h=>{const c=C(h);return vec3(c.r,c.g,c.b)},a=new V3();
 const wavy=(R,k)=>an=>R*(1+.02*Math.sin(an*3+k)+.014*Math.sin(an*5+k*2)),edge=(R,h,r)=>h-.7*smooth(.93,1.03,r/R)**2;
@@ -65,7 +66,7 @@ export class Isles{
   enter(id){const q=this.now=this.done[id];q.g.visible=true;this.deco.openIsle(q.list);if(q.grass){const w=this.W.grass;q.grass.mesh.count=Math.floor(q.grass.n*Math.min(1,w.mesh.count/w.n))}return q}
   leave(){if(this.now){this.now.g.visible=false;this.now=null}}
   update(dt,t,n){this.now?.tick?.(dt,t,n)}
-  base(P,g,geo,m,pal,depth){const top=new THREE.Mesh(geo,m);top.receiveShadow=true;g.add(top);const b=new THREE.Mesh(this.W.make.under(P.rim,depth,P.r,72,pal),this.W.make.rock);b.position.y=-.72;g.add(b);return top}
+  base(P,g,geo,m,pal,depth){const top=new THREE.Mesh(geo,floorMat(m));top.receiveShadow=true;g.add(top);const b=new THREE.Mesh(this.W.make.under(P.rim,depth,P.r,72,pal),this.W.make.rock);b.position.y=-.72;g.add(b);return top}
 
   // ---------- Wobble Island: a padded play mat on an ice-cream cone
   play(P){const g=new THREE.Group(),geo=ground(P,150,50,(c,x,z,t)=>c.setRGB(smooth(.955,.985,t),0,0)),deco=new THREE.Group();this.base(P,g,geo,mat({vertexColors:true,paint:quilt,roughness:.95,envMapIntensity:.35},0),['#eeb673','#f8d29c','#dd9450','#ff9dbb'],8);g.add(deco);

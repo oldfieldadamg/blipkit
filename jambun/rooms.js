@@ -1,6 +1,7 @@
 // Inside the strawberry houses: one round room, open towards you like a doll's house, that takes on each house's look.
 import * as THREE from 'three';
-import {positionWorld,cameraPosition,dot,normalize,uniform,mix,vec3,texture,uv} from 'three/tsl';
+import {float,smoothstep,length,positionWorld,cameraPosition,dot,normalize,uniform,mix,vec3,texture,uv} from 'three/tsl';
+import {floorMat} from './look.js';
 import {TAU,V3,clamp,lerp,smooth,seeded,se,surface,mat,mesh,canvasTex} from './util.js';
 import {berry,berryGeo,berryMat,blossom,seedy,fuse,leafGeo,leafMat} from './berry.js';
 export const HIGH=3.3;
@@ -57,7 +58,7 @@ export class Room{
   build({r,wall,floor,skin={},door=2.42,windows=[1.35,-1.25],high=HIGH}){this.g.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose()});this.g.clear();this.r=r;this.far=[];this.holes=[];const g=this.g;
     const prof=[];for(let i=0;i<=14;i++){const y=i/14*high;prof.push(new THREE.Vector2(this.rAt(y),y))}
     const wt=this.tex(WALLS,wall,r,high),ft=this.tex(FLOORS,floor,r);this.wallM||(this.wallM=new THREE.MeshStandardNodeMaterial({map:wt,side:THREE.BackSide,roughness:.9,envMapIntensity:.35}));const w=mesh(new THREE.LatheGeometry(prof,96),this.wallM,0,0,0,false);w.receiveShadow=true;g.add(w);this.wall=w;
-    this.floorM||(this.floorM=new THREE.MeshStandardNodeMaterial({map:ft,roughness:.6,envMapIntensity:.45}));const f=mesh(new THREE.CircleGeometry(r+.1,96).rotateX(-Math.PI/2),this.floorM,0,0,0,false);f.receiveShadow=true;g.add(f);this.floor=f;
+    this.floorM||(this.floorM=floorMat(new THREE.MeshStandardNodeMaterial({map:ft,roughness:.6,envMapIntensity:.45}),mix(float(.55),float(1),smoothstep(0,.16,length(uv().sub(.5)).sub(.5).negate()))));const f=mesh(new THREE.CircleGeometry(r+.1,96).rotateX(-Math.PI/2),this.floorM,0,0,0,false);f.receiveShadow=true;g.add(f);this.floor=f;
     // below the floor, the rest of the strawberry
     const by=2.5,bowl=mesh(seedy(surface(d=>{const p=se(1,1,1,2)(d);p.y=Math.min(0,p.y);const t=-p.y,k=(r+.2)*Math.cos(Math.asin(Math.min(1,t))**1.25);const a=Math.atan2(p.x,p.z);return new V3(Math.sin(a)*k,-.12-t*by,Math.cos(a)*k)},90,60,(p,n,c)=>c.set(skin.col||'#f0435d').lerp(new THREE.Color(skin.deep||'#c91f42'),smooth(0,-by,p.y)*.7)),r,by*1.6,p=>p.y<-.3?1:0,.32),berryMat(),0,0,0,false);const still=new THREE.Group();still.add(bowl);
     const lip=mesh(new THREE.TorusGeometry(r+.12,.13,12,110).rotateX(Math.PI/2),mat({color:'#fff1e4',roughness:.5},.3),0,-.1,0,false);still.add(lip);g.add(still);fuse(still);still.traverse(o=>o.castShadow=false);
