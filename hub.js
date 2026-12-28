@@ -9,7 +9,7 @@ const who=i=>{const w=read(WHO,i)||{};return{name:typeof w.name==='string'?w.nam
 const petsOf=i=>[read(BLIP,i),load(keyOf(ROOT,i)),read(DUCK,i)].filter(s=>s?.met).map(s=>String(s.name));
 // a player without a name goes by the first pet's name, so everybody finds the right picture
 const called=i=>who(i).name||petsOf(i)[0]||'';
-const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=x=>STEPS.filter(s=>(x||0)>=s).length||1;
+const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],need=l=>STEPS[l]??1400+(l-10)*340,level=(x,most=1e9)=>{let l=1;while(l<most&&(x||0)>=need(l))l++;return l},part=(x,l)=>Math.max(0,Math.min(1,((x||0)-need(l-1))/(need(l)-need(l-1))));
 const HEART='<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M24 42C-10 20 8-6 24 9 40-6 58 20 24 42Z"/></svg>';
 // ---------- the household (jambun/house.js), looked after from here: no game is being played on this page
 const none={d:null,cloud:null,drop(){},keep(){},stop(){},get code(){return null}};settle();const house=new House(ROOT,'jambun',-1,none,{mine:()=>null,ahead:false,playing:()=>false,send:async()=>{}});
@@ -18,7 +18,7 @@ const show=n=>{$('kids').hidden=n!=='kids';$('home').hidden=n!=='home'};
 function kids(){const L=players();at=null;$('people').innerHTML=L.map(i=>{const w=who(i);return`<button class="kid" data-i="${i}" aria-label="${esc(called(i)||'Player '+(i+1))}">${pic(w.pic)}<b>${esc(called(i))}</b></button>`}).join('')+(L.length<MOST?'<button class="kid new" id="fresh" aria-label="New player"><span class="ava"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round" d="M24 8v32M8 24h32"/></svg></span><b></b></button>':'');
   for(const b of $('people').querySelectorAll('[data-i]'))b.onclick=()=>home(+b.dataset.i);if($('fresh'))$('fresh').onclick=()=>edit(-1);show('kids')}
 function home(i){at=i;store(ROOT+'-who',i);const w=who(i),J=load(keyOf(ROOT,i)),B=read(BLIP,i),D=read(DUCK,i);$('me').innerHTML=pic(w.pic);$('hi').textContent=w.name?`Hi, ${w.name}!`:'Pick a pet!';
-  for(const[id,s,n]of[['p-blip',B,'Blipkit'],['p-jam',J,'Jambun'],['p-duck',D,'???']])$(id).querySelector('span').innerHTML=`${s?.met?`<i>${HEART}<em>${level(s.xp)}</em></i>`:''}<b>${esc(s?.met&&typeof s.name==='string'?s.name.slice(0,12):n)}</b>`;show('home')}
+  for(const[id,s,n]of[['p-blip',B,'Blipkit'],['p-jam',J,'Jambun'],['p-duck',D,'???']])$(id).querySelector('span').innerHTML=`${s?.met?`<i style="--p:${Math.round(100-100*part(s.xp,level(s.xp,id==='p-jam'?11:1e9)))}%">${HEART}${HEART}<em>${level(s.xp,id==='p-jam'?11:1e9)}</em></i>`:''}<b>${esc(s?.met&&typeof s.name==='string'?s.name.slice(0,12):n)}</b>`;show('home')}
 for(const b of document.querySelectorAll('.pet'))b.onclick=()=>{if(busy||at==null)return;busy=true;store(ROOT+'-who',at);try{sessionStorage.setItem('pets','1');sessionStorage.removeItem(ROOT+'-new')}catch{}const g=$('go');g.style.cssText=b.style.cssText;g.classList.add('on');setTimeout(()=>location.href=b.dataset.to,320)};
 $('me').onclick=()=>{if(!busy)kids()};
 // ---------- cards

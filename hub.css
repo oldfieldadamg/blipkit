@@ -27,3 +27,4 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;padding:
 @media(min-width:740px) and (min-height:640px){main{padding:26px 30px 28px;gap:24px}.round{width:76px;height:76px}.round>svg{width:42px;height:42px}#me{width:84px;height:84px}.kid{font-size:28px;width:220px}.kid .ava{width:180px}.pet{border-radius:44px}.pet span{height:66px;border-radius:33px;font-size:32px;left:18px;bottom:18px}#kinbox{width:540px;padding:32px 34px 24px;font-size:20px}#kinbox button{font-size:21px;min-height:60px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 html,body,button{touch-action:pan-x pan-y}
+.pet i svg:first-child{fill:#f7b3c4}.pet i svg:nth-child(2){clip-path:inset(var(--p,0%) 0 0 0)}.pet i em{text-shadow:0 1px 2px #8a1238aa}

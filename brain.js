@@ -3,7 +3,7 @@ import {TAU,V3,clamp,lerp,damp,rand,pick,angDiff,smooth} from './util.js';
 import {height,inside,BED,POND} from './world.js';
 import {FRUIT} from './items.js';
 import {sfx,beat} from './audio.js';
-export const TRICK={spin:{name:'Spin',lv:1,len:1.1},wave:{name:'Wave',lv:1,len:2.4},roll:{name:'Roll over',lv:2,len:1.7},flip:{name:'Backflip',lv:3,len:1.3},dance:{name:'Dance',lv:4,len:5},pixel:{name:'Pixel hop',lv:5,len:2.1}};
+export const TRICK={spin:{name:'Spin',lv:1,len:1.1},wave:{name:'Wave',lv:1,len:2.4},roll:{name:'Roll over',lv:2,len:1.7},flip:{name:'Backflip',lv:3,len:1.3},dance:{name:'Dance',lv:4,len:5},pixel:{name:'Pixel hop',lv:5,len:2.1},tornado:{name:'Tornado',lv:7,len:2.2},rainbow:{name:'Rainbow',lv:9,len:2.4},fire:{name:'Fireworks',lv:11,len:3.6}};
 const a=new V3(),b=new V3();
 export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this.idleKind='look';this.awake=0;this.cool={};this.hint=0}
   go(s,d={}){this.s=s;this.t=0;this.d=d;this.k=0}
@@ -96,6 +96,9 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     else if(n==='flip'){p.look=null;if(t<.3){T.y=-.08;T.pitch=.12;p.mood='focus'}else{if(!this.k){this.k=1;p.jump(6.2);sfx.boing()}const q=clamp((t-.36)/.68);p.flipA=-q*q*(3-2*q)*TAU}}
     else if(n==='dance'){if(!G.music&&!this.k){this.k=1;G.playTune(true)}this.dance(dt);if(e>=1&&!G.music)G.playTune(false)}
     else if(n==='pixel'){if(!this.k){this.k=1;for(let i=0;i<40;i++){const x=rand(-4,3),z=rand(-1.5,4.5);if(Math.hypot(x-p.pos.x,z-p.pos.z)>2&&G.solids().every(c=>Math.hypot(c.x-x,c.z-z)>c.r+.8)){this.d.x=x;this.d.z=z;break}}this.d.x??=0;this.d.z??=1;sfx.glitch();G.fx.scatter(p.pos,a.set(this.d.x,height(this.d.x,this.d.z),this.d.z));p.popT=0}if(t>.35&&this.k===1){this.k=2;p.pos.x=this.d.x;p.pos.z=this.d.z;p.ground=undefined}if(t>.95&&this.k===2){this.k=3;p.popT=1;p.pop.v=9;sfx.yip()}p.mood='star'}
+    else if(n==='tornado'){p.look=null;const q=e*e*(3-2*e);p.spin=q*TAU*6;T.y=.55*Math.sin(e*Math.PI);T.ear=.8;p.mood='star';if(!this.k){this.k=1;sfx.whoosh()}if(this.k===1&&t>1){this.k=2;sfx.whoosh()}if(Math.random()<dt*34){const r=t*13;p.bodyPos(a);a.x+=Math.cos(r)*.75;a.z+=Math.sin(r)*.75;G.fx.emit(pick(['spark','star']),a,1,{spread:.1,size:.2,up:1.2})}}
+    else if(n==='rainbow'){if(!this.k){this.k=1;p.fxPrism=12;sfx.level();p.jump(4)}T.sit=t>.9?1:0;T.hx=-.2;p.mood='star';if(Math.random()<dt*16)G.fx.emit(pick(['star','spark','heart']),p.bodyPos(a),1,{spread:.8,size:.22,up:1.3})}
+    else if(n==='fire'){T.sit=1;T.paw=Math.sin(t*9)>0?1:.4;T.hx=-.35;p.mood='star';const k=Math.floor(t/.36);if(k!==this.k&&t<3.2){this.k=k;(k%2?sfx.pop:sfx.star)();p.headPos(a);a.x+=rand(-1.3,1.3);a.y+=rand(.7,1.5);a.z+=rand(-.5,.3);G.fx.emit(['star','heart','spark'][Math.max(0,k)%3],a,9,{spread:.06,out:1.9,up:.5,g:1.1,size:.24,life:1.1})}}
     if(e>=1)fin()}
   eat(i){i.held=false;i.carried=true;this.go('eat',{item:i})}
   ate(type){const G=this.G,S=G.save,F=FRUIT[type],p=this.pet,fav=S.fav===type;S.eaten[type]=(S.eaten[type]||0)+1;G.gain(fav?14:7,{food:F.food,fun:F.fun+(fav?12:0),rest:F.rest||0});G.fx.emit('heart',p.headPos(a),fav?12:4,{out:.8});if(fav){sfx.love();G.say(S.foundFav?`${F.name}! The best one!`:`${S.name} LOVES ${F.name}! That's the favourite!`);S.foundFav=true}else G.say(F.note);G.fruitChanged?.();this.go('effect',{type})}

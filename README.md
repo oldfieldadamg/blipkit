@@ -35,7 +35,7 @@ There is no build step. Serve the folder and open the address it prints:
 |---|---|
 | top level | The start page (`index.html`, `hub.js`, `hub.css`, `pals.js` for the players and their saves, `still.js` against page zoom) and Blipkit: `blip.html`, `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js` |
 | `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera), `sw.js` (offline play), `sync.js` and `family.js` (family codes) and `database.rules.json` (the rules of their Firebase Realtime Database; a change only counts once it is published in the Firebase console) |
-| `duck/` | ???, the lab pet (`duck.html`): `pal.js` and `toy.js` (the model), `alive.js` (how the pieces float), `lab.js` (the room), `play.js`, `sound.js`, `app.js` |
+| `duck/` | ???, the lab pet (`duck.html`): `pal.js` and `toy.js` (the model), `alive.js` (how the pieces float), `lab.js` (the room), `play.js`, `sound.js`, `app.js` (`gifts.js`: one present for every heart: hats, toys and a new snack) |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
 

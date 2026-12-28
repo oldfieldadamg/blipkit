@@ -6,8 +6,8 @@ export const ROOT='jambun-1',[BLIP,DUCK,WHO]=ALSO;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:null;
 export const now=()=>{let w=0;try{w=+localStorage.getItem(ROOT+'-who')|0}catch{}return Math.min(MOST-1,Math.max(0,w))},keyFor=(k,i=now())=>keyOf(k,i);
 export const read=(k,i)=>obj(json(keyOf(k,i))),write=(k,i,o)=>{try{localStorage.setItem(keyOf(k,i),JSON.stringify(o))}catch{}};
-// friendship never goes down, everything else comes from whoever played last
-const num=v=>Number.isFinite(v)?v:0,join=(a,b)=>{a=obj(a);b=obj(b);if(!a||!b)return a||b;const[n,o]=num(a.at)>=num(b.at)?[a,b]:[b,a],r={...n};if('xp'in n||'xp'in o)r.xp=Math.max(num(n.xp),num(o.xp));if(n.met||o.met)r.met=true;return r};
+// friendship and presents never go down, everything else comes from whoever played last
+const num=v=>Number.isFinite(v)?v:0,join=(a,b)=>{a=obj(a);b=obj(b);if(!a||!b)return a||b;const[n,o]=num(a.at)>=num(b.at)?[a,b]:[b,a],r={...n};for(const k of['xp','got'])if(k in n||k in o)r[k]=Math.max(num(n[k]),num(o[k]));if(n.met||o.met)r.met=true;return r};
 // a place that is in use has a kitten's save, even before the kitten was met: that is what the household counts
 export function settle(){for(let i=0;i<MOST;i++){const s=load(keyOf(ROOT,i)),more=ALSO.some(k=>k===WHO?read(k,i):read(k,i)?.met);if(!s&&more)write(ROOT,i,{name:'Jambun',kits:[],at:Date.now(),met:false,pal:1});else if(s&&!s.pal&&(s.met||more))write(ROOT,i,{...s,pal:1})}}
 export const players=()=>Array.from({length:MOST},(_,i)=>i).filter(i=>begun(load(keyOf(ROOT,i))));
