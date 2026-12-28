@@ -33,20 +33,26 @@ export function merge(base,mine,theirs){base=roomy(base);mine=roomy(mine);theirs
   return o}
 
 // ---------- the cloud
+const urlOf=(code,doc,q)=>`${CLOUD.at}/families/${code}/${doc}.json?${[CLOUD.q,q].filter(Boolean).join('&')}`;
+// null when there is nothing; throws when there is no connection
+export async function getDoc(code,doc,ms=9000,last){const r=await fetch(urlOf(code,doc),{cache:'no-store',keepalive:!!last,signal:AbortSignal.timeout(ms)});if(!r.ok)throw new Error('cloud '+r.status);const q=await r.json();if(!q)return null;const o=clean(q.save);if(!plain(o))throw new Error('odd entry');return{o,v:q.v}}
+// v: the number of the entry this replaces, or nothing for the first one. The rules only take the next number, so the answer
+// is false when somebody else was quicker. A plain POST, because the browser would ask first for anything else and that is too slow when the game is being closed
+export async function putDoc(code,doc,o,v,last){const r=await fetch(urlOf(code,doc,'x-http-method-override=PUT&print=silent'),{method:'POST',keepalive:!!last,headers:{'content-type':'text/plain'},body:JSON.stringify({v:(v||0)+1,save:JSON.stringify(o)}),...(last?{}:{signal:AbortSignal.timeout(9000)})});
+  if(r.ok)return(v||0)+1;if(r.status===401||r.status===403)return false;throw new Error('cloud '+r.status)}
 export class Share{
-  constructor(key,game){this.k=key+'-share';this.game=game;try{this.d=JSON.parse(localStorage.getItem(this.k))}catch{}if(!good(this.d?.code||''))this.d=null;this.cloud=null;this.busy=null;this.seen=0}
+  constructor(key,game){this.k=key+'-share';this.game=game;try{this.d=JSON.parse(localStorage.getItem(this.k))}catch{}if(!good(this.d?.code||'')||this.d.off)this.d=null;this.cloud=null;this.busy=null;this.seen=0}
   static get on(){return!!CLOUD.at}
   get code(){return Share.on&&this.d?.code||null}
   keep(){try{this.d?localStorage.setItem(this.k,JSON.stringify(this.d)):localStorage.removeItem(this.k)}catch{}}
-  start(code,base){this.d={code,base,dev:newCode().slice(0,6),n:0};this.cloud=null;this.keep()}
-  stop(){this.d=null;this.cloud=null;this.keep()}
-  url(code,q){return`${CLOUD.at}/families/${code}/${this.game}.json?${[CLOUD.q,q].filter(Boolean).join('&')}`}
-  // null when nobody lives at this code; throws when there is no connection
-  async get(code=this.code,ms=9000,last){const r=await fetch(this.url(code),{cache:'no-store',keepalive:!!last,signal:AbortSignal.timeout(ms)});if(!r.ok)throw new Error('cloud '+r.status);const q=await r.json();if(!q)return null;const save=clean(q.save);if(!usable(save))throw new Error('odd save');return{save,v:q.v}}
-  // v: the number of the save this replaces, or nothing for the first one. The rules only take the next number, so the answer
-  // is false when somebody else was quicker. A plain POST, because the browser would ask first for anything else and that is too slow when the game is being closed
-  async put(code,save,v,last){const r=await fetch(this.url(code,'x-http-method-override=PUT&print=silent'),{method:'POST',keepalive:!!last,headers:{'content-type':'text/plain'},body:JSON.stringify({v:(v||0)+1,save:JSON.stringify(save)}),...(last?{}:{signal:AbortSignal.timeout(9000)})});
-    if(r.ok)return(v||0)+1;if(r.status===401||r.status===403)return false;throw new Error('cloud '+r.status)}
+  // g: which of the household's games this is (house.js)
+  start(code,base,g='0'){this.d={code,g,base,dev:newCode().slice(0,6),n:0};this.cloud=null;this.keep()}
+  // logged out: remembers which game it was
+  stop(){const d=this.d;this.drop();if(d)try{localStorage.setItem(this.k,JSON.stringify({...d,off:1}))}catch{}}
+  drop(){this.d=null;this.cloud=null;this.keep()}
+  get doc(){const g=this.d?.g;return!g||g==='0'?this.game:`${this.game}-${g}`}
+  async get(code=this.code,ms,last){const q=await getDoc(code,this.doc,ms,last);if(!q)return null;if(!usable(q.o))throw new Error('odd save');return{save:q.o,v:q.v}}
+  put(code,save,v,last){return putDoc(code,this.doc,save,v,last)}
   // a send whose answer never came back (the game was closed): did it arrive?
   settle(){const p=this.d.wait;if(!p)return;if(this.cloud?.save.by?.[this.d.dev]===p.n)this.d.base=p.base;delete this.d.wait}
   // send what changed here and take in what changed elsewhere. Gives the joined save

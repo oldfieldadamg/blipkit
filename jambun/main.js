@@ -18,7 +18,7 @@ import * as phys from './physics.js';
 import {pushers,finish,burst,ripple} from './gfx.js';
 const {Thing}=phys;
 import * as audio from './audio.js';
-import {Share,pack,differs,merge,good,tidy as asCode,newCode,clean} from './sync.js';import {familyCard,ago} from './family.js';import {which,keyOf,untouched,gamesCard} from './saves.js';import {keeper} from './keep.js';
+import {Share,pack,differs,merge,good,tidy as asCode,newCode,clean} from './sync.js';import {familyCard,ago} from './family.js';import {which,keyOf,untouched,gamesCard,tidyUp,wipe as throwAway} from './saves.js';import {House} from './house.js';import {keeper} from './keep.js';
 const {sfx}=audio,$=i=>document.getElementById(i),TEST=/jambun-test/.test(location.pathname)||/[?&]test\b/.test(location.search),ROOT=TEST?'jambun-test':'jambun-1',SLOT=which(ROOT),KEY=keyOf(ROOT,SLOT),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- saved progress: always in this browser, and with a family code online too (sync.js)
@@ -39,20 +39,25 @@ let S=fresh();try{// the test release starts from a copy of the real save, and n
 const share=new Share(KEY,TEST?'jambun-test':'jambun');let frozen=false,moved=false;
 // kittens need something to be told apart by, whatever they are called
 const tagged=()=>{for(const k of S.kits=S.kits||[])k.id=k.id||newCode().slice(0,8)};tagged();
-if(S._f){if(Share.on&&good(S._f)&&!share.code)share.start(S._f,pack(S));delete S._f}
+if(S._f){if(Share.on&&good(S._f)&&!share.code)share.start(S._f,pack(S),S._g);delete S._f;delete S._g}
 // what came from the cloud becomes this device's save. Whom she plays with, and the sound switch, stay as they were here
 const take=(q,own=S)=>{const who=own.kits?.[(own.star|0)-1]?.id,o={...sane(JSON.parse(JSON.stringify(q))),sound:own.sound!==false};delete o.by;o.star=who?o.kits.findIndex(k=>k.id===who)+1:0;return o};
+// was she played with here since the last time online? (house.js wants to know, and the next line sends it)
+const ahead=!!share.code&&(!share.d.base||differs(pack(S),pack(sane(JSON.parse(JSON.stringify(share.d.base))))));
 if(share.code)try{const r=await Promise.race([share.sync(pack(S),{fetch:true,ms:3000}),new Promise(r=>setTimeout(r,3200))]);if(r){moved=S.met&&differs(r,pack(S));S=take(r);share.adopt(S);localStorage.setItem(KEY,JSON.stringify(S))}}catch{}
 {const h=clamp((Date.now()-S.at)/36e5,0,72);S.food=Math.max(18,S.food-h*9);S.fun=Math.max(18,S.fun-h*9);S.rest=Math.min(100,S.rest+h*14)}
 const left=[];
+const house=new House(ROOT,TEST?'jambun-test':'jambun',SLOT,share,{mine:()=>S,ahead,playing:()=>begun&&Date.now()-backAt>2e4,send:()=>send()});tidyUp(ROOT);
 const store=()=>{if(frozen)return;S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 try{window.claude?.hot?.snapshot?.(()=>({S}))}catch{}
 setInterval(store,4000);addEventListener('pagehide',()=>{store();upload()});
 // anything new goes up within a quarter of a minute, the rest now and then, and once more when the game is put away
-let sentAt=Date.now(),hidAt=0;const upload=()=>{if(share.code&&S.met&&!frozen&&share.cloud)share.sync(pack(S),{last:true}).catch(()=>{})},send=()=>{store();sentAt=Date.now();return share.sync(pack(S))};
-setInterval(()=>{if(!share.code||!S.met||frozen||document.hidden)return;const w=Date.now()-sentAt;if(w>18e4||w>15e3&&(!share.d.base||differs(pack(S),share.d.base)))send().catch(()=>{})},5000);
+let sentAt=Date.now(),hidAt=0,backAt=0;const upload=()=>{if(share.code&&S.met&&!frozen&&share.cloud)share.sync(pack(S),{last:true}).catch(()=>{})},send=()=>{store();sentAt=Date.now();return share.sync(pack(S))};
+// all the household's games on this device, and all of this device's games in the household
+let strip=()=>{};async function tend(){if(!house.code||frozen||!Share.on)return;try{const r=await house.tend();if(r.lost&&!frozen){frozen=true;share.drop();throwAway(ROOT,SLOT);$('wipe').classList.add('on');location.reload();return}if(r.news)strip()}catch{}}
+setInterval(()=>{if(house.code&&S.met&&!share.code&&!house.full&&!frozen&&!document.hidden&&Date.now()-house.at>15e3)tend();if(!share.code||!S.met||frozen||document.hidden)return;const w=Date.now()-sentAt;if(w>18e4||w>15e3&&(!share.d.base||differs(pack(S),share.d.base)))send().catch(()=>{})},5000);
 // back after a while: if the cats were played with somewhere else in the meantime, fetch them and start again from there
-async function refetch(){if(!share.code||frozen||!S.met)return;try{store();const r=await share.sync(pack(S),{fetch:true});if(!r||frozen||!differs(r,pack(S)))return;start(merge(share.d.base,pack(S),r),r)}catch{}}
+async function refetch(){tend();if(!share.code||frozen||!S.met)return;try{store();const r=await share.sync(pack(S),{fetch:true});if(!r||frozen||!differs(r,pack(S)))return;start(merge(share.d.base,pack(S),r),r)}catch{}}
 function start(q,base){const o=take(q);frozen=true;if(base)share.adopt(base);localStorage.setItem(KEY,JSON.stringify(o));try{sessionStorage.setItem('jambun-moved','1')}catch{}$('wipe').classList.add('on');setTimeout(()=>location.reload(),calm?60:450)}
 const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=()=>{let l=1;while(l<STEPS.length&&S.xp>=STEPS[l])l++;return l};
 
@@ -496,17 +501,17 @@ requestAnimationFrame(t=>{last=t;frame(t)});
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;add.hidden=false});addEventListener('appinstalled',()=>{add.hidden=true});if(!alone&&(apple||/Android/.test(ua)))add.hidden=false;if(TEST)add.remove();
  const here=location.pathname+location.search,shut=()=>{$('how').hidden=true;history.replaceState(null,'',here)};
  add.onclick=async()=>{if(ask){ask.prompt();const r=await ask.userChoice.catch(()=>0);ask=null;if(r?.outcome==='accepted')add.hidden=true;return}store();
-   if(apple){document.querySelector('link[rel=manifest]')?.remove();const o={...S,pantry:(S.pantry||[]).map(q=>({...q,i:null}))};history.replaceState(null,'',here+'#s='+encodeURIComponent(btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(share.code?{...o,_f:share.code}:o))))))}
+   if(apple){document.querySelector('link[rel=manifest]')?.remove();const o={...S,pantry:(S.pantry||[]).map(q=>({...q,i:null}))};history.replaceState(null,'',here+'#s='+encodeURIComponent(btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(share.code?{...o,_f:share.code,_g:share.d.g}:o))))))}
    $('steps').innerHTML=(apple?['Tap the <b>Share</b> button <svg viewBox="0 0 24 24"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5v11h14V10h-2"/></svg> in Safari','Choose <b>Add to Home Screen</b>','Tap <b>Add</b>, then open Jambun from the new picture']:['Open the browser menu <b>⋮</b>','Choose <b>Add to Home screen</b> or <b>Install app</b>','Open Jambun from the new picture']).map(t=>`<li>${t}</li>`).join('');$('how').hidden=false};$('howok').onclick=shut;
  if(!TEST&&('serviceWorker'in navigator&&/^https:$/.test(location.protocol)||window.DEMO_SW))keeper({playing:()=>begun,show(t,ok){const e=$('koff');e.hidden=false;e.textContent=t;e.className=ok?'ok':''}})}
 // ---------- the same cats on every device
-if(Share.on){const B=KEY+'-before',before=()=>{try{const o=JSON.parse(localStorage.getItem(B));return o?.kits?o:null}catch{return null}},kin=familyCard({share,save:()=>S,send,face:FACE,before,sound:n=>n==='mew'?sfx.mew(2):sfx.star(),
-  use(q,c){store();if(S.met)localStorage.setItem(B,JSON.stringify(S));share.start(c,null);start(q,q)},restore(){const o=before();if(!o)return;localStorage.removeItem(B);share.stop();S.sound=S.sound!==false;start(o)}});
- const kept=()=>{const c=share.code;$('same').textContent=c?'Family code':'Log in';$('ksave').className=c&&!share.d.ok?'':'ok';$('ksave').textContent=!c?'Saves by itself on this device':share.d.ok?`Saved online ${ago(share.d.ok)}`:'Not saved online yet'};kept();setInterval(()=>{if(!$('start').classList.contains('gone'))kept()},1500);$('same').hidden=false;$('same').onclick=()=>{sfx.ui();kin.open()};const h=location.hash.match(/^#f=([A-Za-z0-9-]+)/);if(h){history.replaceState(null,'',location.pathname+location.search);if(asCode(h[1])!==share.code)kin.open(asCode(h[1]))}}
-// ---------- several games on one device, and starting over
-{const card=gamesCard({root:ROOT,slot:SLOT,face:FACE,keep:store,leave(){store();upload();frozen=true},forget:()=>share.stop(),sound:n=>n==='mew'?sfx.mew(2):sfx.star()});$('games').onclick=()=>{sfx.ui();card.open()};
- // thrown away in another window: this one must not write it back
- addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null&&!frozen){frozen=true;location.reload()}})}
+const cards=n=>n==='mew'?sfx.mew(2):sfx.star(),leave=()=>{store();upload();frozen=true};let kin=null;
+const shelf=gamesCard({root:ROOT,slot:SLOT,face:FACE,keep:store,leave,online:Share.on,code:()=>house.code,gone:i=>house.forget(i),tend,family:()=>kin.open(),sound:cards});strip=shelf.fresh;$('games').onclick=()=>{sfx.ui();shelf.open();tend()};
+if(Share.on){kin=familyCard({house,share,save:()=>S,send,face:FACE,sound:cards,use(code,found){leave();const i=house.move(code,found);if(found.length)try{sessionStorage.setItem('jambun-moved','1')}catch{}shelf.go(i)}});
+ const kept=()=>{const c=house.code,l=share.code;$('same').textContent=c?'Family code':'Log in';$('ksave').className=l&&!share.d.ok?'':'ok';$('ksave').textContent=!c||house.full?'Saves by itself on this device':!l?'Logged in with your family code':share.d.ok?`Saved online ${ago(share.d.ok)}`:'Not saved online yet'};kept();setInterval(()=>{if(!$('start').classList.contains('gone'))kept()},1500);$('same').hidden=false;$('same').onclick=()=>{sfx.ui();kin.open()};const h=location.hash.match(/^#f=([A-Za-z0-9-]+)/);if(h){history.replaceState(null,'',location.pathname+location.search);if(asCode(h[1])!==house.code)kin.open(asCode(h[1]))}
+ tend()}
+// thrown away in another window: this one must not write it back
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null&&!frozen){frozen=true;location.reload()}});
 // tablets and phones: no page zoom, no text callouts, no stuck touches when the screen turns or the app is left
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if((e.touches.length>1||G.held||press&&press.y-e.touches[0].clientY>Math.max(8,Math.abs(e.touches[0].clientX-press.x))&&/fruit|toy/.test(tab))&&e.cancelable)e.preventDefault()},{passive:false});
@@ -533,5 +538,5 @@ document.addEventListener('touchmove',e=>{if((e.touches.length>1||G.held||press&
   // impatient fingers tap again and again. If the button has changed under the finger meanwhile, the extra taps are not for the new one
   if(n-lastUp.t<400){if(b){const k=b.id||b.dataset.k||b.dataset.t||b.dataset.id||b.dataset.c||b.dataset.i||b.textContent;if(k!==lastTap.k&&again(lastUp.x,lastUp.y,b.querySelector('em')?2600:tab[1]===':'&&b.closest('#tray,#sub')?240:700))return stop(e);tapped(lastUp.x,lastUp.y,k)}else if(again(lastUp.x,lastUp.y))stop(e)}},true)}
 function letGo(){for(const id of[...ptr.keys()]){squish.lift(id);const p=ptr.get(id);if(p.own)p.own.holding=false;if(p.piece&&p.drag)deco.settle(p.piece);ptr.delete(id)}if(hug){hug.own.holding=false;hug.own.pet.hugT=hug.own.hugK=0;hug=null}if(G.held){const t=G.held;G.held=null;t.held=false;t.launch({x:0,y:0,z:0},{x:0,y:0,z:0})}press=null;pinch=0}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){letGo();store();upload();hidAt=Date.now()}else if(Date.now()-hidAt>4000)refetch()});addEventListener('blur',letGo);addEventListener('orientationchange',()=>{letGo();setTimeout(size,250)});visualViewport?.addEventListener('resize',()=>{if(innerWidth!==vw||innerHeight!==vh)size()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){letGo();store();upload();hidAt=Date.now()}else if(Date.now()-hidAt>4000){backAt=Date.now();refetch()}});addEventListener('blur',letGo);addEventListener('orientationchange',()=>{letGo();setTimeout(size,250)});visualViewport?.addEventListener('resize',()=>{if(innerWidth!==vw||innerHeight!==vh)size()});
 window.blipkit={relook,quality,wishNow:k=>{wish=k;W.firstElementChild.src=k==='pet'?PAT:icons[k];W.hidden=false;wishT=9},hit:(x,y,n)=>hit(x,y,n),get gate(){return gate?.id},roof:(x,y)=>{aim(x,y);const m=ray.intersectObjects([...world.homes.filter(h=>h.on).map(h=>h.g),world.shop.g],true)[0];return!!m},view,share,get isles(){return isles},rideNow,go:id=>go(id),mine:(c,p)=>{S.pantry=S.pantry||[];S.pantry.push({c,n:'x',i:'x'});return serveOut('y:'+(S.pantry.length-1),p)},letGo,rescue,shop,treat,picture,MAKER,visit,choose,touchPiece,deco,room,buy,get where(){return where},get sel(){return sel},subs,tray:()=>tray(),setStar,get star(){return star},here,kinds:{fruit:Object.keys(FRUIT),toy:Object.keys(TOY),hat:Object.keys(STYLE),home:Object.keys(HOMEI),deco:Object.keys(DECO).filter(k=>DECO[k].tab||DECO[k].wall),isle:isles?['play','grove','skelter','racer','castle','trio','cups','saw','rocker','hoops','scotch','melon',...isles.tastes,'teapot','pancakes','banana']:[],opt:Object.entries(MAKER).flatMap(([m,o])=>Object.entries(o.steps).flatMap(([s,q])=>Object.keys(q.opts).filter(k=>k!=='none'&&(m==='ice'||!/^(sauce|spr|top)$/.test(s)||k==='face')).map(k=>`${m}-${s}-${k}`)))},family,get tab(){return tab},wear:(i,k)=>{wear(family()[i],k)},hatch,build2,squish,skin,ptr,ANTIC,G,pet,brain,step,cam,look,renderer,world,snap,quality,real,render:()=>draw(),use:(t,k)=>{tab=t;tray();use(k)},level};
