@@ -33,6 +33,8 @@ export const S={
  bubble(){const b=make(.8);[0,.09,.16,.27,.34,.45].forEach((t,i)=>hit(b,t,380+i*70,{amp:.32,d:.1,dec:16,idx:.3,ratio:1,bend:1.1}));return fin(echo(b,.09,.3,.25),.45)},
  plasma(){const b=make(1.2);[84,91,87,94,89,96].forEach((n,i)=>hit(b,i*.075,N(n),{amp:.22,d:.45,dec:6,idx:3,ratio:3.01}));hiss(b,0,.6,2200,4400,{amp:.12,gate:45,dec:3});return fin(echo(b,.11,.42,.36),.45)},
  swap(){const b=make(1.1);arp(b,0,[72,76,79,83,84,88,91,95,96],.04,{amp:.24,d:.3,dec:9,idx:1.5,ratio:2});say(b,.36,.26,[1100,1560],{v:'ui',vib:.02,amp:.4});return fin(echo(b),.55)},
+ // C D E F G for the songs: a bell with its little voice on top
+ ...Object.fromEntries([72,74,76,77,79].map((n,i)=>['n'+i,()=>{const b=make(.75);hit(b,0,N(n+12),{amp:.34,d:.45,dec:7,idx:1.4,ratio:2});say(b,.01,.26,[N(n),N(n)],{v:'ua',vib:.012,amp:.42,step:0});return fin(echo(b,.12,.3,.24),.5)}])),
  ...Object.fromEntries([72,74,76,79,81].map((n,i)=>['key'+i,()=>{const b=make(.5);hit(b,0,N(n+12),{amp:.4,d:.3,dec:9,idx:1.7,ratio:2});return fin(echo(b,.1,.3,.25),.42)}]))};
 // a gentle eight bar loop for the lab, 112 beats a minute
 export const BAR=60/112*4;export function tune(){const L=BAR*8,b=make(L+1),q=60/112,ch=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]];for(let k=0;k<8;k++){const c=ch[k>>1],t=k*BAR;[0,1.5,2,3.5].forEach((s,i)=>hit(b,t+s*q,N(c[i===3?2:0]-12),{amp:.34,d:.3,dec:6,idx:.9,ratio:1}));for(let i=0;i<8;i++)hit(b,t+i*q/2,N(c[[0,2,1,3,2,3,1,2][i]]+12),{amp:.10+.03*(i%4===0),d:.35,dec:8,idx:1.2,ratio:2});for(let i=0;i<4;i++)hiss(b,t+(i+.5)*q,.04,5200,5200,{amp:.05,dec:60})}

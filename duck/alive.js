@@ -28,9 +28,11 @@ export class Alive{constructor(k,z={}){this.crit=k;this.N=Object.keys(k.parts);t
   step(dt){const k=this.crit;this.t+=dt;const t=this.t;for(const m in MOOD)this.w[m]=damp(this.w[m]||0,m===this.mood?1:0,m==='wow'||this.mood==='wow'?22:7,dt);
    for(const n of this.N){const p=this.p[n];p.tx.set(0,0,0);p.tr.set(0,0,0);p.gx=p.gy=0}let sum=0;for(const m in this.w)sum+=this.w[m];
    for(const m in this.w){const w=this.w[m]/sum;if(w<.004)continue;const o={ears:()=>{},hands:()=>{}};for(const n of this.N)o[n]=a=>{const p=this.p[n];p.tx.x+=a[0]*w;p.tx.y+=a[1]*w;p.tx.z+=a[2]*w;p.tr.x+=a[3]*w;p.tr.y+=a[4]*w;p.gx+=(a[6]||0)*w;p.gy+=(a[7]||0)*w;p.tr.z+=a[5]*w};MOOD[m](t,o);if(o.foot&&FOOT[m])o.foot(FOOT[m](t))}
+   // a game has sent some pieces somewhere else
+   if(this.far)for(const n in this.far){const p=this.p[n];p.tx.copy(this.far[n]);p.tr.x*=.4;p.tr.z*=.4;p.gx=p.gy=0}
    // the whole pet moved or turned: loose pieces stay behind for a moment
    const d=k.root.position.clone().sub(this.last),dy=Math.atan2(s(k.root.rotation.y-this.ly),c(k.root.rotation.y-this.ly));this.last.copy(k.root.position);this.ly=k.root.rotation.y;const sc=k.root.scale.x||1;if(d.length()>.9||sc<.5)d.set(0,0,0);d.applyAxisAngle(new V3(0,1,0),-k.root.rotation.y).divideScalar(Math.max(sc,.2));
-   const H=2,h=dt/H;for(const n of this.N){const p=this.p[n],w=wt(n);p.x.addScaledVector(d,-w.lag).applyAxisAngle(new V3(0,1,0),-dy*w.lag*.8);for(let i=0;i<H;i++)for(const q of['x','y','z']){p.v[q]+=((p.home[q]+p.tx[q]-p.x[q])*w.k-p.v[q]*w.d)*h;p.x[q]+=p.v[q]*h;const lean=q==='x'?p.v.z*.10-p.v.y*.03:q==='z'?-p.v.x*.14:0;p.rv[q]+=((p.tr[q]+lean-p.r[q])*w.r-p.rv[q]*w.r*.16)*h;p.r[q]+=p.rv[q]*h}
+   const H=2,h=dt/H;for(const n of this.N){const p=this.p[n],w=wt(n);p.x.addScaledVector(d,-w.lag).applyAxisAngle(new V3(0,1,0),-dy*w.lag*.8);for(let i=0;i<H;i++)for(const q of['x','y','z']){p.v[q]+=((p.home[q]+p.tx[q]-p.x[q])*w.k-p.v[q]*w.d)*h;p.x[q]+=p.v[q]*h;const lean=clamp(q==='x'?p.v.z*.10-p.v.y*.03:q==='z'?-p.v.x*.14:0,-.5,.5);p.rv[q]+=((p.tr[q]+lean-p.r[q])*w.r-p.rv[q]*w.r*.16)*h;p.r[q]+=p.rv[q]*h}
      if(!(p.x.length()<9)){p.x.copy(p.home);p.v.set(0,0,0);p.r.set(0,0,0);p.rv.set(0,0,0)}}
    for(const n of this.N){const p=this.p[n];for(const[a,g,q]of[['ax','gx','wx'],['ay','gy','wy']]){p[q]=damp(p[q]||0,p[g],5,dt);p[a]=(p[a]||0)+p[q]*dt;if(ab(p[g])<.4){const e=Math.round(p[a]/TAU)*TAU;p[a]=damp(p[a],e,4,dt);if(ab(p[a]-e)<.002&&ab(p[q])<.05)p[a]=0}}}
    this.apart(t);

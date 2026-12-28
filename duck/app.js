@@ -1,5 +1,5 @@
 // the lab pet's page: its save, its buttons and its sounds
-import {twice,held,more} from '../still.js';import {Photo} from '../jambun/photo.js';import {game} from './play.js';import {GIFTS,HATS} from './gifts.js';import {S as SOUND,SR,tune} from './sound.js';import {keyFor,read,now,keepOnline,DUCK} from '../pals.js';
+import {twice,held,more} from '../still.js';import {Photo} from '../jambun/photo.js';import {game} from './play.js';import {GIFTS,HATS} from './gifts.js';import {PLAY,KEYS} from './games.js';import {S as SOUND,SR,tune} from './sound.js';import {keyFor,read,now,keepOnline,DUCK} from '../pals.js';
 const $=i=>document.getElementById(i),cv=$('c'),KEY=keyFor(DUCK),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // nobody has named it yet
 export const NONAME='???';
@@ -9,9 +9,9 @@ let gone=false;const store=()=>{if(gone||!S.met)return;S.at=Date.now();try{local
 // hearts never run out: after the last of these every further one takes as long as the one before
 const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],need=l=>STEPS[l]??1400+(l-10)*340,level=()=>{let l=1;while(S.xp>=need(l))l++;return l};
 // ---------- sound
-let ac,master,music;const buf={},toBuf=d=>{const b=ac.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b};
-const play=(n,v=1)=>{const hi=n.endsWith('^');if(hi)n=n.slice(0,-1);if(!ac||!S.sound||!SOUND[n])return;buf[n]=buf[n]||toBuf(SOUND[n]());const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=(hi?1.45:1)+(Math.random()-.5)*.05;g.gain.value=v*.8;s.connect(g);g.connect(master);s.start()};
-const wake=()=>{if(ac){if(ac.state!=='running')ac.resume();return}const X=window.AudioContext||window.webkitAudioContext;if(!X)return;ac=new X();const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;master=ac.createGain();master.gain.value=S.sound?1:0;master.connect(c);c.connect(ac.destination);ac.resume();setTimeout(()=>{music=ac.createBufferSource();music.buffer=toBuf(tune());music.loop=true;const g=ac.createGain();g.gain.value=.2;music.connect(g);g.connect(master);music.start()},500)};
+let ac,master,music,mg;const buf={},toBuf=d=>{const b=ac.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b};
+const play=(n,v=1)=>{const hi=n.endsWith('^');if(hi)n=n.slice(0,-1);if(!ac||!S.sound||!SOUND[n])return;buf[n]=buf[n]||toBuf(SOUND[n]());const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=(hi?1.45:1)+(/^n\d/.test(n)?0:(Math.random()-.5)*.05);g.gain.value=v*.8;s.connect(g);g.connect(master);s.start()};
+const wake=()=>{if(ac){if(ac.state!=='running')ac.resume();return}const X=window.AudioContext||window.webkitAudioContext;if(!X)return;ac=new X();const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;master=ac.createGain();master.gain.value=S.sound?1:0;master.connect(c);c.connect(ac.destination);ac.resume();setTimeout(()=>{music=ac.createBufferSource();music.buffer=toBuf(tune());music.loop=true;mg=ac.createGain();mg.gain.value=A.playing==='song'?.03:.2;music.connect(mg);mg.connect(master);music.start()},500)};
 // ---------- the lab
 let q=Math.min(devicePixelRatio||1,2),begun=false;const A=game(cv,{dpr:q,w:innerWidth,h:innerHeight,sfx:(n,v)=>begun&&play(n,v)});window.A=A;if(S.ver)A.use(1),A.home();
 const hud=()=>{const l=level(),a=need(l-1),b=need(l);A.gifts.next=S.got;A.gifts.progress(S.got<l-1?1:(S.xp-a)/(b-a));$('lvn').textContent=l;$('hf').style.clipPath=`inset(${100-clamp((S.xp-a)/(b-a),0,1)*100}% 0 0 0)`;$('nm').textContent=S.name};
@@ -20,10 +20,22 @@ const own=k=>S.got>GIFTS.findIndex(g=>g[0]===k),dress=()=>{const L=['',...HATS.f
 let P=null,bringing=false;const presents=()=>{if(bringing||!begun||S.got>=level()-1)return;bringing=true;const i=S.got;A.gifts.bring(i,k=>{S.got=i+1;if(HATS.includes(k))S.hat=k;bringing=false;dress();hud();store();A.cheer();setTimeout(presents,1600)})};
 const gain=n=>{const l=level();S.xp+=n;if(level()>l)setTimeout(()=>{$('tag').classList.remove('up');void $('tag').offsetWidth;$('tag').classList.add('up');presents()},700);hud()};
 let strokeAt=0,toyAt=-1e4,wish=null;const SN=['berry','chip','bolt','cell'],want=()=>{wish=S.food<55&&begun?wish||SN[Math.floor(Math.random()*(own('cell')?4:3))]:null;for(const k of SN)$(k).classList.toggle('want',k===wish)};
-A.on=(what,k)=>{if(!begun)return;if(what==='ate'){S.ate[k]=(S.ate[k]||0)+1;S.food=clamp(S.food+22,0,100);gain(k===wish?7:4);wish=null;want()}else if(what==='trip'){S.trips++;gain(4)}else if(what==='boop'||what==='pop')gain(1);else if(what==='toy'){if(performance.now()-toyAt<2500)return;toyAt=performance.now();gain(3)}else if(performance.now()-strokeAt>900){strokeAt=performance.now();gain(1)}store()};
+A.on=(what,k,how,i)=>{if(!begun)return;if(what==='game'){played(k,how,i);return}if(what==='ate'){S.ate[k]=(S.ate[k]||0)+1;S.food=clamp(S.food+22,0,100);gain(k===wish?7:4);wish=null;want()}else if(what==='trip'){S.trips++;gain(4)}else if(what==='boop'||what==='pop')gain(1);else if(what==='toy'){if(performance.now()-toyAt<2500)return;toyAt=performance.now();gain(3)}else if(performance.now()-strokeAt>900){strokeAt=performance.now();gain(1)}store()};
 for(const k of SN){const b=$(k);b.append(A.icons[k]);b.onclick=()=>{wake();b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop');A.feed(k)}}
+// ---------- games: one button turns the snacks into five pictures. While one is played there is nothing else on the screen but the way out
+const HUD=$('hud'),PT={spark:1,mix:3,song:8,hide:2,hop:1};let trayT=0;const tray=on=>{clearTimeout(trayT);HUD.classList.toggle('pick',!!on);$('fun').setAttribute('aria-expanded',!!on);if(on)trayT=setTimeout(()=>A.next||tray(false),15000);else for(const b of $('games').children)b.classList.remove('sure')};
+const quietly=on=>{if(mg)mg.gain.setTargetAtTime(on?.03:.2,ac.currentTime,.25)};
+const lit=(i,c)=>{[...$('keys').children].forEach((b,j)=>b.classList.toggle(c,j===i))};
+const played=(k,how,i)=>{if(how==='start'){tray(false);$('extra').classList.remove('open');HUD.classList.add('playing');$('keys').hidden=k!=='song';if(k==='song')quietly(true);S.games=(S.games|0)+1;$('fun').classList.remove('new')}
+  else if(how==='next'){lit(i,'go')}else if(how==='play'){lit(-1,'on');setTimeout(()=>{lit(i,'on');setTimeout(lit,190,-1,'on')},20)}
+  else if(how==='point'){gain(PT[k])}else if(how==='done'||how==='stop'){HUD.classList.remove('playing');$('keys').hidden=true;lit(-1,'go');quietly(false);if(how==='done')gain(3)}store()};
+$('fun').append(A.icons.fun);$('fun').classList.toggle('new',!S.games);$('fun').onclick=()=>{wake();play('open',.6);tray(true)};
+const signs=()=>{for(const k of PLAY){const c=$('g-'+k).firstChild,x=c.getContext('2d');x.clearRect(0,0,160,160);x.drawImage(A.signs[S.ver][k]||A.icons[k],0,0)}};
+for(const k of PLAY){const b=$('g-'+k),c=document.createElement('canvas');c.width=c.height=160;b.append(c);b.onclick=()=>{wake();if(!begun)return;for(const o of $('games').children)o.classList.toggle('sure',o===b);play('key'+PLAY.indexOf(k),.8);A.play(k)}}signs();
+$('back').onclick=()=>{wake();A.next='';tray(false);play('open',.4)};$('stop').onclick=()=>{wake();play('open',.5);A.games.end(false)};
+KEYS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','CDEFG'[i]);b.style.setProperty('--c',c);b.onpointerdown=e=>{e.preventDefault();wake();b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');A.games.key(i)};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)A.games.key(i)}};$('keys').append(b)});
 // the button wears the other colouring: a tap and the pet has it
-$('ver').append(A.faces[0],A.faces[1]);$('ver').onclick=()=>{wake();S.ver=A.ver?0:1;A.swap(S.ver);dress();store()};
+$('ver').append(A.faces[0],A.faces[1]);$('ver').onclick=()=>{wake();S.ver=A.ver?0:1;A.swap(S.ver);dress();signs();store()};
 const mute=()=>{$('snd').classList.toggle('off',!S.sound);$('snd').setAttribute('aria-pressed',S.sound);if(master)master.gain.value=S.sound?1:0};$('snd').onclick=()=>{S.sound=!S.sound;wake();mute();store()};mute();
 // one button for the hats: it wears the one that comes next
 {const no=document.createElement('canvas');no.width=no.height=160;no.dataset.k='none';$('hat').append(no);for(const k of HATS){const c=A.icons[k];c.dataset.k=k;$('hat').append(c)}}$('hat').onclick=()=>{wake();const L=['',...HATS.filter(own)];S.hat=L[(L.indexOf(S.hat)+1)%L.length]||'';A.gifts.wear(S.hat);play('swap',.5);dress();store()};
@@ -35,15 +47,15 @@ $('pic').onclick=()=>{wake();if(begun)photo.open()};window.photoMode=photo;
 // ---------- naming it
 /* the box is always empty, with the name she has now in grey behind it: nothing to delete first, and what somebody types while the game is still loading stays */
 const about=()=>{$('title').textContent=S.name;$('name').placeholder=S.name;if(S.name!==NONAME)$('blurb').textContent='A little duck made of floating pieces. It lives in this lab and loves electricity!'};
-const ask=()=>{$('name').value='';about();$('start').classList.remove('gone');$('hud').inert=true;begun=false;offT=1;A.gifts.quiet=true};
+const ask=()=>{$('name').value='';about();$('start').classList.remove('gone');$('hud').inert=true;begun=false;A.next='';tray(false);offT=1;A.gifts.quiet=true};
 about();let asked=S.met;$('play').textContent=S.met?'Play':'Say hello';$('play').disabled=false;
 $('start').onsubmit=e=>{e.preventDefault();wake();/* no name yet: show where it goes. Whoever cannot write taps once more */if(!asked&&!$('name').value.trim()){asked=true;const b=$('name');b.classList.remove('here');void b.offsetWidth;b.classList.add('here');b.focus();play('open',.6);return}asked=true;S.name=$('name').value.trim().slice(0,12)||S.name;S.met=true;begun=true;$('title').textContent=S.name;$('play').textContent='Play';document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;offT=0;A.gifts.quiet=false;hud();want();store();A.cheer();setTimeout(presents,2600)};
 const out=()=>{store();location.href='./'};held($('tag'),ask,()=>{if(begun)A.boop()},()=>S.name===NONAME);twice($('hub'),out,()=>{wake();play('open',.6)});$('all').onclick=out;
 // ---------- one finger: tap things, stroke the pet, or drag to look around
-const xy=e=>[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2];
-cv.onpointerdown=e=>{if(!begun)return;wake();if(P)return;try{cv.setPointerCapture(e.pointerId)}catch{}P={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,on:A.pick(...xy(e)),az:A.azT,pt:A.ptT}};
-cv.onpointermove=e=>{if(!P||e.pointerId!==P.id)return;const dx=e.clientX-P.x,dy=e.clientY-P.y;P.m=Math.max(P.m,Math.hypot(dx,dy));if(P.m<16)return;if(P.on==='pet')A.stroke();else{A.azT=clamp(P.az-dx/innerWidth*1.8,-.75,.75);A.ptT=clamp(P.pt+dy/innerHeight*1.2,.02,.62)}};
-cv.onpointerup=cv.onpointercancel=e=>{if(!P||e.pointerId!==P.id)return;if(P.m<16&&e.type==='pointerup')A.tap(...xy(e));P=null};
+const xy=e=>[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2];let G=null;
+cv.onpointerdown=e=>{if(!begun)return;wake();/* in a game every finger counts, the last one down is the one that drags */if(A.playing){P=null;G=e.pointerId;try{cv.setPointerCapture(G)}catch{}A.games.finger('down',...xy(e));return}if(!A.next)tray(false);if(P)return;try{cv.setPointerCapture(e.pointerId)}catch{}P={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,on:A.pick(...xy(e)),az:A.azT,pt:A.ptT}};
+cv.onpointermove=e=>{if(G!==null&&e.pointerId===G){A.games.finger('move',...xy(e));return}if(!P||e.pointerId!==P.id)return;const dx=e.clientX-P.x,dy=e.clientY-P.y;P.m=Math.max(P.m,Math.hypot(dx,dy));if(P.m<16)return;if(P.on==='pet')A.stroke();else{A.azT=clamp(P.az-dx/innerWidth*1.8,-.75,.75);A.ptT=clamp(P.pt+dy/innerHeight*1.2,.02,.62)}};
+cv.onpointerup=cv.onpointercancel=e=>{if(G!==null&&e.pointerId===G){G=null;A.games.finger('up',...xy(e));return}if(!P||e.pointerId!==P.id)return;if(P.m<16&&e.type==='pointerup')A.tap(...xy(e));P=null};
 addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 let off=1,offT=1;const slide=d=>{off+=(offT-off)*Math.min(1,d*5);if(Math.abs(offT-off)<.004)off=offT;const tall=innerHeight>innerWidth;A.shift(tall?0:.2*off,tall?.2*off:0)};
 const fit=()=>{A.size(innerWidth,innerHeight,q);slide(0)};addEventListener('resize',fit);
