@@ -1,8 +1,8 @@
-// The same cats on every device. A family code names one small document in the cloud (Firestore, spoken to
-// directly over its web address, so there is no library to load). There is no login: whoever has the code has the cats.
+// The same cats on every device. A family code names one small entry in the cloud (a Firebase Realtime
+// Database, spoken to directly over its web address, so there is no library to load; its rules are in database.rules.json). There is no login: whoever has the code has the cats.
 // Every device keeps its own save and stays playable without internet. It remembers the save as it was when it last
 // spoke to the cloud (base), so it can send just what has changed since, and two devices never undo each other.
-export const CLOUD={project:'',at:'https://firestore.googleapis.com/v1',...window.DEMO_CLOUD};
+export const CLOUD={at:'https://blipkit-1f618-default-rtdb.firebaseio.com',...window.DEMO_CLOUD};
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',LONG=12;
 export const tidy=t=>t.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,LONG),pretty=c=>c.match(/.{1,4}/g)?.join('-')||'',good=c=>new RegExp(`^[${ABC}]{${LONG}}$`).test(c);
 export const newCode=()=>{let s='';while(s.length<LONG)for(const n of crypto.getRandomValues(new Uint8Array(32)))if(n<ABC.length*8&&s.length<LONG)s+=ABC[n%ABC.length];return s};
@@ -32,20 +32,20 @@ export function merge(base,mine,theirs){const b=base||{},late=(mine.at||0)>=(the
   return o}
 
 // ---------- the cloud
-const root=()=>`projects/${CLOUD.project}/databases/(default)/documents`;
 export class Share{
   constructor(key,game){this.k=key+'-share';this.game=game;try{this.d=JSON.parse(localStorage.getItem(this.k))}catch{}if(!good(this.d?.code||''))this.d=null;this.cloud=null;this.busy=null;this.seen=0}
-  static get on(){return!!CLOUD.project}
+  static get on(){return!!CLOUD.at}
   get code(){return Share.on&&this.d?.code||null}
   keep(){try{this.d?localStorage.setItem(this.k,JSON.stringify(this.d)):localStorage.removeItem(this.k)}catch{}}
   start(code,base){this.d={code,base,dev:newCode().slice(0,6),n:0};this.cloud=null;this.keep()}
   stop(){this.d=null;this.cloud=null;this.keep()}
-  doc(code){return`${root()}/families/${code}/games/${this.game}`}
+  url(code,q){return`${CLOUD.at}/families/${code}/${this.game}.json?${[CLOUD.q,q].filter(Boolean).join('&')}`}
   // null when nobody lives at this code; throws when there is no connection
-  async get(code=this.code,ms=9000,last){const r=await fetch(`${CLOUD.at}/${this.doc(code)}`,{cache:'no-store',keepalive:!!last,signal:AbortSignal.timeout(ms)});if(r.status===404)return null;if(!r.ok)throw new Error('cloud '+r.status);const q=await r.json(),save=clean(q.fields.save.stringValue);if(!usable(save))throw new Error('odd save');return{save,v:q.updateTime}}
-  // v: the version this replaces, or null for a new one. False when somebody else was quicker
-  async put(code,save,v,last){const r=await fetch(`${CLOUD.at}/${root()}:commit`,{method:'POST',keepalive:!!last,headers:{'content-type':'text/plain'},body:JSON.stringify({writes:[{update:{name:this.doc(code),fields:{save:{stringValue:JSON.stringify(save)}}},currentDocument:v?{updateTime:v}:{exists:false}}]}),...(last?{}:{signal:AbortSignal.timeout(9000)})});
-    if(r.ok)return(await r.json()).writeResults[0].updateTime;const e=(await r.json().catch(()=>({}))).error?.status;if(/ALREADY_EXISTS|FAILED_PRECONDITION|ABORTED/.test(e)||r.status===409)return false;throw new Error('cloud '+r.status)}
+  async get(code=this.code,ms=9000,last){const r=await fetch(this.url(code),{cache:'no-store',keepalive:!!last,signal:AbortSignal.timeout(ms)});if(!r.ok)throw new Error('cloud '+r.status);const q=await r.json();if(!q)return null;const save=clean(q.save);if(!usable(save))throw new Error('odd save');return{save,v:q.v}}
+  // v: the number of the save this replaces, or nothing for the first one. The rules only take the next number, so the answer
+  // is false when somebody else was quicker. A plain POST, because the browser would ask first for anything else and that is too slow when the game is being closed
+  async put(code,save,v,last){const r=await fetch(this.url(code,'x-http-method-override=PUT&print=silent'),{method:'POST',keepalive:!!last,headers:{'content-type':'text/plain'},body:JSON.stringify({v:(v||0)+1,save:JSON.stringify(save)}),...(last?{}:{signal:AbortSignal.timeout(9000)})});
+    if(r.ok)return(v||0)+1;if(r.status===401||r.status===403)return false;throw new Error('cloud '+r.status)}
   // a send whose answer never came back (the game was closed): did it arrive?
   settle(){const p=this.d.wait;if(!p)return;if(this.cloud?.save.by?.[this.d.dev]===p.n)this.d.base=p.base;delete this.d.wait}
   // send what changed here and take in what changed elsewhere. Gives the joined save
@@ -53,7 +53,7 @@ export class Share{
     for(let i=0;i<4;i++){const c=this.cloud,out=c?merge(d.base,mine,c.save):{...mine};if(c&&!differs(out,c.save)&&!(last&&(mine.at||0)-(c.save.at||0)>6e4)&&!(mine.at-c.save.at>18e4)){d.base=mine;this.done();return c.save}
       const n=(d.n||0)+1;d.n=n;out.by={...c?.save.by,[d.dev]:n};d.wait={n,base:mine};this.keep();let v;try{v=await this.put(code,out,c?.v,last)}catch(e){this.cloud=null;throw e}if(this.d!==d)return null;
       if(v){d.base=mine;delete d.wait;this.cloud={save:out,v};this.done();return out}
-      delete d.wait;this.cloud=await this.get(code,ms,last)}
+      this.cloud=await this.get(code,ms,last);if(this.d!==d)return null;this.settle()}
     throw new Error('too busy')}
   // the joined save is what is being played from now on (always as a copy: the game changes its own save all the time)
   adopt(o){this.d.base=pack(o);this.keep()}
