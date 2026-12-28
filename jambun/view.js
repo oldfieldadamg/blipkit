@@ -15,7 +15,7 @@ export class View{
   get far(){return this.free&&this.dist>15}
   // measure the screen: how far away the whole place fits between the bars
   fit(base,dist,yaw,pt,fov,vw,vh,bars){const t=Math.tan(fov*Math.PI/360),h=t*vw/vh,p=.86,R=this.R;this.base=base;this.dist=dist;this.yaw=yaw;this.pt=pt;this.upp=2*dist*t/vh;this.half=dist*h;
-    this.full=clamp(1.05*Math.max(R*Math.sqrt(1/(h*h)+Math.cos(p)**2),R*(Math.sin(p)/(t*clamp(bars,.68,1))+Math.cos(p))),14,80);this.max=this.api.can()?Math.max(CLOSE,this.full/base):CLOSE;if(this.cam.zoom>this.max)this.cam.zoom=this.max}
+    this.full=clamp(1.05*Math.max(R*Math.sqrt(1/(h*h)+Math.cos(p)**2),R*(Math.sin(p)/(t*clamp(bars,.68,1))+Math.cos(p))),14,80);/* the island may touch the edges of the screen: nearer is nicer than all of the sky around it */this.full*=.78;this.max=this.api.can()?Math.max(CLOSE,this.full/base):CLOSE;if(this.cam.zoom>this.max)this.cam.zoom=this.max}
   // the further out, the more we look down on it
   get rise(){return smooth(9.6,this.full,this.dist)*.55}
   // where the middle of the picture may go: anywhere on the island close up, only its centre from far away
