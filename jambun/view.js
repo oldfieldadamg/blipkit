@@ -58,7 +58,7 @@ export class View{
   update(dt,hands){const ok=this.api.tour();this.quiet=hands?0:this.quiet+dt;{const c=this.cam;if(!hands&&!this.free&&!this.tour){if(c.zoom<NEAR)c.zoom=damp(c.zoom,NEAR+.01,3,dt);else if(c.zoom<.9&&this.quiet>9)c.zoom=damp(c.zoom,.92,.5,dt)}}this.rest-=dt;this.hurry-=dt;if(!this.api.can()){if(this.free||this.tour)this.lock();return}
     const p=this.api.star().pet.pos;if(this.tour){if(ok)this.play(dt);else this.lock()}
     else if(this.free){if(!this.drag&&!hands){this.at.x+=this.v.x*dt;this.at.z+=this.v.z*dt;this.v.multiplyScalar(Math.exp(-dt*5));const l=this.lim,d=Math.hypot(this.at.x,this.at.z);if(d>l){const e=l+(d-l)*Math.exp(-dt*7);this.at.multiplyScalar(e/d)}}
-      if(this.wait&&!hands&&!this.wide&&Math.hypot(p.x-this.at.x,p.z-this.at.z)<2.3)this.lock();else if(!this.wide&&this.quiet>10&&!this.sees(p))this.lock()}
+      if(this.wait&&!hands&&!this.wide&&Math.hypot(p.x-this.at.x,p.z-this.at.z)<2.3)this.lock();else if(!this.wide&&this.quiet>25&&!this.sees(p)&&!this.api.nice?.(this.at))this.lock()}
     if(!this.tour&&ok&&!this.api.calm&&this.quiet>26&&this.rest<0&&(!this.free||this.wide))this.begin()}
   // ---------- the tour: a kitten at play, a pretty spot or two, the whole island, and home again
   begin(){const c=this.cam,me=this.api.star(),was={free:this.free,x:this.at.x,z:this.at.z,zoom:c.zoom*(this.free||!me.pet.baby?1:.68),yaw:c.yaw},L=[],others=this.api.here().filter(o=>o!==me&&!o.pet.hidden),lively=others.filter(o=>!/idle|sleep/.test(o.s)),S=this.api.spots().sort(()=>Math.random()-.5);

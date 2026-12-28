@@ -110,24 +110,25 @@ export class Shop{
   open(){this.g.visible=true;this.wait=1.2;this.asked=this.G.star;this.had=new Map();this.cur=null;this.order=null;this.bub.visible=false;if(this.any)this.draw();else this.fresh(this.m)}
   close(){this.g.visible=false;this.cur=null;this.asked=null;this.order=null;this.baking=0;this.ov.visible=false;this.tidy();if(this.meal){this.g.remove(this.meal);this.meal=null}}
   // every maker keeps its own half-made thing on the side
-  swap(m){if(m===this.m||this.baking)return;const K=this.kept||(this.kept={});K[this.m]={c:this.c,s:this.step};this.m=m;const o=K[m];if(o){this.c=o.c;this.step=o.s;this.draw()}else this.fresh(m)}
+  swap(m){if(m===this.m||this.baking)return;const K=this.kept||(this.kept={});K[this.m]={c:this.c,s:this.step,h:this.past};this.m=m;const o=K[m];if(o){this.c=o.c;this.step=o.s;this.past=o.h||[];this.draw()}else this.fresh(m)}
   // a clean plate
-  fresh(m=this.m){this.m=m;this.c={m,p:m==='ice'?{scoop:[]}:{}};this.step=Object.keys(MAKER[m].steps)[0];this.baking=0;this.ov.visible=false;this.draw()}
+  fresh(m=this.m){this.m=m;this.past=[];this.c={m,p:m==='ice'?{scoop:[]}:{}};this.step=Object.keys(MAKER[m].steps)[0];this.baking=0;this.ov.visible=false;this.draw()}
   draw(neu){const old=this.at.children[0];if(old){this.at.remove(old);old.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}const d=melt(dish(this.c));this.at.add(d);this.drop=neu&&d.userData.parts[neu]?{o:d.userData.parts[neu],y:d.userData.parts[neu].position.y,t:0,z:neu==='icing'||neu==='spr'||neu==='top'?this.c.m==='cookie':0}:null;if(this.drop)this.drop.pz=this.drop.o.position.z}
   get any(){const p=this.c.p;return Object.keys(p).some(k=>k!=='scoop'||p.scoop.length)}
   // is it far enough along to eat?
   get ready(){const p=this.c.p;return this.m==='ice'?p.base&&p.scoop.length>0:this.m==='shake'?p.base&&p.fill:this.m==='cake'?p.base&&p.dough&&p.bake:p.shape&&p.bake}
-  choose(k){if(this.baking)return;const p=this.c.p,s=this.step,G=this.G,S=this.steps[s];let neu=s;
-    if(s==='bake'){if(this.m==='cookie'?!p.shape:!(p.base&&p.dough)){G.say(this.m==='cookie'?'Pick a shape first!':'Pick a case and a cake first!');sfx.aww();return}if(p.bake){G.say('Already baked! Time for icing.');this.go('icing');return}if(this.m==='cookie'&&!p.dough)p.dough='van';this.baking=2.9;this.ov.visible=true;this.ov.position.set(0,Y0+3,Z0);sfx.whoosh();return}
+  choose(k){if(this.baking)return;const p=this.c.p,s=this.step,G=this.G,S=this.steps[s];let neu=s;const was=JSON.stringify({p,s});
+    if(s==='bake'){if(this.m==='cookie'?!p.shape:!(p.base&&p.dough)){G.say(this.m==='cookie'?'Pick a shape first!':'Pick a case and a cake first!');sfx.aww();return}if(p.bake){G.say('Already baked! Time for icing.');this.go('icing');return}if(this.m==='cookie'&&!p.dough)p.dough='van';this.past.push(was);this.baking=2.9;this.ov.visible=true;this.ov.position.set(0,Y0+3,Z0);sfx.whoosh();return}
     if(s==='icing'&&!p.bake){G.say('Bake it first!');sfx.aww();this.go('bake');return}
     if((s==='sauce'||s==='spr'||s==='top')&&!this.ready){G.say(this.m==='ice'?'Add a scoop first!':this.m==='shake'?'Pour a flavour first!':'Bake it first!');sfx.aww();return}
-    if(s==='scoop'){if(!p.base)p.base='cone';if(p.scoop.length>=3){p.scoop.pop();}p.scoop.push(k);neu='scoop'+(p.scoop.length-1)}else{if(s==='fill'&&!p.base)p.base='tall';if(s==='dough'&&this.m==='cake'&&!p.base)p.base='pink';p[s]=k;if(s==='shape'&&p.bake||s==='dough'&&p.bake){}}
+    this.past.push(was);if(s==='scoop'){if(!p.base)p.base='cone';if(p.scoop.length>=3){p.scoop.pop();}p.scoop.push(k);neu='scoop'+(p.scoop.length-1)}else{if(s==='fill'&&!p.base)p.base='tall';if(s==='dough'&&this.m==='cake'&&!p.base)p.base='pink';p[s]=k;if(s==='shape'&&p.bake||s==='dough'&&p.bake){}}
     this.draw(k==='none'?null:neu==='fill'?'fill':neu);({scoop:()=>sfx.plop(),sauce:()=>sfx.squirt(),spr:()=>sfx.sprinkle(),fill:()=>sfx.splash(),icing:()=>sfx.squirt(),cream:()=>sfx.squirt()}[s]||(()=>sfx.pop()))();
     if(s==='spr'&&k!=='none')for(let i=0;i<3;i++)G.fx.emit(['heart','star','spark'][i],this.spot(),2,{size:.12,up:.6,out:.5,life:.7});
     if(s!=='scoop'&&!(s==='spr')&&!(s==='top'))this.go(this.after(s))}
   after(s){const K=Object.keys(this.steps);return K[Math.min(K.length-1,K.indexOf(s)+1)]}
   go(s){this.step=s;this.G.trayNow()}
-  undo(){if(this.baking)return;const p=this.c.p;if(this.step==='scoop'&&p.scoop?.length){p.scoop.pop();this.draw();sfx.pop()}else{this.fresh();sfx.swish?.();sfx.ui()}this.G.trayNow()}
+  // one thing at a time, back to the empty plate
+  undo(){if(this.baking)return;const q=this.past.pop();if(q){const o=JSON.parse(q);this.c.p=o.p;this.step=o.s;this.draw();sfx.pop()}else{this.fresh();sfx.ui()}this.G.trayNow()}
   // which buttons the customer is hoping for
   wants(k){const o=this.order;if(!o||o.m!==this.m)return false;const s=this.step,p=o.p,q=this.c.p;if(s==='bake')return!q.bake;if(s==='scoop')return p.scoop[q.scoop.length]===k&&q.scoop.every((v,i)=>v===p.scoop[i]);return p[s]===k&&q[s]!==k}
   // ---------- customers
