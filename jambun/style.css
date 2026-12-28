@@ -24,7 +24,7 @@ nav{display:flex;gap:6px}nav button{width:48px;height:48px;border-radius:50%;bac
 nav svg{width:24px;fill:var(--cream)}.ln{fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round}.cut{fill:var(--plum)}#sound[aria-pressed=false] .ln{display:none}#sound[aria-pressed=false]{opacity:.65}
 nav button:active,.it:active,#tag:active{transform:translateY(3px)}
 #night.on{background:var(--gold)}#night.on svg{fill:var(--deep)}
-#say{position:absolute;left:50%;bottom:calc(176px + env(safe-area-inset-bottom));transform:translate(-50%,12px);margin:0;background:var(--cream);color:var(--deep);padding:9px 20px;border-radius:22px;font-size:18px;text-align:center;width:max-content;max-width:calc(100% - 32px);opacity:0;transition:.25s}
+#say{position:absolute;left:50%;bottom:calc(176px + env(safe-area-inset-bottom));transform:translate(-50%,12px);margin:0;background:var(--cream);color:var(--deep);padding:9px 20px;border-radius:22px;font-size:18px;text-align:center;width:max-content;max-width:calc(100% - 32px);opacity:0;transition:opacity .25s,transform .25s}
 #say.on{opacity:1;transform:translate(-50%,0)}
 #wish{position:absolute;left:0;top:0;width:68px;height:68px;border-radius:50%;background:var(--cream);display:grid;place-items:center;will-change:transform}#wish[hidden]{display:none}
 #wish::after{content:"";position:absolute;left:4px;bottom:-9px;width:14px;height:14px;border-radius:50%;background:var(--cream)}#wish img{width:54px;height:54px}
