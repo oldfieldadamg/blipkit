@@ -28,6 +28,8 @@ export const MAKER={
   shake:{name:'Shakes',steps:{base:{name:'Glass',opts:{tall:{name:'Tall glass'},cat:{name:'Kitty mug'},jar:{name:'Jam jar'}}},fill:{name:'Flavour',opts:FL},cream:{name:'Cream',opts:{none:{name:'No cream'},white:{name:'Whipped',c:'#fffaf4'},pink:{name:'Pink cream',c:'#ffb7ca'},choc:{name:'Choc cream',c:'#8a5343'}}},spr:{name:'Sprinkles',opts:SPR},top:{name:'Topping',opts:TOP}}}};
 const RB=['#ff6f86','#ffb25c','#ffe272','#8fdc86','#7cc8f7','#b794f6'];
 const VC=o=>mat({vertexColors:true,roughness:.55,...o},.4);let vcm;const vc=()=>vcm||(vcm=VC({}));
+// what nobody can do without, in this order
+const MUST={ice:['base','scoop'],cookie:['shape','dough','bake'],cake:['base','dough','bake'],shake:['base','fill']};
 // a scoop with a ruffled skirt
 const scoopG=(r,f,sd=0,q=1)=>surface(d=>{const p=d.clone(),a=Math.atan2(d.z,d.x);let k=1+.05*(noise(d.x*4+sd,d.y*4,d.z*4)-.5);if(d.y<-.1){const s=smooth(-.1,-.45,d.y)*smooth(-.95,-.6,d.y);k+=s*(.13+.06*Math.sin(a*9+sd)+.04*Math.sin(a*5+2))}p.multiplyScalar(r*k);if(p.y<-r*.55)p.y=-r*.55+(p.y+r*.55)*.2;return p},44*q,30*q,(p,n,c)=>{if(f.rb){const q=(p.y/r+1)/2*5.9+Math.sin(Math.atan2(p.z,p.x)*2+sd)*.7,i=clamp(Math.floor(q),0,5);c.set(RB[i]).lerp(C(RB[Math.min(5,i+1)]),smooth(.6,1,q-i))}else{c.set(f.c);const b=f.bit&&noise(p.x*26/q+sd,p.y*26/q,p.z*26/q);if(b>.77)c.set(f.bit);else c.offsetHSL(0,0,(noise(p.x*18,p.y*18,p.z*18)-.5)*.05)}});
 // where sprinkles land: a dome [centre y, radius, height] or a flat face
@@ -116,12 +118,13 @@ export class Shop{
   draw(neu){const old=this.at.children[0];if(old){this.at.remove(old);old.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}const d=melt(dish(this.c));this.hi=this.any?new THREE.Box3().setFromObject(d).max.y:0;this.at.add(d);this.drop=neu&&d.userData.parts[neu]?{o:d.userData.parts[neu],y:d.userData.parts[neu].position.y,t:0,z:neu==='icing'||neu==='spr'||neu==='top'?this.c.m==='cookie':0}:null;if(this.drop)this.drop.pz=this.drop.o.position.z}
   get any(){const p=this.c.p;return Object.keys(p).some(k=>k!=='scoop'||p.scoop.length)}
   // is it far enough along to eat?
-  get ready(){const p=this.c.p;return this.m==='ice'?p.base&&p.scoop.length>0:this.m==='shake'?p.base&&p.fill:this.m==='cake'?p.base&&p.dough&&p.bake:p.shape&&p.bake}
-  choose(k){if(this.baking)return;const p=this.c.p,s=this.step,G=this.G,S=this.steps[s];let neu=s;const was=JSON.stringify({p,s});
-    if(s==='bake'){if(this.m==='cookie'?!p.shape:!(p.base&&p.dough)){G.say(this.m==='cookie'?'Pick a shape first!':'Pick a case and a cake first!');sfx.aww();return}if(p.bake){G.say('Already baked! Time for icing.');this.go('icing');return}if(this.m==='cookie'&&!p.dough)p.dough='van';this.past.push(was);this.baking=2.9;this.ov.visible=true;this.ov.position.set(0,Y0+3,Z0);sfx.whoosh();return}
-    if(s==='icing'&&!p.bake){G.say('Bake it first!');sfx.aww();this.go('bake');return}
-    if((s==='sauce'||s==='spr'||s==='top')&&!this.ready){G.say(this.m==='ice'?'Add a scoop first!':this.m==='shake'?'Pour a flavour first!':'Bake it first!');sfx.aww();return}
-    this.past.push(was);if(s==='scoop'){if(!p.base)p.base='cone';if(p.scoop.length>=3){p.scoop.pop();}p.scoop.push(k);neu='scoop'+(p.scoop.length-1)}else{if(s==='fill'&&!p.base)p.base='tall';if(s==='dough'&&this.m==='cake'&&!p.base)p.base='pink';p[s]=k;if(s==='shape'&&p.bake||s==='dough'&&p.bake){}}
+  get ready(){return!this.need}
+  // the first thing that has to be there and is not. Everything that comes after it waits: no sprinkles on an empty cup
+  get need(){const p=this.c.p;return MUST[this.m].find(s=>s==='scoop'?!p.scoop.length:!p[s])||null}
+  can(s){const n=this.need,K=Object.keys(this.steps);return!n||K.indexOf(s)<=K.indexOf(n)}
+  choose(k){if(this.baking)return;if(!this.can(this.step)){this.step=this.need;sfx.boop();return false}const p=this.c.p,s=this.step,G=this.G,S=this.steps[s];let neu=s;const was=JSON.stringify({p,s});
+    if(s==='bake'){if(p.bake){G.say('Already baked! Time for icing.');this.go('icing');return}this.past.push(was);this.baking=2.9;this.ov.visible=true;this.ov.position.set(0,Y0+3,Z0);sfx.whoosh();return}
+    this.past.push(was);if(s==='scoop'){if(p.scoop.length>=3){p.scoop.pop();}p.scoop.push(k);neu='scoop'+(p.scoop.length-1)}else p[s]=k
     this.draw(k==='none'?null:neu==='fill'?'fill':neu);({scoop:()=>sfx.plop(),sauce:()=>sfx.squirt(),spr:()=>sfx.sprinkle(),fill:()=>sfx.splash(),icing:()=>sfx.squirt(),cream:()=>sfx.squirt()}[s]||(()=>sfx.pop()))();
     if(s==='spr'&&k!=='none')for(let i=0;i<3;i++)G.fx.emit(['heart','star','spark'][i],this.spot(),2,{size:.12,up:.6,out:.5,life:.7});
     if(s!=='scoop'&&!(s==='spr')&&!(s==='top'))this.go(this.after(s))}
