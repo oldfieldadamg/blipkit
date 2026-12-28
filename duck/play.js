@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,smooth,surface,se,mesh} from '../util.js';
-import {lab,rbox} from './lab.js';import {paint} from './toy.js';import {P,Pal} from './pal.js';import {Alive} from './alive.js';import {Gifts,MAKE} from './gifts.js';
+import {lab,rbox} from './lab.js';import {paint} from './toy.js';import {P,Pal} from './pal.js';import {Alive} from './alive.js';import {Gifts,MAKE} from './gifts.js';import {SHOW,shade,only} from '../jambun/photo.js';
 const C=h=>new THREE.Color(h);
 // ---------- snacks: a berry, a chip cookie, a lightning candy
 export const SNACK={
@@ -12,8 +12,8 @@ SNACK.cell=MAKE.cell;
 const after={berry:{mood:'happy',icon:'heart',s:'yum',tint:'#ff7ab8'},chip:{mood:'joy',icon:'note',s:'giggle',tint:'#6dffc9'},bolt:{mood:'volt',icon:'bolt',s:'power',tint:'#ffe14a'},cell:{mood:'volt',icon:'star',s:'power',tint:'#3ddc84'}};
 
 export function game(canvas,{dpr=1,w=innerWidth,h=innerHeight,sfx=()=>{},rnd=Math.random}={}){
- const r=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});r.setPixelRatio(dpr);r.setSize(w,h,false);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.NeutralToneMapping;
- const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,w/h,.1,60);scene.background=C('#1b1547');const L=lab(scene);
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});r.setPixelRatio(dpr);r.setSize(w,h,false);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.NeutralToneMapping;
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,w/h,.1,60);const back=scene.background=C('#1b1547'),L=lab(scene);
  {const s=new THREE.Scene();s.background=C('#8d8bb8');const q=(x,y,z,a,b,c,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(a,b),new THREE.MeshBasicMaterial({color:C(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};q(4,9,7,7,5,'#ffffff',4.2);q(-9,2,-2,2,8,'#38d8ff',2);q(9,2,-2,2,8,'#ff5ac0',1.8);q(0,-8,0,20,20,'#4a4090',1);scene.environment=new THREE.PMREMGenerator(r).fromScene(s,.02).texture}
  const A={L,scene,cam,r,t:0,az:0,pt:.1,azT:0,ptT:.1,state:'idle',q:[],ver:0,busyT:0,fps:60};
  // ---------- both colourings, and their pixel selves for the screens
@@ -76,6 +76,10 @@ export function game(canvas,{dpr=1,w=innerWidth,h=innerHeight,sfx=()=>{},rnd=Mat
   L.party=party;gifts.step(dt,t);L.U.uPos.value.set(0,0,0);L.update(dt,t);
   // the camera leans towards what is going on, never more than a little
   const tall=cam.aspect<.8;let fx=0,fy=tall?1.55:1.62,zd=1;if(zap&&zap.f!=='melt'&&zap.f!=='pop'){const p=SPOT[zap.n];const k=zap.n==='screen'?.5:.8;fx=p.x*k;fy=lerp(fy,p.y,k);zd=zap.n==='screen'?.9:.66}A.fx=damp(A.fx||0,fx,2.6,dt);A.fy=damp(A.fy||fy,fy,2.6,dt);A.zd=damp(A.zd||1,zd,2.6,dt);A.az=damp(A.az,A.azT,8,dt);A.pt=damp(A.pt,A.ptT,8,dt);const T=Math.tan(cam.fov*Math.PI/360),d=Math.max(tall?6.4:7.3,(tall?2.34:2.7)/(T*cam.aspect))*A.zd,a=A.az+.05*Math.sin(t*.3);cam.position.set(A.fx+Math.sin(a)*Math.cos(A.pt)*d,A.fy+Math.sin(A.pt)*d,Math.cos(a)*Math.cos(A.pt)*d);cam.lookAt(A.fx,A.fy,0)};
+ // photo mode (jambun/photo.js): the lab goes dark, the pieces, the sparks and the hat stay
+ A.still=()=>{A.q=[];for(let i=0;i<900&&(A.state!=='idle'||snack||zap||sw);i++)A.step(.03);A.q=[]};A.under=shade(THREE,scene);
+ A.alone=on=>{cam.layers.mask=on?1<<SHOW:1;scene.background=on?null:back;if(on){scene.traverse(o=>{if(o.isLight)o.layers.enable(SHOW)});for(const o of[pg,arcs])o.layers.enable(SHOW)}};
+ A.pose=(dt,ph)=>{A.step(dt);only(root());if(gifts.worn)only(gifts.worn);A.under.visible=ph.live;A.under.position.set(home.x,.02,home.z);A.under.scale.set(3,1,2.5);ph.aim(cam,0,1.42,0,2.9,2.9,0,dt)};
  A.size=(w,h,d)=>{r.setPixelRatio(d);r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?46:34;W=w;H=h;aim();gifts.place(w/h)};
  let W=w,H=h,sx=0,sy=0;const aim=()=>{if(sx||sy)cam.setViewOffset(W,H,sx*W,sy*H,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix()};
  A.shift=(x,y)=>{sx=x;sy=y;aim()};A.size(w,h,dpr);A.draw=()=>r.render(scene,cam);return A}

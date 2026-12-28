@@ -3,6 +3,7 @@ import {TAU,V3,clamp,lerp,damp,rand,pick,mat,SEE} from './util.js';
 import {build,height,inside,POND,TREE,U} from './world.js';
 import {Pet} from './pet.js';
 import {Brain,TRICK} from './brain.js';
+import {Photo,SHOW,POSES,pose,shade,only} from './jambun/photo.js';
 import {FRUIT,TOY,HAT,make,block,trampoline,musicBox,FX,Thing,Bubble} from './items.js';
 import {twice,held,more} from './still.js';
 import * as audio from './audio.js';
@@ -128,7 +129,15 @@ function step(dt){G.t+=dt;const t=G.t;pet.begin();if(!intro)brain.update(dt);els
   const pt=intro?.12:cam.pitch,yw=cam.yaw+(calm?0:Math.sin(t*.16)*.025);camP.set(foc.x+Math.sin(yw)*Math.cos(pt)*dist,foc.y+Math.sin(pt)*dist,foc.z+Math.cos(yw)*Math.cos(pt)*dist);camP.y=Math.max(camP.y,height(camP.x,camP.z)+.5);camera.position.copy(camP);camera.lookAt(foc);
   camera.updateMatrixWorld();SEE.uAt.value.copy(pet.pos);SEE.uAt.value.y+=.75+pet.y+pet.P.y;SEE.uAt.value.applyMatrix4(camera.matrixWorldInverse);SEE.uSee.value=damp(SEE.uSee.value,intro||G.held?0:1,5,dt);
   const dock=intro?(tall<1?.2:.25):.075;camera.setViewOffset(vw,vh,0,vh*dock,vw,vh)}
-function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(raw>.5)return;const dt=Math.min(.05,raw);step(dt);renderer.render(scene,camera);
+// ---------- photo mode: only the pet, its hat and its sparkles are left, and the camera picture shines through (jambun/photo.js)
+const under=shade(THREE,scene),sit={k:0,t:0,i:0};let layers=1,night=0;
+const photo=new Photo({canvas,name:()=>S.name,draw:()=>renderer.render(scene,camera),sound:n=>({open:sfx.chirp,snap:sfx.clack,pop:sfx.pop,save:sfx.star})[n](),
+  enter(){press=null;stroke=null;ptr.clear();pinch=0;if(G.held)G.held=null;brain.go('idle');brain.awake=45;W.hidden=true;wish=null;sit.k=0;sit.t=0;layers=camera.layers.mask;night=world.target;world.target=0;scene.traverse(o=>{if(o.isLight)o.layers.enable(SHOW)});for(const o of[...fx.p,...fx.cubes])o.layers.enable(SHOW)},
+  real(on){camera.layers.mask=on?1<<SHOW:layers;renderer.shadowMap.needsUpdate=true},leave(){under.visible=false;camera.layers.mask=layers;world.target=night;brain.go('idle');store()},
+  tap(){sit.k=(sit.k+1)%POSES;sit.t=sit.j=0;[sfx.pop,sfx.chirp,sfx.giggle,sfx.whoosh,sfx.love][sit.k]();fx.emit(sit.k===3?'star':'heart',pet.headPos(v1),4,{spread:.5,out:.7})}});
+$('pic').onclick=()=>photo.open();
+function photoStep(dt){G.t+=dt;const t=G.t;pet.begin();only(pet.root);pose(pet,sit,dt,t,camera,cam.yaw+.12);const g=height(pet.pos.x,pet.pos.z);pet.update(dt,t,g);if(pet.prop)pet.prop.rotation.y+=dt*5;fx.update(dt);world.update(dt,t);under.visible=photo.live;under.position.set(pet.pos.x+Math.sin(cam.yaw)*.22,g+.02,pet.pos.z+Math.cos(cam.yaw)*.22);under.scale.setScalar(2.5*(1-.3*Math.min(1,pet.y)));U.pet.value.set(pet.pos.x,pet.y+pet.P.y,pet.pos.z);photo.aim(camera,pet.pos.x,g+.86,pet.pos.z,S.hat==='none'?1.75:1.95,1.5,cam.yaw,dt)}
+function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(raw>.5)return;const dt=Math.min(.05,raw);if(photo.on){photoStep(dt);renderer.render(scene,camera);return}step(dt);renderer.render(scene,camera);
   if(sayT&&now>sayT){$('say').classList.remove('on');sayT=0}if(frames++%40===0&&!intro)hud();
   // ease off the detail if a phone struggles
   if(frames>90&&raw>.026)slow++;else slow=Math.max(0,slow-.5);if(slow>50&&ratio>1){ratio=Math.max(1,ratio*.8);size();renderer.render(scene,camera);slow=0}else if(slow>90&&world.grass.count>world.grassN*.45){world.grass.count=Math.floor(world.grass.count*.75);slow=0}}
@@ -136,4 +145,4 @@ wear(S.hat);world.setName(S.name);document.fonts?.load('700 60px Fredoka').then(
 if(S.met)$('blurb').textContent=`${S.name} has been waiting for you by the hut.`;
 $('play').disabled=false;$('play').textContent=S.met?'Play':'Say hello';$('hud').inert=true;
 requestAnimationFrame(t=>{last=t;frame(t)});
-window.blipkit={G,pet,brain,step,cam,render:()=>renderer.render(scene,camera),use:(t,k)=>{tab=t;tray();use(k)},level};
+window.blipkit={photo,photoStep,G,pet,brain,step,cam,render:()=>renderer.render(scene,camera),use:(t,k)=>{tab=t;tray();use(k)},level};
