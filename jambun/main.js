@@ -253,8 +253,10 @@ $('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(t){if(t[1
 $('sub').onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(c){if(tab[1]===':'){if(shop.baking)return;if(!shop.can(c))return notYet();shop.step=c}else subs[chips()[0]]=c;sfx.ui();tray();$('tray').scrollLeft=0}};
 $('cook').onclick=e=>{const b=e.target.closest('button');if(b)b.id==='cundo'?shop.undo():b.id==='ckeep'?shop.keep():shop.serve()};
 $('sound').onclick=()=>{S.sound=!S.sound;audio.setOn(S.sound);$('sound').setAttribute('aria-pressed',S.sound)};
-$('night').onclick=()=>{world.target=world.target?0:1;$('night').classList.toggle('on',!!world.target);audio.setNight(world.target);for(const o of family())o.awake=world.target?6:0;say(world.target?'Night night time':'Good morning!');sfx.ui()};
+$('night').onclick=()=>{world.target=world.target?0:1;$('night').classList.toggle('on',!!world.target);$('dots').classList.toggle('on',!!world.target);audio.setNight(world.target);for(const o of family())o.awake=world.target?6:0;say(world.target?'Night night time':'Good morning!');sfx.ui()};
 // whistle twice, or whistle at a cat who has been busy for ages, and she starts afresh
+// the buttons grown-ups need now and then sit behind one: they come out when it is tapped and go away by themselves
+{const D=$('dots'),X=$('extra');let t=0;const show=on=>{clearTimeout(t);X.classList.toggle('open',on);D.setAttribute('aria-expanded',on);if(on)t=setTimeout(show,7000,false)};D.onclick=()=>{sfx.ui();show(!X.classList.contains('open'))};X.addEventListener('click',()=>{clearTimeout(t);t=setTimeout(show,700,false)});document.addEventListener('pointerdown',e=>{if(!X.contains(e.target)&&!D.contains(e.target))show(false)},true)}
 let whistled=-9;$('call').onclick=()=>{sfx.whistle();if(star.s!=='guest'&&(G.t-whistled<1.5||star.busy()&&star.t>8))rescue(star,'whistle');whistled=G.t;star.call()};
 // the name card: at the start, when renaming, and for every new kitty
 let naming=brain,persK=S.pers;

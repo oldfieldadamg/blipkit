@@ -18,7 +18,8 @@ const gain=n=>{const l=level();S.xp+=n;if(level()>l)setTimeout(()=>{A.cheer();$(
 let strokeAt=0,wish=null;const SN=['berry','chip','bolt'],want=()=>{wish=S.food<55&&begun?wish||SN[Math.floor(Math.random()*3)]:null;for(const k of SN)$(k).classList.toggle('want',k===wish)};
 A.on=(what,k)=>{if(!begun)return;if(what==='ate'){S.ate[k]=(S.ate[k]||0)+1;S.food=clamp(S.food+22,0,100);gain(k===wish?7:4);wish=null;want()}else if(what==='trip'){S.trips++;gain(4)}else if(what==='boop')gain(1);else if(performance.now()-strokeAt>900){strokeAt=performance.now();gain(1)}store()};
 for(const k of SN){const b=$(k);b.append(A.icons[k]);b.onclick=()=>{wake();b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop');A.feed(k)}}
-[0,1].forEach(i=>{const b=$('v'+i);b.append(A.faces[i]);b.onclick=()=>{wake();A.swap(i);S.ver=i;store()}});
+// the button wears the other colouring: a tap and the pet has it
+$('ver').append(A.faces[0],A.faces[1]);$('ver').onclick=()=>{wake();S.ver=A.ver?0:1;A.swap(S.ver);store()};
 const mute=()=>{$('snd').classList.toggle('off',!S.sound);$('snd').setAttribute('aria-pressed',S.sound);if(master)master.gain.value=S.sound?1:0};$('snd').onclick=()=>{S.sound=!S.sound;wake();mute();store()};mute();
 // ---------- naming it
 const ask=()=>{$('name').value=S.name===NONAME?'':S.name;$('start').classList.remove('gone');$('hud').inert=true;begun=false;offT=1};

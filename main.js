@@ -4,7 +4,7 @@ import {build,height,inside,POND,TREE,U} from './world.js';
 import {Pet} from './pet.js';
 import {Brain,TRICK} from './brain.js';
 import {FRUIT,TOY,HAT,make,block,trampoline,musicBox,FX,Thing,Bubble} from './items.js';
-import {twice,held} from './still.js';
+import {twice,held,more} from './still.js';
 import * as audio from './audio.js';
 import {keyFor,keepOnline} from './pals.js';
 const {sfx}=audio,$=i=>document.getElementById(i),KEY=keyFor('blipkit-1'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -15,7 +15,7 @@ let S=fresh();try{const o=window.claude?.hot?.data?.S||JSON.parse(localStorage.g
 {const h=clamp((Date.now()-S.at)/36e5,0,72);S.food=Math.max(18,S.food-h*9);S.fun=Math.max(18,S.fun-h*9);S.rest=Math.min(100,S.rest+h*14)}
 let gone=false;const store=()=>{if(gone)return;S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 try{window.claude?.hot?.snapshot?.(()=>({S}))}catch{}
-keepOnline(store);twice($('hub'),()=>{store();location.href='./'},()=>{sfx.ui();say('Tap again to see all pets.',3600)});addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null){gone=true;location.href='./'}});
+keepOnline(store);more($('dots'),$('extra'));twice($('hub'),()=>{store();location.href='./'},()=>{sfx.ui();say('Tap again to see all pets.',3600)});addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null){gone=true;location.href='./'}});
 setInterval(store,4000);addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],level=()=>{let l=1;while(l<STEPS.length&&S.xp>=STEPS[l])l++;return l};
 
@@ -51,7 +51,7 @@ function tray(){for(const b of $('tabs').children)b.setAttribute('aria-selected'
   $('tray').innerHTML=Object.entries(set).map(([k,o])=>{const lock=(o.lv||1)>l,sel=(tab==='hat'&&S.hat===k)||(k==='music'&&G.music);return`<button class="it${sel?' sel':''}${tab==='fruit'&&S.foundFav&&S.fav===k?' fav':''}" data-k="${k}" aria-disabled="${lock}">${tab==='trick'?`<svg viewBox="0 0 48 46"><path d="${art[k]}"/></svg>`:k==='none'?'<svg viewBox="0 0 48 46"><circle cx="24" cy="23" r="17"/><path d="M12 35L36 11"/></svg>':`<img alt="" src="${icons[tab+k]}">`}<span>${lock?'Level '+o.lv:o.name}</span></button>`}).join('')}
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;sfx.ui();tray();$('tray').scrollLeft=0}};
 $('sound').onclick=()=>{S.sound=!S.sound;audio.setOn(S.sound);$('sound').setAttribute('aria-pressed',S.sound)};
-$('night').onclick=()=>{world.target=world.target?0:1;$('night').classList.toggle('on',!!world.target);audio.setNight(world.target);brain.awake=world.target?6:0;say(world.target?'Night night time':'Good morning!');sfx.ui()};
+$('night').onclick=()=>{world.target=world.target?0:1;$('night').classList.toggle('on',!!world.target);$('dots').classList.toggle('on',!!world.target);audio.setNight(world.target);brain.awake=world.target?6:0;say(world.target?'Night night time':'Good morning!');sfx.ui()};
 $('call').onclick=()=>{sfx.whistle();brain.call()};
 held($('tag'),()=>{$('blurb').textContent=`You and ${S.name} are at friendship level ${level()}.`;$('name').value=S.name;$('play').textContent='Done';$('start').classList.remove('gone');$('hud').inert=true},()=>{if(!$('start').classList.contains('gone'))return;sfx.yip();brain.awake=Math.max(brain.awake,6);fx.emit('heart',pet.headPos(new V3()),3,{spread:.3});say('Hold the name to change it.',2600)});
 $('start').onsubmit=e=>{e.preventDefault();audio.start();audio.setOn(S.sound);S.name=$('name').value.trim()||'Blipkit';world.setName(S.name);document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;intro=false;hud();store();sfx.yip();if(!S.met){S.met=true;setTimeout(()=>say('Stroke me! Or drag some fruit over'),1400,)}pet.jump(3);brain.awake=45;brain.go('giggle')};
