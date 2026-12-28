@@ -101,6 +101,8 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     case'hunt':this.hunt(dt,moving);break;
     case'use':sp=1;this.useIt(dt,moving);break;
     case'guest':sp=1;G.shop.guest(this,dt,moving);break;
+    // round the nest, watching the berry grow
+    case'gaze':{const N=d.n;p.look=N.p;/* out she comes: everybody has a good look at her */if(G.t<N.babyT&&N.baby){const q=N.baby.pet;p.look=q.headPos(this.gz||(this.gz=new V3()));p.mood=t%3<1.5?'love':'wow';this.turn(q.pos.x,q.pos.z,dt,6);T.sit=1;T.tuck=.5;T.wag=2.6;if(!d.y){d.y=1;this.leap(rand(1.8,2.6))}break}if(!N.on||!G.glance?.hold||t>95){this.calm();break}if(!this.k){T.wag=1.8;p.mood='happy';if(moving(d.x,d.z,2.9,.22)||t>8){this.k=1;d.b=N.beat;d.w=rand(9)}}else{this.turn(N.p.x,N.p.z,dt,6);T.sit=1;T.tuck=.5;T.wag=1.4+N.nudge*2;T.hz=Math.sin(t*1.2+d.w)*.1;T.hx=.06;T.roll=Math.sin(t*.8+d.w)*.05;p.mood=N.grow>=.82?'wow':(t+d.w)%6<4?'star':'happy';if(N.beat!==d.b&&(d.p=(d.p||0)+dt)>d.w*.05){d.b=N.beat;d.p=0;this.leap(rand(1.7,2.5));if(Math.random()<.6)sfx.chirp(p.pitch)}}break}
     case'nope':{const i=d.item;p.look=t<1?i.p:G.camera.position;p.mood=t<1?'wow':'dizzy';T.sit=1;T.hy=t>1?Math.sin(t*9)*.35:0;if(!this.k&&t>.9){this.k=1;sfx.aww(p.pitch);G.say(pick([`${this.me.name} is much too full!`,'No more! Tummy is full!','Maybe later. So… full…']))}if(t>2.4){this.rest('nope',9);this.lazy()}break}
     case'toot':{p.mood=t<.5?'wow':t<1.4?'dizzy':'happy';T.hy=t<1.5?this.d.side*1:0;T.ear=t<1.2?-.3:.3;T.wag=2.6;if(!this.k&&t>1.3){this.k=1;sfx.giggle(p.pitch)}if(t>2.1)this.calm();break}
     case'stuffed':this.stuffed(dt);break;
