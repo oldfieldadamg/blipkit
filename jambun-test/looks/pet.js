@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {Mouth,carve,bald,SMILE} from './mouth.js';
 import {TAU,V3,clamp,lerp,damp,smooth,angDiff,Spring,se,surface,mat,mesh,bake} from './util.js';
 import {U} from './gfx.js';
 import {squishy,plush} from './squish.js';
@@ -74,19 +75,19 @@ export class Pet{
       paw.add(mesh(surface(se(.07,.02,.055,2),16,10),pk,0,.002,.0));for(const j of[-1.5,-.5,.5,1.5])paw.add(mesh(surface(se(.026,.018,.03,2),12,8),pk,j*.058,.006,.128-Math.abs(j)*.014));l.add(limb,paw);l.userData={limb,paw,side:i%2?1:-1,front:i<2};torso.add(l);return l});
     // enormous round head; the red hood dips to a little point between the eyes
     const neck=this.neck=new THREE.Group();neck.position.set(0,.2,.36);torso.add(neck);const head=this.head=new THREE.Group();head.position.set(0,.36,.14);neck.add(head);if(baby)head.scale.setScalar(1.14);
-    const headP=d=>{const p=se(.74,.575,.6,2.25)(d);p.x*=1+.09*smooth(.12,-.28,p.y);return p},headR=p=>{const f=smooth(-.05,.35,p.z),dip=.15*Math.exp(-((p.x/.12)**2))*f;return(p.y-.27+dip)*2.3+.24-Math.min(0,p.z)*1.7+smooth(.55,.75,Math.abs(p.x))*.12};
-    head.add(fur(headP,.76,.59,seg(150),seg(104),headR));
+    const headP=d=>{const p=se(.74,.575,.6,2.25)(d);p.x*=1+.09*smooth(.12,-.28,p.y);return carve(p)},headR=p=>{const f=smooth(-.05,.35,p.z),dip=.15*Math.exp(-((p.x/.12)**2))*f;return(p.y-.27+dip)*2.3+.24-Math.min(0,p.z)*1.7+smooth(.55,.75,Math.abs(p.x))*.12};
+    {const h=fur(headP,.76,.59,seg(150),seg(104),headR);head.add(h);h.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position,a=g.attributes.seedA,v=new V3();for(let i=0;i<p.count;i++)a.array[i*4+1]+=75*bald(v.fromBufferAttribute(p,i));const c=g.attributes.color,k=g.userData.ao=new Float32Array(p.count);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);k[i]=1-.2*bald(v);c.setXYZ(i,c.getX(i)*k[i],c.getY(i)*k[i]*(.92+.08*k[i]),c.getZ(i)*k[i])}})}
     const patch=(uw,vh,off,el)=>{const P=[],N=[],T=[],I=[],A=44,B=28,f=(x,y)=>{const a=x*uw,e=el+y*vh,d=new V3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));return headP(d.clone()).addScaledVector(d,off)};
       for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const x=i/A*2-1,y=j/B*2-1,p=f(x,y),n=f(x+.01,y).sub(p).cross(f(x,y+.01).sub(p)).normalize();P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);T.push(x*.5+.5,y*.5+.5)}
       for(let j=0;j<B;j++)for(let i=0;i<A;i++){const a=j*(A+1)+i,b=a+A+1;I.push(a,a+1,b,b,a+1,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));g.setIndex(I);return g};
     this.face=new Face(baby?.5:1);this.visor=mesh(store.patch||(store.patch=patch(.98,.56,.012,-.06)),squishy(new THREE.MeshStandardNodeMaterial({map:this.face.tex,transparent:true,roughness:.22,envMapIntensity:.45,depthWrite:false}),true));this.visor.castShadow=false;this.visor.renderOrder=3;head.add(this.visor);
     // muzzle puffs, button nose, smile, whiskers
-    for(const s of[-1,1])head.add(mesh(surface(se(.115,.085,.08,2.1),26,18),plain('#fff8f2'),s*.074,-.205,.566));
+    for(const s of[-1,1])head.add(mesh(surface(se(.115,.073,.08,2.1),26,18),plain('#fff8f2'),s*.074,-.191,.566));
+    head.add(mesh(surface(se(.04,.034,.05,2.1),16,12),plain('#fff8f2'),0,-.22,.561));
     head.add(mesh(surface(d=>{const p=se(.05,.034,.032,2.2)(d);p.x*=1+p.y*7;return p},20,14),soft({color:'#ff4f74',roughness:.18},.4,true),0,-.142,.641));
-    const line=soft({color:'#4a1d33'},0,true);for(const s of[-1,1]){const c=new THREE.CatmullRomCurve3([[0,-.178,.653],[s*.012,-.21,.651],[s*.052,-.238,.643],[s*.096,-.218,.627]].map(p=>new V3(...p)));head.add(mesh(new THREE.TubeGeometry(c,16,.0085,7),line,0,0,0,false));
+    const line=soft({color:'#4a1d33'},0,true);for(const s of[-1,1]){const c=new THREE.CatmullRomCurve3(SMILE.map(([x,y,z])=>new V3(s*x,y,z)));head.add(mesh(new THREE.TubeGeometry(c,24,.0085,7),line,0,0,0,false));
       for(let i=0;i<3;i++){const w=new THREE.CatmullRomCurve3([new V3(s*.5,-.17-i*.055,.42),new V3(s*.72,-.14-i*.075,.43),new V3(s*.92,-.16-i*.1,.38)]);head.add(mesh(new THREE.TubeGeometry(w,12,.006,5),plain('#ffffff'),0,0,0,false))}}
-    const jaw=this.jaw=new THREE.Group();jaw.position.set(0,-.285,.44);jaw.add(mesh(surface(se(.088,.045,.09,2.2),24,14),plain('#fff3e6'),0,-.012,.085),mesh(surface(se(.066,.026,.072,2.2),20,12),soft({color:'#8c2145'},0,true),0,.018,.09,false));head.add(jaw);
-    this.tongue=mesh(surface(se(.045,.02,.07,2.2),16,10),soft({color:'#ff7f9b',roughness:.4},.2,true),0,.03,.1,false);jaw.add(this.tongue);
+    this.mouthM=new Mouth(store.mouth||(store.mouth=soft({vertexColors:true,roughness:.5,side:THREE.DoubleSide},.12,true)));const maw=this.mouthM.mesh;head.add(maw);
     // soft triangle ears
     const earP=(a,b,c)=>d=>{const p=se(a,b,c,2.05)(d),t=(p.y+b)/(2*b);p.x*=1.28-1.0*t**1.35;p.y+=b;p.z-=t*t*.04;return p};
     this.ears=[-1,1].map(s=>{const e=new THREE.Group();e.position.set(s*.43,.31,-.02);e.add(fur(earP(.225,.2,.085),1,1,seg(36),seg(28),p=>.45+p.y*1.6,false),mesh(surface(earP(.145,.14,.05),28,20),plain('#ffc2c8'),0,.035,.062));head.add(e);return{o:e,s,z:new Spring(90,8),x:new Spring(90,8)}});
@@ -96,8 +97,8 @@ export class Pet{
     this.hat=this.wear.hat;this.hat.position.set(0,.56,.02);this.wear.face.position.set(0,-.045,.62);head.add(cal,this.hat,this.wear.face);
     const W=new Set(Object.values(this.wear)),E=new Set(this.ears.map(e=>e.o));
     this.fluff=baby?[]:this.legs.map(l=>l.userData.paw.children[0].children[0]);
-    if(baby){for(const l of this.legs){fuse(l.userData.limb,M.skin);fuse(l.userData.paw,M.skin)}fuse(jaw,M.skin);fuse(cal,M.skin);fuse(ruff,M.skin);const h=fuse(head,M.skin,new Set([jaw,cal,this.visor,...W])),t=fuse(torso,M.skin,new Set([neck,ruff,...this.legs,...W]));head.add(this.shell(h.geometry));const ts=this.shell(t.geometry);torso.add(ts);this.barrel=[t,ts];for(const e of this.ears)e.still=true}
-    else{const F=new Set(this.fuzz);for(const l of this.legs)bake(l.userData.paw,F);for(const e of this.ears)bake(e.o,F);bake(jaw,new Set([this.tongue]));bake(cal);bake(ruff);bake(head,new Set([jaw,cal,this.visor,...W,...E,...F]))}
+    if(baby){for(const l of this.legs){fuse(l.userData.limb,M.skin);fuse(l.userData.paw,M.skin)}fuse(cal,M.skin);fuse(ruff,M.skin);const h=fuse(head,M.skin,new Set([maw,cal,this.visor,...W])),t=fuse(torso,M.skin,new Set([neck,ruff,...this.legs,...W]));head.add(this.shell(h.geometry));const ts=this.shell(t.geometry);torso.add(ts);this.barrel=[t,ts];for(const e of this.ears)e.still=true}
+    else{const F=new Set(this.fuzz);for(const l of this.legs)bake(l.userData.paw,F);for(const e of this.ears)bake(e.o,F);bake(cal);bake(ruff);bake(head,new Set([maw,cal,this.visor,...W,...E,...F]))}
     this.wear.paws=this.legs.map(l=>{const g=new THREE.Group();l.userData.paw.add(g);return g});
     // a plump tail that follows on springs and ends in a berry
     this.chain=Array.from({length:7},()=>this.pos.clone());const R=this.tR=baby?16:34,Q=this.tQ=baby?10:20,n=(R+1)*(Q+1),tg=this.tailG=new THREE.BufferGeometry(),ix=[],sa=[],sb=[],tt=[],re=[];
@@ -107,7 +108,7 @@ export class Pet{
     this.side=Math.random()<.5?-1:1;this.T={};this.P={...EMPTY};this.look=null;this.sq=new Spring(220,13);this.wagT=Math.random()*9;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.hug=new Spring(150,9);this.hugT=0;this.kneadT=Math.random()*9;this.pop=new Spring(170,11,1);this.popT=1;this.quality(12)}
   shell(g){const f=new THREE.Mesh(g,this.M.fuzz);f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
   quality(n){const c=this.baby?Math.round(n/2):n;for(const f of this.fuzz){f.count=Math.max(1,c);f.visible=c>0&&!f.off}}
-  tint(g,t){const c=new THREE.Color(),{a,b,milk,cream}=this.pal,A=C(a),B=C(b),M=C(milk),K=C(cream),col=g.attributes.color;for(let i=0;i<t.length;i++){const r=t[i];c.copy(K).lerp(M,smooth(-.12,.2,r)).lerp(A,smooth(.14,.28,r)).lerp(B,smooth(.5,1.2,r)*.6);col.setXYZ(i,c.r,c.g,c.b)}col.needsUpdate=true}
+  tint(g,t){const c=new THREE.Color(),{a,b,milk,cream}=this.pal,A=C(a),B=C(b),M=C(milk),K=C(cream),col=g.attributes.color,ao=g.userData.ao;for(let i=0;i<t.length;i++){const r=t[i];c.copy(K).lerp(M,smooth(-.12,.2,r)).lerp(A,smooth(.14,.28,r)).lerp(B,smooth(.5,1.2,r)*.6);const k=ao?ao[i]:1;col.setXYZ(i,c.r*k,c.g*k*(.92+.08*k),c.b*k)}col.needsUpdate=true}
   dye(coat){this.coat=COAT[coat]?coat:'berry';this.pal=COAT[this.coat];this.M.seed.value.set(...this.pal.seed);for(const[g,t]of this.tones)this.tint(g,t)}
   leave(){this.scene.remove(this.root,...this.tail)}
   // targets are reset each frame, behaviour fills them, then the pose eases there
@@ -126,7 +127,7 @@ export class Pet{
   // keep a point outside a rounded shape that belongs to one of her parts
   shut(p,part,a,b,c){part.worldToLocal(p);const q=Math.sqrt((p.x/a)**2+(p.y/b)**2+(p.z/c)**2);if(q<1&&q>.001)p.multiplyScalar(1/q);part.localToWorld(p)}
   update(dt,t,floor){const P=this.P,T=this.T;const Z=this.z;if(!this.baby){this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);U.prism.value=damp(U.prism.value,this.fxPrism>0?.92:0,4,dt);U.freeze.value=damp(U.freeze.value,this.fxFreeze>0?.5:0,5,dt)}
-    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='y'?5:9,dt);
+    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='blep'?18:k==='y'?5:9,dt);
     // jump physics
     const g=floor;let landed=false;if(this.air){this.vy-=15*dt;this.y+=this.vy*dt;if(this.y<=0&&this.vy<0){landed=this.vy;this.y=0;this.air=false;this.vy=0;this.sq.v-=6}}
     this.ground=this.ground===undefined?g:damp(this.ground,g,18,dt);this.pos.y=this.ground;
@@ -157,7 +158,7 @@ export class Pet{
       paw.position.copy(_f);paw.quaternion.copy(_q);const k=Math.max(.42,L/.38),w=clamp(1/Math.sqrt(k),.88,1.12);limb.scale.set(w,k,w);limb.quaternion.setFromUnitVectors(DOWN,_g.normalize())});
     // head tracks what it cares about
     if(this.look){const h=this.headPos(this._h||(this._h=new V3())),dx=this.look.x-h.x,dz=this.look.z-h.z,dy=this.look.y-h.y;T.hy=clamp(angDiff(this.yaw,Math.atan2(dx,dz)),-1.05,1.05);T.hx+=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.55,.6);T.hy=T.hy||0;P.hy=damp(P.hy,T.hy,7,dt);P.hx=damp(P.hx,T.hx,7,dt)}
-    this.neck.rotation.set(P.hx-tp*.85+Math.sin(ph*2+.8)*.03*A*(1-run),P.hy,P.hz-P.belly*.75,'YXZ');this.neck.position.set(.16*P.belly,.2-.1*lie-(this.baby?.04:.1)*smooth(.8,1,lie),.36);this.jaw.visible=P.jaw>.05||P.blep>.05;this.jaw.rotation.x=P.jaw*.75;this.jaw.position.y=-.27-P.jaw*.03;this.tongue.position.z=.1+P.blep*.075;this.tongue.position.y=.03-P.blep*.012;this.tongue.rotation.x=P.blep*.5;
+    this.neck.rotation.set(P.hx-tp*.85+Math.sin(ph*2+.8)*.03*A*(1-run),P.hy,P.hz-P.belly*.75,'YXZ');this.neck.position.set(.16*P.belly,.2-.1*lie-(this.baby?.04:.1)*smooth(.8,1,lie),.36);this.mouthM.shape(P.jaw,P.blep,this.vis===false?0:P.hy*-.03);
     // face
     const F=this.face;F.mood=this.mood;this.blinkT-=dt;if(this.blinkT<0)this.blinkT=1.6+Math.random()*3.6;F.blink=this.blinkT<.16?1-Math.abs(this.blinkT-.08)/.08:0;F.lx=clamp(P.hy*1.1,-1,1);F.ly=clamp(P.hx*1.2,-1,1);F.blush=damp(F.blush,.45+P.cheek*.6,5,dt);F.draw(t);
     // ears lag behind motion
