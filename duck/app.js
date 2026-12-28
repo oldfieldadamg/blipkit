@@ -33,10 +33,12 @@ more($('dots'),$('extra'));let turn=0;const photo=new Photo({canvas:cv,name:()=>
   enter(){const on=begun;begun=false;A.still();begun=on;A.gifts.quiet=true;A.hold=true;P=null},real:on=>A.alone(on),leave(){A.under.visible=false;A.alone(false);A.gifts.quiet=false;A.hold=false;A.size(innerWidth,innerHeight,q);slide(0);presents()},tap(){wake();turn++;if(turn%3===0)A.dance();else if(turn%3===1)A.boop();else{A.laugh();A.stroke()}}});
 $('pic').onclick=()=>{wake();if(begun)photo.open()};window.photoMode=photo;
 // ---------- naming it
-const ask=()=>{$('name').value=S.name===NONAME?'':S.name;$('start').classList.remove('gone');$('hud').inert=true;begun=false;offT=1;A.gifts.quiet=true};
-$('title').textContent=S.name;$('name').value=S.name===NONAME?'':S.name;$('play').textContent=S.met?'Play':'Say hello';$('play').disabled=false;
-$('start').onsubmit=e=>{e.preventDefault();wake();S.name=$('name').value.trim().slice(0,12)||NONAME;S.met=true;begun=true;$('title').textContent=S.name;$('play').textContent='Play';document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;offT=0;A.gifts.quiet=false;hud();want();store();A.cheer();setTimeout(presents,2600)};
-const out=()=>{store();location.href='./'};held($('tag'),ask,()=>{if(begun)A.boop()});twice($('hub'),out,()=>{wake();play('open',.6)});$('all').onclick=out;
+/* the box is always empty, with the name she has now in grey behind it: nothing to delete first, and what somebody types while the game is still loading stays */
+const about=()=>{$('title').textContent=S.name;$('name').placeholder=S.name;if(S.name!==NONAME)$('blurb').textContent='A little duck made of floating pieces. It lives in this lab and loves electricity!'};
+const ask=()=>{$('name').value='';about();$('start').classList.remove('gone');$('hud').inert=true;begun=false;offT=1;A.gifts.quiet=true};
+about();let asked=S.met;$('play').textContent=S.met?'Play':'Say hello';$('play').disabled=false;
+$('start').onsubmit=e=>{e.preventDefault();wake();/* no name yet: show where it goes. Whoever cannot write taps once more */if(!asked&&!$('name').value.trim()){asked=true;const b=$('name');b.classList.remove('here');void b.offsetWidth;b.classList.add('here');b.focus();play('open',.6);return}asked=true;S.name=$('name').value.trim().slice(0,12)||S.name;S.met=true;begun=true;$('title').textContent=S.name;$('play').textContent='Play';document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;offT=0;A.gifts.quiet=false;hud();want();store();A.cheer();setTimeout(presents,2600)};
+const out=()=>{store();location.href='./'};held($('tag'),ask,()=>{if(begun)A.boop()},()=>S.name===NONAME);twice($('hub'),out,()=>{wake();play('open',.6)});$('all').onclick=out;
 // ---------- one finger: tap things, stroke the pet, or drag to look around
 const xy=e=>[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2];
 cv.onpointerdown=e=>{if(!begun)return;wake();if(P)return;try{cv.setPointerCapture(e.pointerId)}catch{}P={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,on:A.pick(...xy(e)),az:A.azT,pt:A.ptT}};
