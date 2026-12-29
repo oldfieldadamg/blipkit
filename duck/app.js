@@ -1,5 +1,5 @@
 // the lab pet's page: its save, its buttons and its sounds
-import {twice,more} from '../still.js';import {warm} from '../warm.js';import {Photo} from '../jambun/photo.js';import {game} from './play.js';import {GIFTS,HATS} from './gifts.js';import {PLAY,KEYS} from './games.js';import {S as SOUND,SR,tune} from './sound.js';import {keyFor,read,now,keepOnline,DUCK} from '../pals.js';
+import {twice,press,beside,more} from '../still.js';import {warm} from '../warm.js';import {Photo} from '../jambun/photo.js';import {game} from './play.js';import {GIFTS,HATS} from './gifts.js';import {PLAY,KEYS} from './games.js';import {S as SOUND,SR,tune} from './sound.js';import {keyFor,read,now,keepOnline,DUCK} from '../pals.js';
 const $=i=>document.getElementById(i),cv=$('c'),KEY=keyFor(DUCK),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // nobody has named it yet
 export const NONAME='???';
@@ -50,7 +50,7 @@ const about=()=>{$('title').textContent=S.name;$('name').placeholder=S.name;if(S
 const ask=()=>{$('name').value='';about();$('start').classList.remove('gone');$('hud').inert=true;begun=false;A.next='';tray(false);offT=1;A.gifts.quiet=true};
 about();let asked=S.met;$('play').textContent=S.met?'Play':'Say hello';
 $('start').onsubmit=e=>{e.preventDefault();wake();/* no name yet: show where it goes. Whoever cannot write taps once more */if(!asked&&!$('name').value.trim()){asked=true;const b=$('name');b.classList.remove('here');void b.offsetWidth;b.classList.add('here');b.focus();play('open',.6);return}asked=true;S.name=$('name').value.trim().slice(0,12)||S.name;S.met=true;begun=true;$('title').textContent=S.name;$('play').textContent='Play';document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;offT=0;A.gifts.quiet=false;hud();want();store();A.cheer();setTimeout(presents,2600)};
-const out=()=>{store();location.href='./'};$('tag').onclick=()=>{if(!begun)return;wake();play('open',.6);ask()};twice($('hub'),out,()=>{wake();play('open',.6)});$('all').onclick=out;
+const out=()=>{store();location.href='./'};let since=0;beside($('start'),$('tag'),()=>since);press($('tag'),()=>{if(!begun)return;since=performance.now();wake();play('open',.6);ask()});twice($('hub'),out,()=>{wake();play('open',.6)});$('all').onclick=out;
 // ---------- one finger: tap things, stroke the pet, or drag to look around
 const xy=e=>[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2];let G=null;
 cv.onpointerdown=e=>{if(!begun)return;wake();/* in a game every finger counts, the last one down is the one that drags */if(A.playing){P=null;G=e.pointerId;try{cv.setPointerCapture(G)}catch{}A.games.finger('down',...xy(e));return}if(!A.next)tray(false);if(P)return;try{cv.setPointerCapture(e.pointerId)}catch{}P={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,on:A.pick(...xy(e)),az:A.azT,pt:A.ptT}};
