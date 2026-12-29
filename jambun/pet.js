@@ -4,16 +4,9 @@ import {TAU,V3,clamp,lerp,damp,smooth,angDiff,Spring,se,surface,mat,mesh,bake} f
 import {U} from './gfx.js';
 import {squishy,plush} from './squish.js';
 import {coatPaint,seedy,leafGeo,blossom,fuse,LEAF} from './berry.js';
-import {uniform} from 'three/tsl';
+import {COAT} from './face.js';
 const C=h=>new THREE.Color(h),PLUSH='plush';
-// fur colours; babies are born in one of these, mum can swap in the Style tab
-export const COAT={
-  berry:{name:'Strawberry',a:'#f0435d',b:'#d3264a',milk:'#ffd9d6',cream:'#fff3e6',seed:[1,.74,.24]},
-  pink:{name:'Pink berry',a:'#ff8db0',b:'#f0668f',milk:'#ffe0e8',cream:'#fff6f2',seed:[1,.86,.45]},
-  pine:{name:'Pineberry',a:'#ffece6',b:'#ffd3d0',milk:'#fff3ee',cream:'#fffaf4',seed:[.86,.12,.22]},
-  gold:{name:'Golden berry',a:'#ffb347',b:'#f58a34',milk:'#ffe6c4',cream:'#fff6e2',seed:[1,.95,.62]},
-  choc:{name:'Choc dipped',a:'#8a4a3a',b:'#643027',milk:'#ffd5cf',cream:'#fff0e2',seed:[1,.62,.7]},
-  plum:{name:'Midnight',a:'#6d4bb0',b:'#4b3190',milk:'#e6dcff',cream:'#f8f2ff',seed:[1,.86,.4]}};
+export {COAT};
 
 // ---------- a hand-drawn face: big shiny eyes, blush and brows on one see-through sheet
 const FW=640,FH=360;

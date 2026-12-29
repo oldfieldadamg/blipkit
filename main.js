@@ -5,7 +5,7 @@ import {Pet} from './pet.js';
 import {Brain,TRICK} from './brain.js';
 import {Photo,SHOW,POSES,pose,shade,only} from './jambun/photo.js';
 import {FRUIT,TOY,HAT,make,block,trampoline,musicBox,bubble,FX,Thing,Bubble} from './items.js';
-import {twice,held,more} from './still.js';
+import {twice,more} from './still.js';
 import * as audio from './audio.js';
 import {warm} from './warm.js';
 import {keyFor,keepOnline} from './pals.js';
@@ -58,7 +58,7 @@ $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;sfx.ui();tray();$('
 $('sound').onclick=()=>{S.sound=!S.sound;audio.setOn(S.sound);$('sound').setAttribute('aria-pressed',S.sound)};
 $('night').onclick=()=>{world.target=world.target?0:1;$('night').classList.toggle('on',!!world.target);$('dots').classList.toggle('on',!!world.target);audio.setNight(world.target);brain.awake=world.target?6:0;say(world.target?'Night night time':'Good morning!');sfx.ui()};
 $('call').onclick=()=>{sfx.whistle();brain.call()};
-held($('tag'),()=>{$('blurb').textContent=`You and ${S.name} are at friendship level ${level()}.`;$('name').value='';$('name').placeholder=S.name;$('play').textContent='Done';$('start').classList.remove('gone');$('hud').inert=true},()=>{if(!$('start').classList.contains('gone'))return;sfx.yip();brain.awake=Math.max(brain.awake,6);fx.emit('heart',pet.headPos(new V3()),3,{spread:.3});say('Tap the name again to change it.',2900)});
+$('tag').onclick=()=>{if(!$('start').classList.contains('gone'))return;sfx.yip();$('start').querySelector('h1').textContent=S.name;$('blurb').textContent=`You and ${S.name} are at friendship level ${level()}.`;$('name').value='';$('name').placeholder=S.name;$('play').textContent='Done';$('start').classList.remove('gone');$('hud').inert=true};
 $('start').onsubmit=e=>{e.preventDefault();audio.start();audio.setOn(S.sound);S.name=$('name').value.trim()||S.name||'Blipkit';world.setName(S.name);document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;intro=false;hud();store();sfx.yip();if(!S.met){S.met=true;setTimeout(()=>say('Stroke me! Or drag some fruit over'),1400,)}pet.jump(3);brain.awake=45;brain.go('giggle')};
 
 // ---------- using things from the tray
