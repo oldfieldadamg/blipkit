@@ -31,6 +31,8 @@ export const sfx={
   gulp(){tone(240,120,.1,.2);tone(190,420,.12,.16,'sine',.1)},
   pop(){tone(r(500,900),1700,.07,.18)},
   bounce(v=1){tone(170+60*v,75,.13,.22*v)},
+  rumble(k=1){hiss(.34,.3*k,95,1.1,0,60);tone(58,41,.3,.26*k,'triangle')},
+  rustle(){for(let i=0;i<9;i++)hiss(.05,.14*Math.min(1,(10-i)/6),1300+i%2*500,1.1,i*.062)},
   boing(){tone(140,520,.32,.22,'triangle');tone(145,300,.4,.08,'square')},
   whoosh(){hiss(.32,.2,400,.8,0,1800)},
   step(){hiss(.035,.045,2300,.7)},

@@ -18,8 +18,10 @@ class Face{constructor(){this.c=document.createElement('canvas');this.c.width=GW
     const k=1-this.blink,hh=Math.max(.7,(m==='sleepy'?2.6:5.6)*k),hw=3.8,rr=Math.min(hh,3.2),ex=Math.abs(x)-hw+rr,ey=Math.abs(y+(m==='sleepy'?1.4:0))-hh+rr;let v=b(Math.hypot(Math.max(ex,0),Math.max(ey,0))+Math.min(Math.max(ex,ey),0)-rr);
     if(m==='focus')v*=b(y-2.6-x*.55);if(m==='sad')v*=b(y-3+x*.6);
     if(k>.7&&m!=='sleepy'&&x*s>.4&&x*s<2.6&&y>1.1&&y<3.6)v=2;return v}
-  draw(t){this.t=t;const lx=Math.round(this.lx*3),ly=Math.round(this.ly*2),anim=this.mood==='star'||this.mood==='dizzy',key=[this.mood,lx,ly,Math.round(this.blink*5),anim?Math.floor(t*14):0,this.tint].join();if(key===this.key)return;this.key=key;
+  loose=0;draw(t){this.t=t;const un=this.loose>.02?Math.round(this.loose*12)/12:0;const lx=Math.round(this.lx*3),ly=Math.round(this.ly*2),anim=un||this.mood==='star'||this.mood==='dizzy',key=[this.mood,lx,ly,Math.round(this.blink*5),anim?Math.floor(t*(un?22:14)):0,un,this.tint].join();if(key===this.key)return;this.key=key;
     const x=this.x;x.fillStyle='#0c0718';x.fillRect(0,0,GW*CELL,GH*CELL);const pink=this.mood==='love',gold=this.mood==='star',cheek=/happy|love|star/.test(this.mood);
+    if(un){const L=this.dots||(this.dots=(()=>{const L=[];const m=this.mood;this.mood='wow';const b=this.blink;this.blink=0;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)for(const s of[-1,1])if(this.eye((i+.5-GW/2-s*11.5)*s,j+.5-GH/2,s)>.5){const f=n=>{const q=Math.sin(i*12.9898+j*78.233+n)*43758.5453;return q-Math.floor(q)};L.push([i,j,f(0),f(5)])}this.mood=m;this.blink=b;return L})()),on=new Set(),jar=this.jar||0,F=Math.floor(t*22);for(const[i,j,h,g]of L){/* in the visor of a phone that is being shaken nothing stays at the bottom for long */const side=Math.sin(t*19+h*.9),X=2+h*(GW-5)+side*7*jar+(1-jar)*Math.sin(g*40)*2,hop=Math.abs(Math.sin(t*(11+g*9)+h*20))*(GH-5)*jar*(.4+.6*g),Y=GH-1.5-g*3.2*(1-jar*.5)-hop,x2=Math.round(clamp(i+(X-i)*un,0,GW-1)),y2=Math.round(clamp(j+(Y-j)*un,0,GH-1));on.add(y2*GW+x2)}
+      for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){x.fillStyle=on.has(j*GW+i)?((i*5+j*3+F)%11?'rgba(116,246,240,1)':'rgba(255,255,255,1)'):'rgba(116,150,220,.07)';x.beginPath();x.roundRect(i*CELL+1,j*CELL+1,CELL-2,CELL-2,3);x.fill()}this.tex.needsUpdate=true;return}
     for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let v=0;for(const s of[-1,1])v=Math.max(v,this.eye((i+.5-GW/2-s*11.5-lx)*s,j+.5-GH/2-ly,s));let col=v>1.5?'255,255,255':pink?'255,120,150':gold?'255,214,90':'116,246,240';
       if(cheek&&v<.1){const cx=Math.abs(i+.5-GW/2)-19.5,cy=j+.5-GH/2-4.6;if(Math.abs(cx)<2&&Math.abs(cy)<1){v=.75;col='255,130,120'}}
       x.fillStyle=v>.04?`rgba(${col},${Math.min(1,v)})`:'rgba(116,150,220,.07)';x.beginPath();x.roundRect(i*CELL+1,j*CELL+1,CELL-2,CELL-2,3);x.fill()}
@@ -61,16 +63,16 @@ export class Pet{
     this.hat=new THREE.Group();this.hat.position.set(0,.47,.02);head.add(this.hat);
     // floating tail cubes
     this.tail=[[.24,'#ffae2b'],[.31,'#ffae2b'],[.26,'#ff8a2e'],[.2,'#ff6f61'],[.14,'#5ff0ea']].map(([s,c],i)=>{const m=mesh(surface(se(s*.5,s*.5,s*.5,5),22,16),i===4?mat({color:c,emissive:c,emissiveIntensity:.7},.3):plain(c));scene.add(m);m.userData.i=i;m.position.copy(this.pos);return m});
-    this.T={};this.P={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0};this.look=null;this.sq=new Spring(220,13);this.wagT=0;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.pop=new Spring(170,11,1);this.popT=1}
+    this.T={};this.P={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,grab:0,loose:0,burst:0};this.look=null;this.sq=new Spring(220,13);this.wagT=0;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.pop=new Spring(170,11,1);this.popT=1}
   // targets are reset each frame, behaviour fills them, then the pose eases there
-  begin(){this.T={y:0,pitch:0,roll:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0};this.look=null;this.mood='open'}
+  begin(){this.T={y:0,pitch:0,roll:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,grab:0,loose:0,burst:0};this.look=null;this.mood='open'}
   jump(v){if(this.air)return;this.vy=v;this.air=true;this.sq.v=5}
   mouth(o=new V3()){return this.head.localToWorld(o.set(0,-.2,.72))}
   headPos(o=new V3()){return this.head.getWorldPosition(o)}
   bodyPos(o=new V3()){return this.torso.getWorldPosition(o)}
   ahead(d,o=new V3()){return o.set(this.pos.x+Math.sin(this.yaw)*d,0,this.pos.z+Math.cos(this.yaw)*d)}
   update(dt,t,floor){const P=this.P,T=this.T;clock.value=t;this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);prism.value=damp(prism.value,this.fxPrism>0?.92:0,4,dt);freeze.value=damp(freeze.value,this.fxFreeze>0?.5:0,5,dt);
-    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='y'?5:9,dt);
+    for(const k in P)P[k]=damp(P[k],T[k]||0,k==='jaw'?26:k==='grab'?14:k==='loose'?(T.loose?22:5):k==='burst'?30:k==='y'?5:9,dt);
     // jump physics
     const g=floor;let landed=false;if(this.air){this.vy-=15*dt;this.y+=this.vy*dt;if(this.y<=0&&this.vy<0){landed=this.vy;this.y=0;this.air=false;this.vy=0;this.sq.v-=6}}
     this.ground=this.ground===undefined?g:damp(this.ground,g,18,dt);this.pos.y=this.ground;
@@ -79,20 +81,20 @@ export class Pet{
     this.root.position.set(this.pos.x,this.pos.y+this.y+P.y+bob,this.pos.z);this.root.rotation.y=this.yaw+this.spin;const pop=this.pop.step(this.popT,dt);this.root.scale.setScalar(Math.max(.001,pop));
     this.flip.rotation.set(this.flipA,0,this.rollA);this.flip.scale.set(1-sq*.5+breathe,1+sq+P.stretch*.05-breathe*.5,1-sq*.5+breathe);
     const sit=P.sit,lie=P.lie,tp=-.5*sit+P.pitch+Math.sin(ph*2+.6)*.1*mv*run;
-    this.torso.position.y=.5-.12*sit-.2*lie;this.torso.position.z=-.04*sit;this.torso.rotation.set(tp,Math.sin(ph)*.05*mv,P.roll+Math.sin(ph)*.045*mv);
+    const gr=P.grab*(1-lie);this.torso.position.y=.5-.12*sit*(1-gr)-.2*lie-.13*gr*(this.y>.05?0:1);this.torso.position.z=-.04*sit;this.torso.rotation.set(tp,Math.sin(ph)*.05*mv,P.roll+Math.sin(ph)*.045*mv);
     this.legs.forEach((l,i)=>{const front=i<2,off=run>.5?(front?0:Math.PI*.9)+(i%2)*.5:(i===0||i===3?0:Math.PI),a=Math.sin(ph+off),lift=Math.max(0,Math.cos(ph+off))*.075*mv;let rx=-tp-a*lerp(.55,.95,run)*mv;
       rx+=front?-1.42*lie:-1.12*sit-1.3*lie;if(this.y>.05&&!lie)rx+=front?-.6:.7;if(i===1){rx-=P.paw*(1.9+Math.sin(t*13)*.28*P.paw)}if(i===0&&P.stretch)rx-=.9*P.stretch;if(i===1&&P.stretch)rx-=.9*P.stretch;
-      l.rotation.set(rx,0,(i%2?1:-1)*(.04+.22*lie+(front?0:.2*sit)));l.position.y=-.17+lift+(i===1?P.paw*.1:0)+(front?0:.05*sit)});
+      if(gr>.01)rx=lerp(rx,(front?-.95:.95)-tp,gr);l.rotation.set(rx,0,(i%2?1:-1)*(.04+.22*lie+(front?0:.2*sit)+.72*gr));l.position.y=-.17+lift+(i===1?P.paw*.1:0)+(front?0:.05*sit)});
     // head tracks what it cares about
     if(this.look){const h=this.headPos(this._h||(this._h=new V3())),dx=this.look.x-h.x,dz=this.look.z-h.z,dy=this.look.y-h.y;T.hy=clamp(angDiff(this.yaw,Math.atan2(dx,dz)),-1.05,1.05);T.hx+=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.55,.6);T.hy=T.hy||0;P.hy=damp(P.hy,T.hy,7,dt);P.hx=damp(P.hx,T.hx,7,dt)}
     this.neck.rotation.set(P.hx-tp*.85-bob*.4,P.hy,P.hz,'YXZ');this.neck.position.y=.3-.1*lie;this.jaw.rotation.x=P.jaw*.75;this.jaw.position.y=-.29-P.jaw*.03;
     // face
-    const F=this.face;F.mood=this.mood;this.blinkT-=dt;if(this.blinkT<0)this.blinkT=1.6+Math.random()*3.6;F.blink=this.blinkT<.16?1-Math.abs(this.blinkT-.08)/.08:0;F.lx=clamp(P.hy*1.1,-1,1);F.ly=clamp(P.hx*1.2,-1,1);F.tint=0;F.draw(t);
+    const F=this.face;F.mood=this.mood;this.blinkT-=dt;if(this.blinkT<0)this.blinkT=1.6+Math.random()*3.6;F.blink=this.blinkT<.16?1-Math.abs(this.blinkT-.08)/.08:0;F.lx=clamp(P.hy*1.1,-1,1);F.ly=clamp(P.hx*1.2,-1,1);F.tint=0;F.loose=P.loose;F.jar=damp(F.jar||0,this.jar||0,7,dt);F.draw(t);
     // ears lag behind motion
     const yawV=angDiff(this.py??this.yaw,this.yaw)/Math.max(dt,.001);this.py=this.yaw;
     for(const e of this.ears){e.o.rotation.z=-e.s*(.34+P.ear*.75)+e.z.step(clamp(yawV*.05,-.5,.5),dt);e.o.rotation.x=e.x.step(-.08-v*.09-clamp(this.vy*.07,-.6,.6)+P.ear*.25+Math.sin(t*1.3+e.s)*.03,dt)}
     // tail cubes trail through the air
     this.wagT+=dt*(4+P.wag*7);const q=this._q||(this._q=new THREE.Quaternion()),w=this._w||(this._w=new V3());this.torso.getWorldQuaternion(q);
-    this.tail.forEach((m,i)=>{const k=i+1,wag=Math.sin(this.wagT-i*.55)*(.035+.05*P.wag)*k;w.set(wag,.02+.125*k+.018*k*k*(1-lie*.8)-lie*.13*k,-.5-.2*k+.012*k*k);this.torso.localToWorld(w);w.y=Math.max(w.y,this.ground+.09);const a=1-Math.exp(-dt*(30-i*4.5));if(m.position.distanceToSquared(w)>9)m.position.copy(w);m.position.lerp(w,a);m.quaternion.slerp(q,a*.7);m.rotateY(Math.sin(t*2+i)*.012);m.scale.setScalar(Math.max(.001,pop))});
+    this.tail.forEach((m,i)=>{const k=i+1,wag=Math.sin(this.wagT-i*.55)*(.035+.05*P.wag)*k;w.set(wag,.02+.125*k+.018*k*k*(1-lie*.8)-lie*.13*k,-.5-.2*k+.012*k*k);this.torso.localToWorld(w);/* a cube that has come loose: it whirls about while the phone is shaken, then drops into the grass until it is called back */const off=clamp(P.burst*5-(4-i));if(off>.01){const j=this.jar||0,o=m.userData.o||(m.userData.o=new V3()),an=i*1.257+t*(j>.3?2.2+i*.3:0)+(m.userData.an||0),R=.95+.28*Math.sin(t*(7+i)+i*2)*j+.12*i;if(j<=.3&&!m.userData.set){m.userData.set=1;m.userData.an=an-i*1.257}else if(j>.3)m.userData.set=0;o.set(this.pos.x+Math.cos(an)*R,this.ground+.12+(m.userData.s0||.12)+j*(.55+.5*Math.sin(t*(9+i*1.3)+i)),this.pos.z+Math.sin(an)*R);w.lerp(o,off)}w.y=Math.max(w.y,this.ground+.09);const a=1-Math.exp(-dt*(off>.5?(this.jar>.3?14:8):30-i*4.5));if(m.position.distanceToSquared(w)>9)m.position.copy(w);m.position.lerp(w,a);m.quaternion.slerp(q,a*.7);m.rotateY(Math.sin(t*2+i)*.012);m.scale.setScalar(Math.max(.001,pop))});
     return landed}
 }

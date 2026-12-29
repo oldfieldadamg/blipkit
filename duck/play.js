@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,smooth,surface,se,mesh} from '../util.js';
-import {lab,rbox} from './lab.js';import {paint} from './toy.js';import {P,Pal} from './pal.js';import {Alive} from './alive.js';import {Gifts,MAKE} from './gifts.js';import {Games,SIGN} from './games.js';import {SHOW,shade,only} from '../jambun/photo.js';
+import {lab,rbox} from './lab.js';import {paint} from './toy.js';import {P,Pal} from './pal.js';import {Alive} from './alive.js';import {Gifts,MAKE} from './gifts.js';import {Games,SIGN} from './games.js';import {Jolt} from './jolt.js';import {SHOW,shade,only} from '../jambun/photo.js';
 const C=h=>new THREE.Color(h);
 // ---------- snacks: a berry, a chip cookie, a lightning candy
 export const SNACK={
@@ -54,6 +54,7 @@ export function game(canvas,{dpr=1,w=innerWidth,h=innerHeight,sfx=()=>{},rnd=Mat
  const gifts=A.gifts=new Gifts(A,scene,cam,{ev,burst:(...a)=>burst(...a)});
  // games: one is asked for, and starts as soon as the pet has time
  const games=A.games=new Games(A,scene,cam,{ev,burst:(...a)=>burst(...a)});Object.assign(A,{home0:home,yaw0:YAW,beak,feel:mood,cols,arcT:0,next:''});Object.defineProperty(A,'playing',{get:()=>games.k});A.play=k=>{A.next=k};
+ const jolt=A.jolt=new Jolt(A,{ev,burst:(...a)=>burst(...a)});A.jar=0;
  const begin=()=>{const k=A.next;A.next='';A.q=[];seq=null;cuddle=0;A.azT=0;A.ptT=.1;al.openT=0;al.look={x:0,y:0};if(k==='hop'){A.zap('screen');zap.game=1;A.ptT=.01}else A.state='game';games.start(k)};
  A.finish=ok=>{A.home();if(ok){A.state='joy';A.jt=1.7;mood('happy',9);L.icon='heart';L.iconT=2.5}else done()};
  A.laugh=()=>{if(A.state!=='idle')return;mood('happy',1.6);ev('giggle',.8)};A.dance=()=>{if(A.state!=='idle')return;mood('joy',6.4)};A.watch=d=>{if(A.state!=='idle')return;mood('look',d);seq=[1.4,()=>{if(A.state==='idle'){mood('wow',1.1);seq=[1.2,()=>{if(A.state==='idle')mood('happy',2.4)}]}}]};
@@ -65,7 +66,7 @@ export function game(canvas,{dpr=1,w=innerWidth,h=innerHeight,sfx=()=>{},rnd=Mat
   if(seq&&(seq[0]-=dt)<=0){const f=seq[1];seq=null;f()}
   if(A.next){if(A.state==='joy'&&!sw)A.jt=0;if(A.state==='idle'&&!gifts.busy&&!gifts.due.length)begin()}if(A.state==='game')games.step(dt);if(A.arcT>0){A.arcT-=dt;showArc=true}
   if(A.state==='idle'){if(al.mood!=='idle'&&(A.moodT-=dt)<=0)mood('idle',0);if((sayT-=dt)<0){sayT=5+rnd()*5;if(al.mood==='idle'&&A.t>2){ev(['hello','giggle','open'][Math.floor(rnd()*3)],.55);mood('look',.9)}}al.look={x:.4*Math.sin(t*.6),y:.35*Math.sin(t*.43)}}
-  if(al.mood==='joy')party=.7;if(al.mood==='volt'){party=1;showArc=true}
+  jolt.step(dt,A.jar>0,A.jar);if(al.mood==='joy')party=.7;if(al.mood==='volt'){party=1;showArc=true}
   // eating: it comes floating down, three bites, then the feeling
   if(snack){const s=snack;s.t+=dt;const b=beak(new V3(),.66+.0),S=smooth(0,.95,s.t);if(!s.eat){const from=new V3(b.x-.5,4.6,b.z+.5);s.g.position.lerpVectors(from,b,S).add(new V3(0,Math.sin(S*Math.PI)*.12,.0));s.g.rotation.set(0,s.t*3*(1-S),.0);al.look={x:-.3,y:lerp(.9,-.3,S)};al.openT=s.t>.7?1:0;if(s.t>.6&&!s.o){s.o=1;ev('open',.7)}if(s.t>1.1){s.eat=1;s.t=0;al.mood='eat'}}
    else{s.g.position.copy(b);const p=s.t/.34,n=Math.floor(p),f=p-n;al.openT=n<3?(f<.45?.95:0):0;if(f>.45&&s.n<=n&&n<3){s.n=n+1;ev(s.k==='berry'?'nom':s.k==='bolt'?'spark':'crunch');burst(b,s.k==='bolt'?9:7,{berry:['#a86bff','#ffb8f2'],chip:['#e2a25a','#fff1cf','#6dffc9'],bolt:['#ffe14a','#fffbe0'],cell:['#3ddc84','#ffd23f','#fff6e0']}[s.k],{v:1.1,up:.8,life:.5,size:.05});s.g.scale.setScalar([.72,.42,.001][n]);al.kick('head',0,-.7,.3);al.kick('body',0,.4,0);al.kick('tail',0,.8,-.2);al.kick('foot',0,-.5,0)}
@@ -82,11 +83,11 @@ export function game(canvas,{dpr=1,w=innerWidth,h=innerHeight,sfx=()=>{},rnd=Mat
   al.step(dt);
   arcs.visible=showArc;if(showArc){const w=n=>crit.parts[n].getWorldPosition(new V3());crit.root.updateMatrixWorld(true);const h=w('head'),b=w('body'),tl=w('tail');arc([[h,b],[b,tl],[b,w('foot')],[h,w('foot')],[tl,w('foot')]],t,.018)}
   let n=0;for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt;if(b.t>b.l){bits.splice(i,1);continue}b.v.y-=b.g*dt;b.p.addScaledVector(b.v,dt);if(b.p.y<.04){b.p.y=.04;b.v.y*=-.4}M.compose(b.p,Q.setFromEuler(E.set(b.t*3,b.t*4,0)),new V3().setScalar(b.s*(1-(b.t/b.l)**3)));pg.setMatrixAt(n,M);pg.setColorAt(n++,b.c)}pg.count=n;pg.instanceMatrix.needsUpdate=true;if(pg.instanceColor)pg.instanceColor.needsUpdate=true;
-  L.party=party;gifts.step(dt,t);L.U.uPos.value.set(0,0,0);L.update(dt,t);
+  L.party=party;if(A.jar>0)L.party=Math.max(L.party,.8);gifts.step(dt,t);jolt.rattle(gifts.toy,gifts.kid?.[A.ver]);L.U.uPos.value.set(0,0,0);L.update(dt,t);
   // the camera leans towards what is going on, never more than a little
   const tall=cam.aspect<.8;let fx=0,fy=tall?1.55:1.62,fz=0,zd=1;if(zap&&zap.f!=='melt'&&zap.f!=='pop'){const p=SPOT[zap.n];const k=zap.n==='screen'?.5:.8;fx=p.x*k;fy=lerp(fy,p.y,k);zd=zap.n==='screen'?.9:.66;if(zap.game&&zap.f!=='back'){/* so close that the screen fills the picture */const T=Math.tan(cam.fov*Math.PI/360),D=Math.max(2.32/(T*cam.aspect),1.62/T);fy=3.15;fz=-6.33;zd=D/Math.max(tall?6.4:7.3,(tall?2.34:2.7)/(T*cam.aspect))}}if(A.playing==='song'&&!tall)fy-=.42;A.fz=damp(A.fz||0,fz,2.6,dt);A.fx=damp(A.fx||0,fx,2.6,dt);A.fy=damp(A.fy||fy,fy,2.6,dt);A.zd=damp(A.zd||1,zd,2.6,dt);A.az=damp(A.az,A.azT,8,dt);A.pt=damp(A.pt,A.ptT,8,dt);const T=Math.tan(cam.fov*Math.PI/360),d=Math.max(tall?6.4:7.3,(tall?2.34:2.7)/(T*cam.aspect))*A.zd,a=A.az+(fz?0:.05*Math.sin(t*.3));A.dist=d;cam.position.set(A.fx+Math.sin(a)*Math.cos(A.pt)*d,A.fy+Math.sin(A.pt)*d,A.fz+Math.cos(a)*Math.cos(A.pt)*d);cam.lookAt(A.fx,A.fy,A.fz)};
  // photo mode (jambun/photo.js): the lab goes dark, the pieces, the sparks and the hat stay
- A.still=()=>{A.q=[];A.next='';if(games.k)games.end(false);for(let i=0;i<900&&(A.state!=='idle'||snack||zap||sw);i++)A.step(.03);A.q=[]};A.under=shade(THREE,scene);
+ A.still=()=>{A.jar=0;A.q=[];A.next='';if(games.k)games.end(false);for(let i=0;i<900&&(A.state!=='idle'||snack||zap||sw);i++)A.step(.03);A.q=[]};A.under=shade(THREE,scene);
  A.alone=on=>{cam.layers.mask=on?1<<SHOW:1;scene.background=on?null:back;if(on){scene.traverse(o=>{if(o.isLight)o.layers.enable(SHOW)});for(const o of[pg,arcs])o.layers.enable(SHOW)}};
  A.pose=(dt,ph)=>{A.step(dt);only(root());if(gifts.worn)only(gifts.worn);A.under.visible=ph.live;A.under.position.set(home.x,.02,home.z);A.under.scale.set(3,1,2.5);ph.aim(cam,0,1.42,0,2.9,2.9,0,dt)};
  A.size=(w,h,d)=>{r.setPixelRatio(d);r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?46:34;W=w;H=h;aim();gifts.place(w/h)};

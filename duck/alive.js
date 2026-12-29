@@ -29,12 +29,14 @@ export class Alive{constructor(k,z={}){this.crit=k;this.N=Object.keys(k.parts);t
    for(const n of this.N){const p=this.p[n];p.tx.set(0,0,0);p.tr.set(0,0,0);p.gx=p.gy=0}let sum=0;for(const m in this.w)sum+=this.w[m];
    for(const m in this.w){const w=this.w[m]/sum;if(w<.004)continue;const o={ears:()=>{},hands:()=>{}};for(const n of this.N)o[n]=a=>{const p=this.p[n];p.tx.x+=a[0]*w;p.tx.y+=a[1]*w;p.tx.z+=a[2]*w;p.tr.x+=a[3]*w;p.tr.y+=a[4]*w;p.gx+=(a[6]||0)*w;p.gy+=(a[7]||0)*w;p.tr.z+=a[5]*w};MOOD[m](t,o);if(o.foot&&FOOT[m])o.foot(FOOT[m](t))}
    // a game has sent some pieces somewhere else
-   if(this.far)for(const n in this.far){const p=this.p[n];p.tx.copy(this.far[n]);p.tr.x*=.4;p.tr.z*=.4;p.gx=p.gy=0}
+   if(this.far)for(const n in this.far){const p=this.p[n];p.tx.copy(this.far[n]);p.tr.x*=.4;p.tr.z*=.4;p.gx=p.gy=0;const q=this.turn?.[n];if(q){p.tr.x+=q[0];p.tr.y+=q[1];p.tr.z+=q[2]}}
    // the whole pet moved or turned: loose pieces stay behind for a moment
    const d=k.root.position.clone().sub(this.last),dy=Math.atan2(s(k.root.rotation.y-this.ly),c(k.root.rotation.y-this.ly));this.last.copy(k.root.position);this.ly=k.root.rotation.y;const sc=k.root.scale.x||1;if(d.length()>.9||sc<.5)d.set(0,0,0);d.applyAxisAngle(new V3(0,1,0),-k.root.rotation.y).divideScalar(Math.max(sc,.2));
    const H=2,h=dt/H;for(const n of this.N){const p=this.p[n],w=wt(n);p.x.addScaledVector(d,-w.lag).applyAxisAngle(new V3(0,1,0),-dy*w.lag*.8);for(let i=0;i<H;i++)for(const q of['x','y','z']){p.v[q]+=((p.home[q]+p.tx[q]-p.x[q])*w.k-p.v[q]*w.d)*h;p.x[q]+=p.v[q]*h;const lean=clamp(q==='x'?p.v.z*.10-p.v.y*.03:q==='z'?-p.v.x*.14:0,-.5,.5);p.rv[q]+=((p.tr[q]+lean-p.r[q])*w.r-p.rv[q]*w.r*.16)*h;p.r[q]+=p.rv[q]*h}
      if(!(p.x.length()<9)){p.x.copy(p.home);p.v.set(0,0,0);p.r.set(0,0,0);p.rv.set(0,0,0)}}
    for(const n of this.N){const p=this.p[n];for(const[a,g,q]of[['ax','gx','wx'],['ay','gy','wy']]){p[q]=damp(p[q]||0,p[g],5,dt);p[a]=(p[a]||0)+p[q]*dt;if(ab(p[g])<.4){const e=Math.round(p[a]/TAU)*TAU;p[a]=damp(p[a],e,4,dt);if(ab(p[a]-e)<.002&&ab(p[q])<.05)p[a]=0}}}
+   // a piece that cannot get home because another one is in its way slips past it
+   for(const n of this.N){const p=this.p[n],q=this.far?0:Math.hypot(p.home.x+p.tx.x-p.x.x,p.home.y+p.tx.y-p.x.y,p.home.z+p.tx.z-p.x.z);p.jam=q>.55?(p.jam||0)+dt:0;if(p.jam>.4)p.thin=1;else if(q<.2)p.thin=0}
    this.apart(t);
    for(const n of this.N){const p=this.p[n],o=k.parts[n];o.position.copy(p.x);const sx=p.ax,sy=p.ay;o.rotation.set(p.R.x+p.r.x+sx,p.R.y+p.r.y+sy,p.R.z+p.r.z)}
    // face
@@ -43,6 +45,6 @@ export class Alive{constructor(k,z={}){this.crit=k;this.N=Object.keys(k.parts);t
    k.set({t,yaw:k.root.rotation.y,mood:this.eyes!=='open'?this.eyes:this.blink<0?'happy':'open',open:this.open,lx:this.lx,ly:this.lyy,hornA:-this.horn,bob:.8})}
   // where the balls are now, and a push for those too close
   apart(){const e=new THREE.Euler(),P={};this.gap=9;for(const n of this.N){const p=this.p[n];e.set(p.R.x+p.r.x+p.ax,p.R.y+p.r.y+p.ay,p.R.z+p.r.z);P[n]=this.balls[n].map(b=>[new V3(b[0],b[1],b[2]).applyEuler(e),b[3]])}
-   for(let it=0;it<2;it++)for(let i=0;i<this.N.length;i++)for(let j=i+1;j<this.N.length;j++){const a=this.N[i],b=this.N[j],A=this.p[a],B=this.p[b];let best=0,dir=null;for(const[u,r]of P[a])for(const[v,q]of P[b]){const dx=B.x.x+v.x-A.x.x-u.x,dy=B.x.y+v.y-A.x.y-u.y,dz=B.x.z+v.z-A.x.z-u.z,l=Math.hypot(dx,dy,dz)||.001,over=r+q+.045-l;if(-over+.045<this.gap)this.gap=.045-over;if(over>best){best=over;dir=[dx/l,dy/l,dz/l]}}
+   for(let it=0;it<2;it++)for(let i=0;i<this.N.length;i++)for(let j=i+1;j<this.N.length;j++){const a=this.N[i],b=this.N[j],A=this.p[a],B=this.p[b];if(A.thin||B.thin)continue;let best=0,dir=null;for(const[u,r]of P[a])for(const[v,q]of P[b]){const dx=B.x.x+v.x-A.x.x-u.x,dy=B.x.y+v.y-A.x.y-u.y,dz=B.x.z+v.z-A.x.z-u.z,l=Math.hypot(dx,dy,dz)||.001,over=r+q+.045-l;if(-over+.045<this.gap)this.gap=.045-over;if(over>best){best=over;dir=[dx/l,dy/l,dz/l]}}
      if(dir){const wa=wt(a).m,wb=wt(b).m,m=wb/(wa+wb),k=best;['x','y','z'].forEach((q,g)=>{A.x[q]-=dir[g]*k*m;B.x[q]+=dir[g]*k*(1-m);const rel=(B.v[q]-A.v[q])*dir[g];if(rel<0){A.v[q]+=rel*dir[g]*.3;B.v[q]-=rel*dir[g]*.3}})}}
    for(const n of this.N){const p=this.p[n];let low=9;for(const[u,r]of P[n])low=Math.min(low,p.x.y+u.y-r);if(low<.05){p.x.y+=.05-low;p.v.y=Math.max(0,p.v.y)}}}}

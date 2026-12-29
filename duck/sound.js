@@ -20,6 +20,11 @@ export const S={
  happy(){const b=make(1.1);[[0,.09,[1050,1320]],[.11,.09,[1180,1480]],[.22,.09,[1320,1660]],[.34,.3,[1240,1980,1580]]].forEach(([t,d,f])=>say(b,t,d,f,{v:'iei',vib:d>.2?.025:0}));arp(b,.36,[84,88,91,96],.05,{amp:.13,d:.3,dec:11});return fin(echo(b),.6)},
  giggle(){const b=make(1.0);for(let i=0;i<6;i++)say(b,i*.095,.07,[1500-i*70,1150-i*50],{v:'ie',amp:.5-.03*i});return fin(echo(b),.55)},
  wow(){const b=make(1.2);say(b,0,.3,[520,900,1750],{v:'uoi',vib:.01});hiss(b,.28,.1,2600,900,{amp:.35,dec:24});arp(b,.3,[79,86,91,98,103],.035,{amp:.24,d:.35,dec:10});return fin(echo(b,.12,.4,.36),.6)},
+ // everything loose at once, and a voice that wobbles through it
+ panic(){const b=make(1.5);say(b,0,1.05,[900,1700,1100,1900,1200,1750,1050,700],{v:'uiuiuiao',vib:.05,amp:.5});for(let i=0;i<16;i++)hit(b,i*.062,N([84,95,78,91,81,98,76,88][i%8]),{amp:.15,d:.11,dec:16,idx:2.4,ratio:2.76});hiss(b,0,.5,3400,900,{amp:.14,gate:70,dec:3});return fin(echo(b,.09,.35,.3),.6)},
+ clonk(){const b=make(.3);hit(b,0,N(62),{amp:.4,d:.16,dec:20,idx:1.8,ratio:1.41,bend:-.5});hit(b,.004,N(86),{amp:.16,d:.09,dec:30,idx:2,ratio:3.5});return fin(echo(b,.07,.25,.2),.42)},
+ oops(){const b=make(.95);say(b,0,.17,[820,1010],{v:'uo'});say(b,.24,.36,[880,610,500],{v:'ou',vib:.015});return fin(echo(b),.55)},
+ scramble(){const b=make(1.0);[79,72,84,76,88,74,91,83,96].forEach((n,i)=>hit(b,i*.05,N(n),{amp:.24,d:.16,dec:13,idx:1.6,ratio:2,bend:i%2?.25:-.25}));say(b,.08,.4,[700,1250,900,1500],{v:'uiui',amp:.3});return fin(echo(b),.55)},
  open(){const b=make(.4);say(b,0,.16,[760,1180],{v:'ua'});return fin(echo(b,.09,.25,.2),.45)},
  nom(){const b=make(.34);say(b,0,.11,[560,360],{v:'ao',amp:.6});hiss(b,0,.06,1500,700,{amp:.28,dec:30});return fin(b,.5)},
  crunch(){const b=make(.4);hiss(b,0,.12,3200,1500,{amp:.45,dec:18,gate:210});hit(b,0,N(88),{ratio:3.53,idx:2.4,amp:.22,d:.16,dec:20});hit(b,.045,N(93),{ratio:2.76,idx:2,amp:.16,d:.14,dec:24});say(b,.01,.09,[520,380],{v:'ao',amp:.35});return fin(b,.5)},
