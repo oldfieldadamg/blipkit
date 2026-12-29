@@ -31,7 +31,8 @@ export function surface(P,seg=40,rings=28,color){
   if(col)g.setAttribute('color',new THREE.BufferAttribute(col,3));
   g.computeBoundingSphere();return g}
 
-export function mesh(g,m,x=0,y=0,z=0,shadow=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=shadow;return o}
+// (places on a picture are of no use without a picture, and shapes that carry the same things can share more)
+export function mesh(g,m,x=0,y=0,z=0,shadow=true){if(m?.rimK!==undefined&&!m.map&&g.attributes.uv)g.deleteAttribute('uv');const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=shadow;return o}
 export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.userData={ctx:x,c};return t}
 
 // fold many still pieces into one mesh per material, so there is far less to draw

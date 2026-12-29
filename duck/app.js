@@ -1,5 +1,5 @@
 // the lab pet's page: its save, its buttons and its sounds
-import {twice,held,more} from '../still.js';import {Photo} from '../jambun/photo.js';import {game} from './play.js';import {GIFTS,HATS} from './gifts.js';import {PLAY,KEYS} from './games.js';import {S as SOUND,SR,tune} from './sound.js';import {keyFor,read,now,keepOnline,DUCK} from '../pals.js';
+import {twice,held,more} from '../still.js';import {warm} from '../warm.js';import {Photo} from '../jambun/photo.js';import {game} from './play.js';import {GIFTS,HATS} from './gifts.js';import {PLAY,KEYS} from './games.js';import {S as SOUND,SR,tune} from './sound.js';import {keyFor,read,now,keepOnline,DUCK} from '../pals.js';
 const $=i=>document.getElementById(i),cv=$('c'),KEY=keyFor(DUCK),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // nobody has named it yet
 export const NONAME='???';
@@ -9,9 +9,9 @@ let gone=false;const store=()=>{if(gone||!S.met)return;S.at=Date.now();try{local
 // hearts never run out: after the last of these every further one takes as long as the one before
 const STEPS=[0,25,70,135,220,330,470,640,840,1080,1400],need=l=>STEPS[l]??1400+(l-10)*340,level=()=>{let l=1;while(S.xp>=need(l))l++;return l};
 // ---------- sound
-let ac,master,music,mg;const buf={},toBuf=d=>{const b=ac.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b};
-const play=(n,v=1)=>{const hi=n.endsWith('^');if(hi)n=n.slice(0,-1);if(!ac||!S.sound||!SOUND[n])return;buf[n]=buf[n]||toBuf(SOUND[n]());const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=(hi?1.45:1)+(/^n\d/.test(n)?0:(Math.random()-.5)*.05);g.gain.value=v*.8;s.connect(g);g.connect(master);s.start()};
-const wake=()=>{if(ac){if(ac.state!=='running')ac.resume();return}const X=window.AudioContext||window.webkitAudioContext;if(!X)return;ac=new X();const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;master=ac.createGain();master.gain.value=S.sound?1:0;master.connect(c);c.connect(ac.destination);ac.resume();setTimeout(()=>{music=ac.createBufferSource();music.buffer=toBuf(tune());music.loop=true;mg=ac.createGain();mg.gain.value=A.playing==='song'?.03:.2;music.connect(mg);mg.connect(master);music.start()},500)};
+let ac,master,music,mg,lull=null;const buf={},made={},raw=n=>made[n]=made[n]||SOUND[n](),toBuf=d=>{const b=ac.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b};
+const play=(n,v=1)=>{const hi=n.endsWith('^');if(hi)n=n.slice(0,-1);if(!ac||!S.sound||!SOUND[n])return;buf[n]=buf[n]||toBuf(raw(n));const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=(hi?1.45:1)+(/^n\d/.test(n)?0:(Math.random()-.5)*.05);g.gain.value=v*.8;s.connect(g);g.connect(master);s.start()};
+const wake=()=>{if(ac){if(ac.state!=='running')ac.resume();return}const X=window.AudioContext||window.webkitAudioContext;if(!X)return;ac=new X();const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;master=ac.createGain();master.gain.value=S.sound?1:0;master.connect(c);c.connect(ac.destination);ac.resume();setTimeout(()=>{music=ac.createBufferSource();music.buffer=toBuf(lull||tune());music.loop=true;mg=ac.createGain();mg.gain.value=A.playing==='song'?.03:.2;music.connect(mg);mg.connect(master);music.start()},500)};
 // ---------- the lab
 let q=Math.min(devicePixelRatio||1,2),begun=false;const A=game(cv,{dpr:q,w:innerWidth,h:innerHeight,sfx:(n,v)=>begun&&play(n,v)});window.A=A;if(S.ver)A.use(1),A.home();
 const hud=()=>{const l=level(),a=need(l-1),b=need(l);A.gifts.next=S.got;A.gifts.progress(S.got<l-1?1:(S.xp-a)/(b-a));$('lvn').textContent=l;$('hf').style.clipPath=`inset(${100-clamp((S.xp-a)/(b-a),0,1)*100}% 0 0 0)`;$('nm').textContent=S.name};
@@ -48,7 +48,7 @@ $('pic').onclick=()=>{wake();if(begun)photo.open()};window.photoMode=photo;
 /* the box is always empty, with the name she has now in grey behind it: nothing to delete first, and what somebody types while the game is still loading stays */
 const about=()=>{$('title').textContent=S.name;$('name').placeholder=S.name;if(S.name!==NONAME)$('blurb').textContent='A little duck made of floating pieces. It lives in this lab and loves electricity!'};
 const ask=()=>{$('name').value='';about();$('start').classList.remove('gone');$('hud').inert=true;begun=false;A.next='';tray(false);offT=1;A.gifts.quiet=true};
-about();let asked=S.met;$('play').textContent=S.met?'Play':'Say hello';$('play').disabled=false;
+about();let asked=S.met;$('play').textContent=S.met?'Play':'Say hello';
 $('start').onsubmit=e=>{e.preventDefault();wake();/* no name yet: show where it goes. Whoever cannot write taps once more */if(!asked&&!$('name').value.trim()){asked=true;const b=$('name');b.classList.remove('here');void b.offsetWidth;b.classList.add('here');b.focus();play('open',.6);return}asked=true;S.name=$('name').value.trim().slice(0,12)||S.name;S.met=true;begun=true;$('title').textContent=S.name;$('play').textContent='Play';document.activeElement?.blur();$('start').classList.add('gone');$('hud').inert=false;offT=0;A.gifts.quiet=false;hud();want();store();A.cheer();setTimeout(presents,2600)};
 const out=()=>{store();location.href='./'};held($('tag'),ask,()=>{if(begun)A.boop()},()=>S.name===NONAME);twice($('hub'),out,()=>{wake();play('open',.6)});$('all').onclick=out;
 // ---------- one finger: tap things, stroke the pet, or drag to look around
@@ -61,4 +61,5 @@ let off=1,offT=1;const slide=d=>{off+=(offT-off)*Math.min(1,d*5);if(Math.abs(off
 const fit=()=>{A.size(innerWidth,innerHeight,q);slide(0)};addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 keepOnline(store);setInterval(()=>{if(begun&&!document.hidden){S.food=clamp(S.food-.25,0,100);want();store()}},5000);addEventListener('storage',e=>{if(e.key===KEY&&e.newValue===null){gone=true;location.href='./'}});
-A.gifts.quiet=true;hud();fit();let last=0,slow=0,n=0;const loop=t=>{requestAnimationFrame(loop);const d=(t-last)/1000;last=t;if(d<=0||d>1)return;if(off!==offT)slide(d);if(photo.on)A.pose(Math.min(d,.05),photo);else A.step(Math.min(d,.05));A.draw();document.body.dataset.v=A.ver;if(++n>40){slow=slow*.95+d*.05;if(slow>.03&&q>1){q=Math.max(1,q-.35);slow=.016;n=0;fit()}}};requestAnimationFrame(loop);
+A.gifts.quiet=true;hud();fit();A.step(.03);await warm(A.r,A.scene,A.cam,A.things,A.draw);lull=tune();$('play').disabled=false;/* its voices are worked out one by one while somebody reads the card */(function voice(L){if(L.length)setTimeout(()=>{raw(L.shift());voice(L)},60)})(Object.keys(SOUND));
+let last=0,slow=0,n=0;const loop=t=>{requestAnimationFrame(loop);const d=(t-last)/1000;last=t;if(d<=0||d>1)return;if(off!==offT)slide(d);if(photo.on)A.pose(Math.min(d,.05),photo);else A.step(Math.min(d,.05));A.draw();document.body.dataset.v=A.ver;if(++n>40){slow=slow*.95+d*.05;if(slow>.03&&q>1){q=Math.max(1,q-.35);slow=.016;n=0;fit()}}};requestAnimationFrame(loop);

@@ -1,6 +1,6 @@
 // Everything the graphics chip does by itself: grass, petals, fireflies, water, the pixel hop, and the final glow.
 import * as THREE from 'three';
-import {Fn,uniform,uniformArray,instancedArray,instanceIndex,positionLocal,positionGeometry,positionWorld,normalView,normalWorld,normalLocal,positionViewDirection,cameraPosition,output,vertexColor,transformNormalToView,hash,Loop,varying,reflector,pass,screenUV,screenCoordinate,mx_noise_float,vec2,vec3,vec4,float,int,color,mix,smoothstep,sin,cos,exp,min,max,abs,dot,length,normalize,cross,clamp,fract,floor,pow,step,atan,select,acos} from 'three/tsl';
+import {Fn,uniform,uniformArray,instancedArray,instanceIndex,positionLocal,positionGeometry,positionWorld,normalView,normalWorld,normalLocal,positionViewDirection,cameraPosition,output,vertexColor,transformNormalToView,hash,Loop,varying,reflector,pass,screenUV,screenCoordinate,mx_noise_float,vec2,vec3,vec4,float,int,color,mix,smoothstep,sin,cos,exp,min,max,abs,dot,length,normalize,cross,clamp,fract,floor,pow,step,atan,select,acos,materialReference} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {K,L,floorAO,tintAO,grade} from './look.js';
 
@@ -17,17 +17,20 @@ export const SEE={at:uniform(new THREE.Vector3()),k:uniform(0),gap:uniform(.8),r
 const VEIL=Fn(()=>{const to=SEE.at.sub(cameraPosition),L=length(to),n=to.div(L),q=positionWorld.sub(cameraPosition),d=dot(q,n),r=length(q.sub(n.mul(d))),e=L.sub(SEE.gap);
   const R=SEE.r.mul(mix(float(1.6),float(1.16),smoothstep(.55,.9,d.div(L)))),gone=smoothstep(R.mul(.72),R,r).oneMinus().mul(smoothstep(e.sub(.2),e,d).oneMinus()).mul(smoothstep(.1,.32,positionWorld.y.sub(SEE.y))).mul(SEE.k);return gone.lessThan(fract(float(52.9829).mul(fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))))))})();
 // Hats, treats and toys are made of the same stuff as the furniture (shared). They must never fade, so the furniture gets its own copy of it
-const twins=new Map(),twin=m=>{let t=twins.get(m);if(!t){t=m.clone();t.userData={...m.userData,shared:false};t.maskNode=VEIL;twins.set(m,t)}return t};
+const twins=new Map(),twin=m=>{let t=twins.get(m);if(!t){t=m.clone();t.rimK=m.rimK;t.userData={...m.userData,shared:false};t.maskNode=VEIL;twins.set(m,t)}return t};
 export function veil(g){g.traverse(o=>{if(!o.isMesh)return;const f=m=>m.userData.shared?twin(m):(m.maskNode=m.maskNode||VEIL,m);o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)});return g}
 // the same question for a finger: is this point one of those that cannot be seen?
 const a0=new THREE.Vector3(),a1=new THREE.Vector3();export function veiled(p,cam){if(SEE.k.value<.5||p.y-SEE.y.value<.2)return false;a0.subVectors(SEE.at.value,cam);const L=a0.length();a0.divideScalar(L);a1.subVectors(p,cam);const d=a1.dot(a0),f=Math.min(1,Math.max(0,(d/L-.55)/.35));return d<L-SEE.gap.value-.1&&a1.addScaledVector(a0,-d).length()<SEE.r.value*.86*(1.6-.44*f*f*(3-2*f))}
 
 // ---- soft vinyl material: standard shading plus a light rim; the pet's version can turn rainbow or frosty
-export function vinyl(o={},rim=.3,skin=false){const{vertexColors,paint,...p}=o,m=new THREE.MeshStandardNodeMaterial({roughness:.6,metalness:0,envMapIntensity:.6,...p});
-  let c=vertexColors?vertexColor().rgb:null;if(paint)c=paint(c);
-  if(skin){c=c||uniform(m.color);const lum=dot(c,vec3(.3,.59,.11)),rb=cos(vec3(0,.33,.67).add(U.t.mul(.35)).add(positionWorld.y.mul(.9)).mul(6.283)).mul(.45).add(.55);c=mix(mix(c,rb.mul(lum.mul(.75).add(.45)),U.prism),vec3(.55,.85,1).mul(lum.mul(.7).add(.4)),U.freeze)}
-  if(c)m.colorNode=c;const base=c||uniform(m.color),r=pow(float(1).sub(clamp(dot(normalView,positionViewDirection),0,1)),3);
-  const day=U.night.mul(.75).oneMinus();m.outputNode=vec4(output.rgb.add(base.mul(.6).add(mix(float(.06),float(.25),K.glow)).mul(r).mul(rim).mul(mix(float(.55),float(1),K.glow))).add(K.rimC.mul(base.mul(.7).add(.3)).mul(r).mul(max(dot(normalWorld,K.back).mul(.6).add(.4),0)).mul(K.rim).mul(day).mul(.6)),output.a);return m}
+// One recipe for everything: what differs from thing to thing (its colour, how strong the rim is) is looked up on the material itself. So the
+// graphics chip learns the recipe once, instead of once more for every single thing it sees for the first time (each time a small hitch)
+const recipes=new Map(),keyOf=new Map(),idOf=f=>{if(!f)return 0;if(!keyOf.has(f))keyOf.set(f,keyOf.size+1);return keyOf.get(f)},own=materialReference('color','color'),rimK=materialReference('rimK','float');
+function recipe(vc,skin,paint){const k=[vc?1:0,skin?1:0,idOf(paint)].join();let r=recipes.get(k);if(r)return r;let c=vc?vertexColor().rgb:null;if(paint)c=paint(c);
+  if(skin){c=c||own;const lum=dot(c,vec3(.3,.59,.11)),rb=cos(vec3(0,.33,.67).add(U.t.mul(.35)).add(positionWorld.y.mul(.9)).mul(6.283)).mul(.45).add(.55);c=mix(mix(c,rb.mul(lum.mul(.75).add(.45)),U.prism),vec3(.55,.85,1).mul(lum.mul(.7).add(.4)),U.freeze)}
+  const base=c||own,q=pow(float(1).sub(clamp(dot(normalView,positionViewDirection),0,1)),3),day=U.night.mul(.75).oneMinus();
+  r={c,out:vec4(output.rgb.add(base.mul(.6).add(mix(float(.06),float(.25),K.glow)).mul(q).mul(rimK).mul(mix(float(.55),float(1),K.glow))).add(K.rimC.mul(base.mul(.7).add(.3)).mul(q).mul(max(dot(normalWorld,K.back).mul(.6).add(.4),0)).mul(K.rim).mul(day).mul(.6)),output.a)};recipes.set(k,r);return r}
+export function vinyl(o={},rim=.3,skin=false){const{vertexColors,paint,...p}=o,m=new THREE.MeshStandardNodeMaterial({roughness:.6,metalness:0,envMapIntensity:.6,...p}),r=recipe(vertexColors,skin,paint);m.rimK=rim;if(r.c)m.colorNode=r.c;m.outputNode=r.out;return m}
 
 // ---- leaves and flowers: instanced shapes that sway, lit softly from above
 export function swayMat(o,amt,up=.75){const m=new THREE.MeshLambertNodeMaterial(o),p=positionLocal,w=sin(U.t.mul(1.7).add(p.x.mul(.8)).add(p.z.mul(.6))).mul(.7).add(sin(U.t.mul(3.3).add(p.x.mul(2.1)).add(p.z)).mul(.3));
@@ -109,7 +112,7 @@ export function pond(P){const mir=reflector({resolutionScale:.5});mir.target.rot
   const depth=mix(vec3(.95,.42,.56),vec3(1,.72,.78),smoothstep(.2,1,r)),body=mix(depth,depth.mul(vec3(.3,.24,.5)),U.night);
   const spark=pow(max(dot(normalize(vec3(-.45,.8,.4)),n),0),mix(float(500),float(260),U.night)).mul(1.6),foam=smoothstep(.93,.975,r.add(sin(atan(w.y.sub(P.z),w.x.sub(P.x)).mul(9).add(U.t.mul(1.4))).mul(.013)));
   const m=new THREE.MeshBasicNodeMaterial({transparent:true});m.colorNode=mix(mix(body,mir.rgb,clamp(fr.mul(.7),0,.7)),vec3(1),foam.mul(mix(float(.7),float(.25),U.night))).add(spark).add(length(slope).sub(.09).max(0).mul(.5));m.opacityNode=mix(float(.9),float(.97),foam);
-  const o=new THREE.Mesh(new THREE.CircleGeometry(P.r+.12,56).rotateX(-Math.PI/2),m);o.position.set(P.x,-.12,P.z);mir.target.position.copy(o.position);return{mesh:o,mirror:mir}}
+  const o=new THREE.Mesh(new THREE.CircleGeometry(P.r+.12,56).rotateX(-Math.PI/2),m);o.position.set(P.x,-.12,P.z);o.userData.always=1;mir.target.position.copy(o.position);return{mesh:o,mirror:mir}}
 
 // ---- pixel hop: the pet breaks into thousands of cubes that swirl over the island and rebuild it
 export function burst(n){const S=new Float32Array(n*4),K=new Float32Array(n*4),src=instancedArray(S,'vec4'),col=instancedArray(K,'vec4');

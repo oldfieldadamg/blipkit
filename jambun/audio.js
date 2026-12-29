@@ -37,12 +37,14 @@ function call(kind,p=1,vol=1,{t=0,note,rate=1,soft,max=9}={}){if(!ac)return 0;if
   const v=vol*(kid?.62:.8);g.gain.setValueAtTime(v,at);if(note||soft||max<9)g.gain.setTargetAtTime(0,at+d*(note?.75:.55),d*.12);let o=g;if(soft){const w=ac.createBiquadFilter();w.type='lowpass';w.frequency.setValueAtTime(3800,at);w.frequency.exponentialRampToValueAtTime(900,at+d);g.connect(w);o=w}s.connect(g);o.connect(out);s.start(at,on0[i],L+.02);return d}
 // A purr is the throat fluttering about 30 times a second, a touch lower and louder breathing in than out. Build four breaths of it and loop them. Kittens play the same loop faster, so theirs is a tiny high purr.
 let pg=null,pv=0,pk=1,ps;
-function purrLoop(){const R=ac.sampleRate,T=6.2,b=ac.createBuffer(1,Math.floor(R*T),R),d=b.getChannelData(0),breath=T/4;let t=.01,lp=0,lp2=0;
+// (made while the game loads: it takes a moment, and must not hold everything up at the first purr)
+let purr=null;export const prepare=()=>{purr=purr||purrLoop()};
+function purrLoop(){const R=48000,T=6.2,d=new Float32Array(Math.floor(R*T)),breath=T/4;let t=.01,lp=0,lp2=0;
   const wob=[1,.93,1.05,.98];while(t<T-.05){const n=Math.floor(t/breath),q=t/breath-n,inn=q<.46,u=inn?q/.46:(q-.46)/.54,hz0=(inn?28.5:32)*wob[n],a=Math.sin(Math.PI*Math.min(1,Math.max(0,u)))**.45*(inn?1:.72)*r(.85,1.1),i0=Math.floor(t*R),f1=(inn?138:160)*r(.97,1.03),f2=(inn?335:385)*r(.95,1.05),f3=r(640,800);
     for(let j=0;j<R*.045&&i0+j<d.length;j++){const x=j/R,e=Math.exp(-x*78)*Math.min(1,x*360),n1=Math.random()*2-1;lp+=(n1-lp)*.11;lp2+=(lp-lp2)*.11;d[i0+j]+=a*e*(.42*Math.sin(TAU*f1*x)+.42*Math.sin(TAU*f2*x+1)+.2*Math.sin(TAU*f3*x)+1.3*lp2)}
     t+=1/hz0*r(.95,1.05)}
-  let br=0;for(let i=0;i<d.length;i++){const q=(i/R/breath)%1;br+=((Math.random()*2-1)-br)*.09;d[i]+=br*.09*Math.sin(Math.PI*q)**2}return b}
-export function purring(v,p=1){if(!ac||(v===pv&&p===pk))return;pv=v;if(!pg){ps=ac.createBufferSource();const h=ac.createBiquadFilter();h.type='highshelf';h.frequency.value=240;h.gain.value=4;pg=ac.createGain();pg.gain.value=0;ps.buffer=purrLoop();ps.loop=true;const w=ac.createBiquadFilter();w.type='lowpass';w.frequency.value=1500;w.Q.value=.4;ps.connect(h);h.connect(w);w.connect(pg);pg.connect(out);ps.start()}if(v&&p!==pk){pk=p;ps.playbackRate.setTargetAtTime(p>1.3?1.32+.12*(p-1.65):1,ac.currentTime,.08)}pg.gain.setTargetAtTime(v*.36,ac.currentTime,.25)}
+  let br=0;for(let i=0;i<d.length;i++){const q=(i/R/breath)%1;br+=((Math.random()*2-1)-br)*.09;d[i]+=br*.09*Math.sin(Math.PI*q)**2}return d}
+export function purring(v,p=1){if(!ac||(v===pv&&p===pk))return;pv=v;if(!pg){ps=ac.createBufferSource();const h=ac.createBiquadFilter();h.type='highshelf';h.frequency.value=240;h.gain.value=4;pg=ac.createGain();pg.gain.value=0;prepare();ps.buffer=ac.createBuffer(1,purr.length,48000);ps.buffer.getChannelData(0).set(purr);ps.loop=true;const w=ac.createBiquadFilter();w.type='lowpass';w.frequency.value=1500;w.Q.value=.4;ps.connect(h);h.connect(w);w.connect(pg);pg.connect(out);ps.start()}if(v&&p!==pk){pk=p;ps.playbackRate.setTargetAtTime(p>1.3?1.32+.12*(p-1.65):1,ac.currentTime,.08)}pg.gain.setTargetAtTime(v*.36,ac.currentTime,.25)}
 export const sfx={
   chirp(p=1){call('short',p,.8)},
   yip(p=1){call('short',p,.95,{rate:1.08})},

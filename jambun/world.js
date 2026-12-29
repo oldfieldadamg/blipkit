@@ -59,7 +59,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
     K.push(col.r,col.g,col.b)}
   for(let j=0;j<rg;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;I.push(a,a+1,b,b,a+1,b+1)}
   let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.setIndex(I);g.computeVertexNormals();
-  g.setAttribute('ao',new THREE.BufferAttribute(new Float32Array(P.length/3).fill(1),1));W.ground=g;const top=new THREE.Mesh(g,floorMat(new THREE.MeshLambertNodeMaterial({vertexColors:true}),attribute('ao','float')));top.receiveShadow=true;scene.add(top);
+  g.setAttribute('ao',new THREE.BufferAttribute(new Float32Array(P.length/3).fill(1),1));W.ground=g;const top=new THREE.Mesh(g,floorMat(new THREE.MeshLambertNodeMaterial({vertexColors:true}),attribute('ao','float')));top.receiveShadow=true;top.userData.always=1;scene.add(top);
   // ---- rocky underside, built for any island size
   function under(rad,depth,seedv,sg=44,pal=['#f3c27c','#fff3e2','#ee4c68','#4aa653']){const p=[],k=[],ix=[],rows=20,[a1,a2,a3,turf]=pal.map(C);
     for(let j=0;j<=rows;j++)for(let i=0;i<=sg;i++){const a=(i%sg)/sg*TAU,t=j/rows,n=noise(Math.cos(a)*2.3+seedv,t*3.2,Math.sin(a)*2.3),e=rad(a);

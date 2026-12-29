@@ -3,9 +3,9 @@ import {Mouth,carve,bald,SMILE} from './mouth.js';
 import {TAU,V3,clamp,lerp,damp,smooth,angDiff,Spring,se,surface,mat,mesh,bake} from './util.js';
 import {U} from './gfx.js';
 import {squishy,plush} from './squish.js';
-import {seedPaint,seedy,leafGeo,blossom,fuse,LEAF} from './berry.js';
+import {coatPaint,seedy,leafGeo,blossom,fuse,LEAF} from './berry.js';
 import {uniform} from 'three/tsl';
-const C=h=>new THREE.Color(h);
+const C=h=>new THREE.Color(h),PLUSH='plush';
 // fur colours; babies are born in one of these, mum can swap in the Style tab
 export const COAT={
   berry:{name:'Strawberry',a:'#f0435d',b:'#d3264a',milk:'#ffd9d6',cream:'#fff3e6',seed:[1,.74,.24]},
@@ -61,7 +61,7 @@ export class Pet{
     const D=baby?.5:1,seg=n=>Math.round(n*D),root=this.root=new THREE.Group(),flip=this.flip=new THREE.Group(),rig=new THREE.Group();flip.position.y=.55;rig.position.y=-.55;root.add(flip);flip.add(rig);scene.add(root);
     const soft=(o,rim=.45,flat=baby)=>squishy(mat({roughness:.85,...o},rim,true),flat),cache={},plain=c=>cache[c]||(cache[c]=soft({color:c,roughness:.6},.4,true));
     // the coat: cream melting into strawberry, with golden seeds and a layer of plush
-    const key=baby?coat:'mum',M=store[key]||(store[key]=(()=>{const seed=uniform(new THREE.Vector3(...this.pal.seed)),paint=seedPaint(seed);return{seed,skin:soft({vertexColors:true,paint},.3),fuzz:plush(paint,baby?6:12,baby?.05:.042,baby?60:84,baby),brush:baby?null:plush(paint,12,.042,84,false,true)}})());this.M=M;this.fuzz=[];
+    const key=baby?coat:'mum',M=store[key]||(store[key]=(()=>{const seed={value:new THREE.Vector3(...this.pal.seed)},my=m=>{if(m)m.seedK=seed.value;return m},paint=coatPaint();return{seed,skin:my(soft({vertexColors:true,paint},.3)),fuzz:my(plush(paint,baby?6:12,baby?.05:.042,baby?60:84,baby)),brush:my(baby?null:plush(paint,12,.042,84,false,true))}})());this.M=M;this.fuzz=[];
     const tones=this.tones=[],k=baby?.62:1,furG=(P,a,b,sg,rg,red,on=true)=>{const g=surface(P,sg,rg),p=g.attributes.position,t=new Float32Array(p.count),v=new V3();for(let i=0;i<p.count;i++)t[i]=red(v.fromBufferAttribute(p,i));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(p.count*3),3));seedy(g,a,b,on?(p,i)=>smooth(.3,.42,t[i]):null,k);tones.push([g,t]);this.tint(g,t);return g};
     // a skin mesh, plus a coarser copy that carries the fuzz
     const fur=(P,a,b,sg,rg,red,on)=>{const m=mesh(furG(P,a,b,sg,rg,red,on),M.skin);if(!baby){const f=this.shell(furG(P,a,b,Math.round(sg*.55),Math.round(rg*.55),red,on));m.add(f)}return m};
@@ -111,7 +111,7 @@ export class Pet{
     for(const k of['position','normal','color'])tg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3));tg.setAttribute('seedA',new THREE.Float32BufferAttribute(sa,4));tg.setAttribute('seedB',new THREE.Float32BufferAttribute(sb,2));tg.setAttribute('rest',new THREE.Float32BufferAttribute(re,3));tg.setIndex(ix);tones.push([tg,tt]);this.tint(tg,tt);
     const tm=mesh(tg,M.skin);tm.frustumCulled=false;scene.add(tm);this.tail=[tm];if(!baby){const tf=this.shell(tg);tf.material=M.brush;tf.frustumCulled=false;scene.add(tf);this.tail.push(tf)}this.curve=new THREE.CatmullRomCurve3(this.chain);
     this.side=Math.random()<.5?-1:1;this.T={};this.P={...EMPTY};this.look=null;this.sq=new Spring(220,13);this.wagT=Math.random()*9;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.hug=new Spring(150,9);this.hugT=0;this.kneadT=Math.random()*9;this.hand=new V3();this.tip=null;this.pop=new Spring(170,11,1);this.popT=1;this.quality(12)}
-  shell(g){const f=new THREE.Mesh(g,this.M.fuzz);f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
+  shell(g){const f=new THREE.Mesh(g,this.M.fuzz);/* the renderer would otherwise prepare the plush once more for every paw and ear: these are all alike */f.uuid=PLUSH;f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
   quality(n){const c=this.baby?Math.round(n/2):n;for(const f of this.fuzz){f.count=Math.max(1,c);f.visible=c>0&&!f.off}}
   tint(g,t){const c=new THREE.Color(),{a,b,milk,cream}=this.pal,A=C(a),B=C(b),M=C(milk),K=C(cream),col=g.attributes.color,ao=g.userData.ao;for(let i=0;i<t.length;i++){const r=t[i];c.copy(K).lerp(M,smooth(-.12,.2,r)).lerp(A,smooth(.14,.28,r)).lerp(B,smooth(.5,1.2,r)*.6);const k=ao?ao[i]:1;col.setXYZ(i,c.r*k,c.g*k*(.92+.08*k),c.b*k)}col.needsUpdate=true}
   dye(coat){this.coat=COAT[coat]?coat:'berry';this.pal=COAT[this.coat];this.M.seed.value.set(...this.pal.seed);for(const[g,t]of this.tones)this.tint(g,t)}

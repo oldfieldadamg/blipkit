@@ -66,7 +66,7 @@ export class Isles{
   enter(id){const q=this.now=this.done[id];q.g.visible=true;this.deco.openIsle(q.list);if(q.grass){const w=this.W.grass;q.grass.mesh.count=Math.floor(q.grass.n*Math.min(1,w.mesh.count/w.n))}return q}
   leave(){if(this.now){this.now.g.visible=false;this.now=null}}
   update(dt,t,n){this.now?.tick?.(dt,t,n)}
-  base(P,g,geo,m,pal,depth){const top=new THREE.Mesh(geo,floorMat(m));top.receiveShadow=true;g.add(top);const b=new THREE.Mesh(this.W.make.under(P.rim,depth,P.r,72,pal),this.W.make.rock);b.position.y=-.72;g.add(b);return top}
+  base(P,g,geo,m,pal,depth){const top=new THREE.Mesh(geo,floorMat(m));top.receiveShadow=true;top.userData.always=1;g.add(top);const b=new THREE.Mesh(this.W.make.under(P.rim,depth,P.r,72,pal),this.W.make.rock);b.position.y=-.72;g.add(b);return top}
 
   // ---------- Wobble Island: a padded play mat on an ice-cream cone
   play(P){const g=new THREE.Group(),geo=ground(P,150,50,(c,x,z,t)=>c.setRGB(smooth(.955,.985,t),0,0)),deco=new THREE.Group();this.base(P,g,geo,mat({vertexColors:true,paint:quilt,roughness:.95,envMapIntensity:.35},0),['#eeb673','#f8d29c','#dd9450','#ff9dbb'],8);g.add(deco);

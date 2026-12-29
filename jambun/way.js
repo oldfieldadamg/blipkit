@@ -1,7 +1,9 @@
 // Finding the way round big things: a coarse map of where a cat can stand, searched only when the straight line is blocked.
-const CELL=.3;
+const CELL=.3,SIZE=[.24,.52],edges=new WeakMap();
 export class Way{
-  constructor(r,inside,solids,big=[]){const all=[solids,[...solids,...big]];this.r=r;this.n=Math.ceil(r*2/CELL);this.maps=[.24,.52].map((m,w)=>{const n=this.n,g=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=this.x(i),z=this.x(j);if(!inside(x,z,m+.45)||all[w].some(c=>Math.hypot(c.x-x,c.z-z)<c.r+m))g[j*n+i]=1}return g})}
+  // room: what the edge of this place is remembered under, so that only the things standing about are drawn in anew
+  constructor(r,inside,solids,big=[],room={}){const all=[solids,[...solids,...big]],n=this.n=Math.ceil(r*2/CELL);this.r=r;let E=edges.get(room);if(!E||E.r!==r)edges.set(room,E={r,g:SIZE.map(m=>{const g=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!inside(this.x(i),this.x(j),m+.45))g[j*n+i]=1;return g})});
+    this.maps=SIZE.map((m,w)=>{const g=E.g[w].slice();for(const c of all[w]){const q=c.r+m,j1=this.i(c.z+q),i1=this.i(c.x+q);for(let j=this.i(c.z-q);j<=j1;j++)for(let i=this.i(c.x-q);i<=i1;i++)if((c.x-this.x(i))**2+(c.z-this.x(j))**2<q*q)g[j*n+i]=1}return g})}
   x(i){return(i+.5)*CELL-this.r}
   i(x){return Math.max(0,Math.min(this.n-1,Math.floor((x+this.r)/CELL)))}
   map(baby){return this.maps[baby?0:1]}

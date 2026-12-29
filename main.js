@@ -4,9 +4,10 @@ import {build,height,inside,POND,TREE,U} from './world.js';
 import {Pet} from './pet.js';
 import {Brain,TRICK} from './brain.js';
 import {Photo,SHOW,POSES,pose,shade,only} from './jambun/photo.js';
-import {FRUIT,TOY,HAT,make,block,trampoline,musicBox,FX,Thing,Bubble} from './items.js';
+import {FRUIT,TOY,HAT,make,block,trampoline,musicBox,bubble,FX,Thing,Bubble} from './items.js';
 import {twice,held,more} from './still.js';
 import * as audio from './audio.js';
+import {warm} from './warm.js';
 import {keyFor,keepOnline} from './pals.js';
 const {sfx}=audio,$=i=>document.getElementById(i),KEY=keyFor('blipkit-1'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -143,6 +144,6 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
   if(frames>90&&raw>.026)slow++;else slow=Math.max(0,slow-.5);if(slow>50&&ratio>1){ratio=Math.max(1,ratio*.8);size();renderer.render(scene,camera);slow=0}else if(slow>90&&world.grass.count>world.grassN*.45){world.grass.count=Math.floor(world.grass.count*.75);slow=0}}
 wear(S.hat);world.setName(S.name);document.fonts?.load('700 60px Fredoka').then(()=>world.setName(S.name)).catch(()=>{});hud();tray();/* the box is empty, with the name she has now in grey behind it: what somebody types while the game is still loading stays */$('name').placeholder=S.name;$('sound').setAttribute('aria-pressed',S.sound);
 if(S.met)$('blurb').textContent=`${S.name} has been waiting for you by the hut.`;
-$('play').disabled=false;$('play').textContent=S.met?'Play':'Say hello';$('hud').inert=true;
+$('hud').inert=true;step(.03);await warm(renderer,scene,camera,[...[FRUIT,TOY,HAT].flatMap(s=>Object.keys(s).filter(k=>k!=='none').map(k=>()=>make(s,k))),()=>block(0),trampoline,musicBox,bubble],()=>renderer.render(scene,camera));$('play').disabled=false;$('play').textContent=S.met?'Play':'Say hello';
 requestAnimationFrame(t=>{last=t;frame(t)});
 window.blipkit={photo,photoStep,G,pet,brain,step,cam,render:()=>renderer.render(scene,camera),use:(t,k)=>{tab=t;tray();use(k)},level};

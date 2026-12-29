@@ -13,11 +13,14 @@ const shove=(p,n,flat)=>{const o=vec3(0).toVar();Loop(N,({i})=>{const s=spot.ele
 const tilt=(p,n)=>{const o=vec3(0).toVar();Loop(N,({i})=>{const s=spot.element(i),d=dirs.element(i),r=p.sub(s.xyz),q=near(r,s),w=max(s.w,.06);o.subAssign(r.sub(d.xyz.mul(dot(r,d.xyz))).div(w).mul(d.w.div(w)).mul(2.1).mul(exp(q.negate())))});return o};
 const world=()=>modelWorldMatrix.mul(vec4(positionLocal,1)).xyz,nrm=()=>normalize(modelWorldMatrix.mul(vec4(normalLocal,0)).xyz);
 const bent=()=>varying(Fn(()=>{const w=world().toVar(),n=nrm().toVar();return n.add(tilt(w,n))})());
-export function squishy(m,flat=false){m.positionNode=Fn(()=>{const w=world().toVar(),n=nrm().toVar();return positionLocal.add(modelWorldMatrixInverse.mul(vec4(shove(w,n,flat),0)).xyz)})();
-  m.normalNode=normalize(cameraViewMatrix.mul(vec4(normalize(bent()),0)).xyz);return m}
+// (the recipe is the same for every cat, so it is written down once)
+const give={};export function squishy(m,flat=false){const r=give[+flat]||(give[+flat]={p:Fn(()=>{const w=world().toVar(),n=nrm().toVar();return positionLocal.add(modelWorldMatrixInverse.mul(vec4(shove(w,n,flat),0)).xyz)})(),n:normalize(cameraViewMatrix.mul(vec4(normalize(bent()),0)).xyz)});
+  m.positionNode=r.p;m.normalNode=r.n;return m}
 // plush: the same skin drawn again in thin layers, each a little further out, keeping only the hair tips
 export const fluff={wind:uniform(0)},TUFT=uniform(.42);
-export function plush(paint,layers,long=.05,fine=62,flat=false,moving=false){const m=new THREE.MeshLambertNodeMaterial({transparent:true,depthWrite:false}),h=float(instanceIndex).add(1).div(layers);
+// (cats with the same cut share one recipe, whatever their colour)
+const cuts=new Map(),NODES=['positionNode','normalNode','colorNode','emissiveNode','opacityNode'];
+export function plush(paint,layers,long=.05,fine=62,flat=false,moving=false){const m=new THREE.MeshLambertNodeMaterial({transparent:true,depthWrite:false}),cut=[layers,long,fine,flat,moving].join(),had=cuts.get(cut);if(had?.paint===paint){for(const k of NODES)m[k]=had[k];m.alphaTest=.04;return m}const h=float(instanceIndex).add(1).div(layers);
   m.positionNode=Fn(()=>{const w=world().toVar(),n=nrm().toVar(),lean=vec3(sin(fluff.wind.mul(1.7).add(w.y.mul(3))).mul(.25),-.55,.1).mul(h).mul(h);return positionLocal.add(modelWorldMatrixInverse.mul(vec4(shove(w,n,flat),0)).xyz).add(normalize(normalLocal.add(modelWorldMatrixInverse.mul(vec4(lean,0)).xyz.mul(.5))).mul(h).mul(long))})();
   m.normalNode=normalize(cameraViewMatrix.mul(vec4(normalize(bent()),0)).xyz);
   // strands stand in a grid that is turned and bent, so no rows show, and lean together in little tufts towards the tips
@@ -27,7 +30,7 @@ export function plush(paint,layers,long=.05,fine=62,flat=false,moving=false){con
   // hair glows a touch, standing in for the sky light that this cheaper shading leaves out
   m.colorNode=mix(base.mul(.96),mix(base,vec3(1,.97,.95),.22),hv);const nv=clamp(dot(normalView,positionViewDirection),0,1),edge=pow(float(1).sub(nv),2.2),behind=max(dot(normalWorld,K.back).mul(.6).add(.4),0);
   m.colorNode=m.colorNode.mul(mix(vec3(1),mix(vec3(1,.84,.84),vec3(1),hv).mul(mix(float(.78),float(1.04),pow(hv,.6))),K.root));
-  m.emissiveNode=base.mul(mix(mix(vec3(.34),vec3(.5,.38,.38),K.root),vec3(.5),hv)).mul(K.glow).add(K.rimC.mul(base.mul(.75).add(.25)).mul(edge).mul(behind).mul(hv).mul(K.rim).mul(.9)).mul(U.night.mul(.62).oneMinus());m.opacityNode=smoothstep(float(.62).mul(thick).add(.02),float(.62).mul(thick).mul(.35),length(f)).mul(smoothstep(0,.12,thick)).mul(.92).mul(varying(smoothstep(60,50,attribute('seedA','vec4').y)));m.alphaTest=.04;return m}
+  m.emissiveNode=base.mul(mix(mix(vec3(.34),vec3(.5,.38,.38),K.root),vec3(.5),hv)).mul(K.glow).add(K.rimC.mul(base.mul(.75).add(.25)).mul(edge).mul(behind).mul(hv).mul(K.rim).mul(.9)).mul(U.night.mul(.62).oneMinus());m.opacityNode=smoothstep(float(.62).mul(thick).add(.02),float(.62).mul(thick).mul(.35),length(f)).mul(smoothstep(0,.12,thick)).mul(.92).mul(varying(smoothstep(60,50,attribute('seedA','vec4').y)));m.alphaTest=.04;cuts.set(cut,{paint,...Object.fromEntries(NODES.map(k=>[k,m[k]]))});return m}
 const v=new THREE.Vector3(),q=new THREE.Quaternion();
 // a finger lands: remember the spot on the body part it touched, so the dent moves with the kitten
 export function press(id,node,point,dir,size=.3){let s=S.find(s=>s.id===id)||S.find(s=>!s.on&&Math.abs(s.a)<.02)||S.find(s=>!s.on)||S[0];if(s.id!==id){s.held=0;s.a*=.3}s.id=id;s.on=true;s.node=node;s.size=size;node.updateWorldMatrix(true,false);s.local.copy(point);node.worldToLocal(s.local);node.getWorldQuaternion(q).invert();s.dir.copy(dir).applyQuaternion(q);return s}

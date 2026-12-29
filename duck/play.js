@@ -91,4 +91,5 @@ export function game(canvas,{dpr=1,w=innerWidth,h=innerHeight,sfx=()=>{},rnd=Mat
  A.pose=(dt,ph)=>{A.step(dt);only(root());if(gifts.worn)only(gifts.worn);A.under.visible=ph.live;A.under.position.set(home.x,.02,home.z);A.under.scale.set(3,1,2.5);ph.aim(cam,0,1.42,0,2.9,2.9,0,dt)};
  A.size=(w,h,d)=>{r.setPixelRatio(d);r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?46:34;W=w;H=h;aim();gifts.place(w/h)};
  let W=w,H=h,sx=0,sy=0;const aim=()=>{if(sx||sy)cam.setViewOffset(W,H,sx*W,sy*H,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix()};
+ A.things=[...Object.values(SNACK),...Object.values(MAKE),...Object.values(SIGN)];
  A.shift=(x,y)=>{sx=x;sy=y;aim()};A.size(w,h,dpr);A.draw=()=>r.render(scene,cam);return A}

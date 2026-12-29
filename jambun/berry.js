@@ -1,17 +1,19 @@
 // Strawberry skin, leafy caps, and a helper that melts many small shapes into one.
 import * as THREE from 'three';
 import {TAU,V3,clamp,smooth,se,surface,mat,mesh} from './util.js';
-import {attribute,atan,floor,fract,sqrt,max,length as len,vec2,vec3,mix,smoothstep,positionView,uniform} from 'three/tsl';
+import {attribute,atan,floor,fract,sqrt,max,length as len,vec2,vec3,mix,smoothstep,positionView,uniform,materialReference} from 'three/tsl';
 const C=h=>new THREE.Color(h),ROW=.135;
 export const LEAF='#5cba5a';
 // golden seeds drawn crisply in the shader: rows of teardrops, fewer per row where the berry narrows
 export const seedPaint=(gold=uniform(new THREE.Vector3(1,.74,.24)))=>c=>{const A=attribute('seedA','vec4'),B=attribute('seedB','vec2'),v=A.z.div(ROW),row=floor(v),yc=row.add(.5).mul(ROW).div(B.y),rr=sqrt(max(yc.mul(yc).oneMinus(),.02)).mul(B.x),n=max(floor(rr.mul(TAU/.185).add(.5)),3);
   const u=atan(A.x,A.y).div(TAU).add(.5).mul(n).add(row.mul(.5)),x=fract(u).sub(.5).mul(rr).mul(TAU).div(n),y=fract(v).sub(.5).mul(ROW),d=len(vec2(x.div(y.mul(-7).add(1).max(.35).mul(.0155)),y.div(.031))),aa=len(positionView).mul(.035).add(.06),on=A.w;
   const dip=smoothstep(1,2.1,d).oneMinus().mul(on),seed=smoothstep(aa.oneMinus(),aa.add(1),d).oneMinus().mul(on);return mix(c.mul(dip.mul(.3).oneMinus()),vec3(gold).mul(y.mul(7).add(1)),seed)};
+// a cat's coat: the colour of the seeds is written on the material (seedK), so all cats share one recipe
+let coat;export const coatPaint=()=>coat||(coat=seedPaint(materialReference('seedK','vec3')));
 // where seeds go: k>1 makes them finer, k<1 bolder
 export function seedy(g,a,b,on,k=1){const p=g.attributes.position,A=new Float32Array(p.count*4),B=new Float32Array(p.count*2),q=new V3();for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i);A.set([q.x*k,q.z*k,q.y*k,on?on(q,i):0],i*4);B.set([a*k,b*k],i*2)}g.setAttribute('seedA',new THREE.BufferAttribute(A,4));g.setAttribute('seedB',new THREE.BufferAttribute(B,2));return g}
 // (houses have one of their own: they can turn see-through, a berry hat must not)
-const bms={};export const berryMat=(k='')=>{let bm=bms[k];if(!bm){const paint=seedPaint();bm=bms[k]=mat({vertexColors:true,paint,roughness:.32,envMapIntensity:.95},.38);bm.userData.paint=paint;bm.userData.shared=!k}return bm};
+let seeds;const bms={};export const berryMat=(k='')=>{let bm=bms[k];if(!bm){const paint=seeds||(seeds=seedPaint());bm=bms[k]=mat({vertexColors:true,paint,roughness:.32,envMapIntensity:.95},.38);bm.userData.paint=paint;bm.userData.shared=!k}return bm};
 // a plump strawberry, widest near the top
 export function berryGeo(w,h,{col='#f0435d',deep='#c91f42',top='#ff7d86',seg=40,rings=30,k=.24/w,tip=.55}={}){const a=C(col),b=C(deep),c2=C(top);
   return seedy(surface(d=>{const p=se(w,h,w,2.15)(d),t=clamp((p.y+h)/(2*h)),f=tip+(1-tip)*Math.sin(Math.min(1,t*1.32+.12)*Math.PI/2);p.x*=f;p.z*=f;return p},seg,rings,(p,n,c)=>c.copy(a).lerp(b,smooth(.1,-h,p.y)*.55).lerp(c2,smooth(h*.35,h,p.y)*.6)),w,h*1.03,p=>smooth(h*.86,h*.72,p.y)*smooth(-h*.97,-h*.86,p.y),k)}
