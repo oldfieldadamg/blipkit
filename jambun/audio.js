@@ -82,6 +82,8 @@ export const sfx={
   snore(){hiss(.85,.07,190,2.5,0,330);hiss(.8,.04,520,1.4,.95,260)},
   fizz(){hiss(.9,.09,5200,.6);for(let i=0;i<8;i++)tone(r(600,1500),r(1500,2400),.05,.07,'sine',i*.1)},
   brr(){for(let i=0;i<7;i++)tone(900+i%2*120,980,.045,.09,'triangle',i*.06)},
+  rumble(k=1){hiss(.34,.3*k,95,1.1,0,60);tone(58,41,.3,.26*k,'triangle');if(Math.random()<.5)tone(r(300,520),r(240,300),.05,.07*k,'triangle',r(0,.12))},
+  fluff(p=1){for(let i=0;i<9;i++)hiss(.05,.14*Math.min(1,(10-i)/6),(1100+i%2*500)*p**.5,1.1,i*.062)},
   fire(){hiss(.7,.26,500,.6,0,1400)},
   glitch(){for(let i=0;i<14;i++)tone(r(200,2600),r(200,2600),.035,.07,'square',i*.035)},
   sneeze(p=1){call('short',p,.35,{rate:1.15,max:.16});hiss(.05,.1,3400,.8,.13);hiss(.16,.34,p>1.3?4200:2900,.6,.2,1500)},

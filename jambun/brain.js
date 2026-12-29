@@ -6,6 +6,7 @@ import {FRUIT} from './items.js';
 import {sfx,beat} from './audio.js';
 import {ANTIC,FEEL,feel,chooseAntic,pers} from './antics.js';
 import {together} from './mama.js';
+import {quaking} from './quake.js';
 const isle=()=>place.room?.isle;
 // a cat's big head keeps clear of things as well, not only her body
 const nh=new V3();
@@ -19,7 +20,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   get q(){return this.pet.baby?.6:1}
   off(k){return(this.cool[k]||0)>this.G.t}
   rest(k,s){this.cool[k]=this.G.t+s}
-  busy(){return/trick|eat$|effect|tramp|carry|boxin|guest/.test(this.s)||this.s==='use'&&this.k>0}
+  busy(){return/trick|eat$|effect|tramp|carry|boxin|guest/.test(this.s)||this.s==='quake'&&this.G.quake?.live||this.s==='use'&&this.k>0}
   bubs(){return this.G.bubs.filter(b=>!b.own)}
   get me(){return this.G.save}
   calm(){this.go('idle');this.idleKind='sit'}
@@ -91,7 +92,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   // something the pet should drop everything for
   // up on mum's head or inside a house: come out first, then see to it
   interrupt(){if(!this.wants())return false;if(/ride|hop|house|born/.test(this.s)){this.hurry();return false}return true}
-  wants(){const G=this.G;if(this.busy()||/petted|squished|belly|zoom|float|hunt|meet|five|nope|toot|guest/.test(this.s))return false;if(this.next)return true;if(G.aimed===this&&G.held&&this.s!=='beg'&&(this.full||0)<100)return true;if(!this.star||(this.full||0)>=100&&this.off('nope')&&!G.lure)return false;if(G.lure)return true;if(this.s==='sleep'){return false}const it=this.d.item;
+  wants(){const G=this.G;if(this.busy()||/petted|squished|belly|zoom|float|hunt|meet|five|nope|toot|guest|quake/.test(this.s))return false;if(this.next)return true;if(G.aimed===this&&G.held&&this.s!=='beg'&&(this.full||0)<100)return true;if(!this.star||(this.full||0)>=100&&this.off('nope')&&!G.lure)return false;if(G.lure)return true;if(this.s==='sleep'){return false}const it=this.d.item;
     if(G.held?.cat==='fruit'&&this.s!=='beg'&&(this.full||0)<100)return true;if(/toEat|beg|fetch|stuffed/.test(this.s))return false;
     if(G.things.some(t=>!t.held&&!t.carried&&((t.cat==='fruit'&&t.age>.35)||(t.thrown&&t.cat==='ball'))))return true;
     if(G.held?.cat==='ball'&&this.s!=='watch')return true;
@@ -104,6 +105,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     switch(this.s){
     case'antic':{const A=ANTIC[d.n];this.purr=A.purr||0;if(A.run(p,T,t,d.s,G)){p.spin=0;p.moon=0;this.go('idle');this.idleKind='sit'}break}
     case'mama':sp=1;d.S.step(this,dt,moving);break;
+    case'quake':sp=1;quaking(this,dt);break;
     case'five':{p.look=G.camera.position;T.sit=1;T.paw=1;p.mood='happy';T.hz=.15;this.face(dt);if(t>.4&&!this.k){this.k=1;G.fx.emit('star',p.bodyPos(a),4,{out:1});sfx.chirp(this.pet.pitch);G.say('High five!')}if(t>1.8)this.calm();break}
     case'hunt':this.hunt(dt,moving);break;
     case'use':sp=1;this.useIt(dt,moving);break;

@@ -11,7 +11,7 @@ export {COAT};
 // ---------- a hand-drawn face: big shiny eyes, blush and brows on one see-through sheet
 const FW=640,FH=360;
 class Face{constructor(k=1){this.k=k;this.c=document.createElement('canvas');this.c.width=FW*k;this.c.height=FH*k;this.x=this.c.getContext('2d');this.tex=new THREE.CanvasTexture(this.c);this.tex.colorSpace=THREE.SRGBColorSpace;this.tex.anisotropy=8;this.mood='open';this.lx=0;this.ly=0;this.blink=0;this.key='';this.blush=.55}
-  draw(t){const m=this.mood,lx=Math.round(this.lx*14),ly=Math.round(this.ly*10),bl=Math.round(this.blink*6)/6,an=/star|dizzy|love/.test(m)?Math.floor(t*12):0,key=[m,lx,ly,bl,an,Math.round(this.blush*8)].join();if(key===this.key)return;this.key=key;const x=this.x,all=m;x.setTransform(this.k,0,0,this.k,0,0);x.clearRect(0,0,FW,FH);
+  draw(t){const m=this.mood,lx=Math.round(this.lx*14),ly=Math.round(this.ly*10),bl=Math.round(this.blink*6)/6,an=/star|dizzy|love|fright/.test(m)?Math.floor(t*12):0,key=[m,lx,ly,bl,an,Math.round(this.blush*8)].join();if(key===this.key)return;this.key=key;const x=this.x,all=m;x.setTransform(this.k,0,0,this.k,0,0);x.clearRect(0,0,FW,FH);
     for(const s of[-1,1]){const m=all==='wink'?(s<0?'happy':'open'):all;const cx=FW/2+s*152,cy=182;
       const g=x.createRadialGradient(cx+s*68,cy+96,4,cx+s*68,cy+96,62);g.addColorStop(0,`rgba(255,92,120,${.75*this.blush+.15})`);g.addColorStop(1,'rgba(255,110,130,0)');x.fillStyle=g;x.fillRect(cx+s*68-64,cy+32,128,128);
       x.strokeStyle='rgba(226,70,100,.75)';x.lineWidth=5;x.lineCap='round';for(let i=-1;i<=1;i++){x.beginPath();x.moveTo(cx+s*68+i*15+4,cy+88);x.lineTo(cx+s*68+i*15-4,cy+104);x.stroke()}
@@ -21,16 +21,16 @@ class Face{constructor(k=1){this.k=k;this.c=document.createElement('canvas');thi
       else if(m==='squish'){x.beginPath();x.moveTo(-s*-34,-30);x.lineTo(-s*30,2);x.lineTo(s*34,32);x.stroke()}
       else if(m==='love'){const k=1+.08*Math.sin(t*9);x.scale(k,k);x.fillStyle='#ff3f68';x.beginPath();x.moveTo(0,56);x.bezierCurveTo(-96,-14,-46,-78,0,-30);x.bezierCurveTo(46,-78,96,-14,0,56);x.fill();x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.ellipse(-24,-22,12,9,-.6,0,7);x.fill()}
       else if(m==='dizzy'){x.lineWidth=9;x.beginPath();for(let a=0;a<15;a+=.3){const r=a*3.4;x.lineTo(Math.cos(a*s-t*5)*r,Math.sin(a*s-t*5)*r)}x.stroke()}
-      else{const wow=m==='wow'||m==='star',half=m==='sleepy',w=wow?68:62,h=(wow?78:72)*(1-bl*.9);
+      else{const eek=m==='fright',wow=m==='wow'||m==='star'||eek,half=m==='sleepy',w=wow?68:62,h=(wow?78:72)*(1-bl*.9);
         x.beginPath();x.ellipse(0,0,w,h,0,0,7);x.fill();x.save();x.clip();
         const ir=x.createLinearGradient(0,-h,0,h);ir.addColorStop(0,'#4a1d33');ir.addColorStop(.45,'#7d2748');ir.addColorStop(1,'#ff7a93');x.fillStyle=ir;x.beginPath();x.ellipse(lx*.6,ly*.6+4,w*.9,h*.92,0,0,7);x.fill();
-        x.fillStyle='#35122a';x.beginPath();x.ellipse(lx,ly,w*(wow?.62:.5),h*(wow?.66:.58),0,0,7);x.fill();
+        x.fillStyle='#35122a';if(eek){/* scared stiff: big bright eyes with small dark pupils that tremble */x.fillStyle='#fffaf7';x.beginPath();x.ellipse(0,2,w*.86,h*.88,0,0,7);x.fill();const j=an*2.4,X=lx*1.6+Math.sin(j*3.1)*2.4,Y=ly*1.3+4+Math.cos(j*2.3)*2;x.fillStyle='#8c2a50';x.beginPath();x.ellipse(X,Y,w*.46,h*.44,0,0,7);x.fill();x.fillStyle='#35122a';x.beginPath();x.ellipse(X,Y,w*.35,h*.34,0,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.ellipse(X-10,Y-12,10,12,-.3,0,7);x.fill();x.beginPath();x.arc(X+11,Y+10,5,0,7);x.fill()}else{x.beginPath();x.ellipse(lx,ly,w*(wow?.62:.5),h*(wow?.66:.58),0,0,7);x.fill()}
         if(m==='star'){x.fillStyle='#ffe27a';x.beginPath();for(let i=0;i<10;i++){const r=i%2?13:31,a=i/10*TAU-1.57+t*.7;x.lineTo(lx+Math.cos(a)*r,ly+Math.sin(a)*r)}x.fill()}
-        x.fillStyle='#fff';x.beginPath();x.ellipse(-21+lx*.5,-30*(1-bl)+ly*.5,21,25*(1-bl*.8),-.3,0,7);x.fill();x.beginPath();x.arc(25+lx*.5,20+ly*.5,11,0,7);x.fill();x.globalAlpha=.65;x.beginPath();x.arc(-17+lx*.5,38+ly*.4,7,0,7);x.fill();x.globalAlpha=1;
+        if(!eek){x.fillStyle='#fff';x.beginPath();x.ellipse(-21+lx*.5,-30*(1-bl)+ly*.5,21,25*(1-bl*.8),-.3,0,7);x.fill();x.beginPath();x.arc(25+lx*.5,20+ly*.5,11,0,7);x.fill();x.globalAlpha=.65;x.beginPath();x.arc(-17+lx*.5,38+ly*.4,7,0,7);x.fill();x.globalAlpha=1}
         if(half){x.fillStyle='#fff0e2';x.fillRect(-70,-80,140,74);x.fillStyle='#4a1d33';x.fillRect(-70,-12,140,12)}if(m==='focus'){x.fillStyle='#fff0e2';x.beginPath();x.moveTo(-s*70,-34);x.lineTo(s*70,-66);x.lineTo(s*70,-110);x.lineTo(-s*70,-110);x.fill()}
         x.restore();x.lineWidth=11;x.beginPath();x.ellipse(0,0,w,h,0,Math.PI*(half?1.02:1.08),Math.PI*(half?1.98:1.92));if(!half)x.stroke();
         x.lineWidth=8;x.beginPath();x.moveTo(s*(w-8),-h*.55);x.lineTo(s*(w+13),-h*.8);x.moveTo(s*(w-1),-h*.28);x.lineTo(s*(w+17),-h*.42);x.stroke();
-        if(m==='sad'){x.lineWidth=9;x.beginPath();x.moveTo(-s*34,-h-22);x.lineTo(s*22,-h-8);x.stroke();x.fillStyle='rgba(190,235,255,.95)';x.beginPath();x.ellipse(s*24,h-6,10,13,0,0,7);x.fill()}}
+        if(eek){x.lineWidth=10;x.beginPath();x.moveTo(-s*30,-h-30);x.quadraticCurveTo(s*4,-h-28,s*30,-h-12);x.stroke()}if(m==='sad'){x.lineWidth=9;x.beginPath();x.moveTo(-s*34,-h-22);x.lineTo(s*22,-h-8);x.stroke();x.fillStyle='rgba(190,235,255,.95)';x.beginPath();x.ellipse(s*24,h-6,10,13,0,0,7);x.fill()}}
       x.restore()}
     this.tex.needsUpdate=true}}
 
@@ -45,7 +45,7 @@ const TAIL=[[0,.12,-.42],[0,.22,-.68],[0,.41,-.85],[0,.61,-.91],[0,.82,-.86],[0,
 const TUCK=[0,[0,.42,-.72],[.03,.62,-.8],[.08,.82,-.82],[.14,1.0,-.8],[.2,1.15,-.74],[.24,1.25,-.64]];
 const _m=new THREE.Matrix4(),_i=new THREE.Matrix4(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_e=new THREE.Euler(),_f=new V3(),_g=new V3(),_u=new V3(),DOWN=new V3(0,-1,0),fr=x=>x-Math.floor(x);
 const _t=new V3(),_ta=[0,0,0];
-const EMPTY={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,knead:0,belly:0,cheek:0,blep:0,tuck:0,mast:0,hold:0,limp:0};
+const EMPTY={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,knead:0,belly:0,cheek:0,blep:0,tuck:0,mast:0,hold:0,limp:0,grab:0,puff:0};
 // a kitten who is carried by the scruff lets everything hang
 const HANG=[[0,.12,-.42],[0,.12,-.64],[0,.0,-.82],[0,-.2,-.88],[0,-.4,-.82],[0,-.56,-.7],[0,-.66,-.52]];
 const store={}; // babies of the same colour share their shapes
@@ -126,9 +126,9 @@ export class Pet{
   shut(p,part,a,b,c){part.worldToLocal(p);const q=Math.sqrt((p.x/a)**2+(p.y/b)**2+(p.z/c)**2);if(q<1&&q>.001)p.multiplyScalar(1/q);part.localToWorld(p)}
   // almost everything here is carried on from one frame to the next, so a single bad number would stay, and a head or a tail be gone for good
   heal(){if(this.ox!==this.ox||this.oz!==this.oz){this.ox=this.pos.x;this.oz=this.pos.z}for(const k in this){const v=this[k];if(typeof v==='number'&&v!==v)this[k]=0}}
-  update(dt,t,floor){this.heal();const P=this.P,T=this.T;const Z=this.z;if(!this.baby){this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);U.prism.value=damp(U.prism.value,this.fxPrism>0?.92:0,4,dt);U.freeze.value=damp(U.freeze.value,this.fxFreeze>0?.5:0,5,dt)}
+  update(dt,t,floor){this.heal();const P=this.P,T=this.T;{const f=this.fright||0;if(f>.02){if(f>.25)this.mood='fright';T.ear=Math.max(T.ear,.9*f);T.puff=f;T.roll+=Math.sin(t*47)*.035*f;T.hz+=Math.sin(t*39)*.05*f;T.jaw=Math.max(T.jaw,.3*f*(1+Math.sin(t*9))/2)}}const Z=this.z;if(!this.baby){this.fxPrism=Math.max(0,this.fxPrism-dt);this.fxFreeze=Math.max(0,this.fxFreeze-dt);U.prism.value=damp(U.prism.value,this.fxPrism>0?.92:0,4,dt);U.freeze.value=damp(U.freeze.value,this.fxFreeze>0?.5:0,5,dt)}
     // one bad number would stay for ever, and take her head with it
-    for(const k in P)P[k]=damp(P[k]===P[k]?P[k]:0,T[k]||0,k==='jaw'?26:k==='blep'?18:k==='y'?5:k==='sit'||k==='lie'?7:9,dt);
+    for(const k in P)P[k]=damp(P[k]===P[k]?P[k]:0,T[k]||0,k==='jaw'?26:k==='blep'?18:/* a tail stays puffed for a while */k==='puff'?(T.puff>P.puff?14:.9):k==='grab'?(T.grab>P.grab?17:7):/^(roll|hz)$/.test(k)&&T.puff>.5?30:k==='y'?5:k==='sit'||k==='lie'?7:9,dt);
     // jump physics
     const g=floor;let landed=false;if(this.air){this.vy-=15*dt;this.y+=this.vy*dt;if(this.y<=0&&this.vy<0){landed=this.vy;this.y=0;this.air=false;this.vy=0;this.sq.v-=6}}
     this.ground=this.ground===undefined?g:damp(this.ground,g,18,dt);this.pos.y=this.ground;
@@ -146,17 +146,19 @@ export class Pet{
     // a very full tummy makes a very round kitty
     const tm=this.tum;if(tm!==this._tm){this._tm=tm;for(const b of this.barrel){b.scale.set(1+.26*tm,1+.2*tm,1+.1*tm);b.position.set(0,-.02*tm,-.05*tm)}const B=this.wear.back;B.scale.set(1+.26*tm,1+.2*tm,1+.1*tm);B.position.set(0,.36*(1+.2*tm)-.02*tm,-.12-.06*tm);this.wear.neck.scale.setScalar(1+.12*tm);this.ruff.scale.setScalar(1+.12*tm)}
     const tp=-.6*sit+P.pitch-Math.cos(ph-.5)*(this.baby?.15:.12)*A*run-clamp(this.vy/4.5,-1,1)*.26*up*(1-P.belly),T3=this.torso,sway=Math.sin(ph)*.05*A*W.sway*wad,lean=Math.sin(ph+.5)*.038*A*W.sway*wad;
-    T3.position.set(0,TALL-.145*sit-.22*lie-.07*P.stretch*(1-sit)+low+bob+tm*(.015+.05*sit+.075*lie),-.1*sit);T3.rotation.set(tp,sway,P.roll*(1-.55*Math.max(sit,lie))+lean);T3.updateMatrix();_m.copy(T3.matrix);_i.copy(_m).invert();
+    const gr=P.grab*(1-lie)*(1-P.belly);T3.position.set(0,TALL-.145*sit*(1-gr)-.22*lie-.215*gr*(1-up)-.07*P.stretch*(1-sit)+low+bob+tm*(.015+.05*sit+.075*lie),-.1*sit);T3.rotation.set(tp,sway,P.roll*(1-.55*Math.max(sit,lie))+lean);T3.updateMatrix();_m.copy(T3.matrix);_i.copy(_m).invert();
     this.kneadT+=dt*4.6;this.legs.forEach((l,i)=>{const{limb,paw,side,front}=l.userData,n=front?0:1,far=smooth(.85,1,lie);
       // where this paw stands, sits or lies
       let x=lerp(lerp(STAND[n][0],SIT[n][0],sit),LIE[n][0],lie)*side+side*(front?-.04:.05)*A,z=lerp(lerp(STAND[n][1],SIT[n][1],sit),LIE[n][1]+(front?.2*far:0),lie),y=0,rx=0,ry=side*lerp(.06,front?.05:.35,Math.max(sit,lie));
       // one step: planted and carried back under her, then lifted, tucked and swung forward
       if(A>.001){const u=fr(ph/TAU-W.at[i]);let c;if(u<duty)c=.5-u/duty;else{const q=(u-duty)/(1-duty);c=q*q*(3-2*q)-.5;const bend=(q<.62?Math.sin(q/.62*Math.PI)*.95:-Math.sin((q-.62)/.38*Math.PI)*.3)*A;rx+=bend;y+=Math.sin(Math.PI*q)*W.lift*A+Math.max(0,Math.sin(bend))*W.bend}z+=(c*fwd-(front?0:.03))*A;if(arc){const r=c*arc*A,X=x*Math.cos(r)+z*Math.sin(r);z=z*Math.cos(r)-x*Math.sin(r);x=X}}
       if(front&&P.stretch>.01)z+=.3*P.stretch*(1-sit);
+      // holding on for dear life: all four paws as far out as they go
+      if(gr>.001){x=lerp(x,side*(front?.6:.68),gr);z=lerp(z,front?.72:-.6,gr);ry=lerp(ry,side*(front?.5:1.1),gr)}
       if(front&&P.knead>.01){const kn=Math.max(0,Math.sin(this.kneadT+(i?Math.PI:0)))*P.knead;y+=.13*kn;z+=.05*kn;rx+=.35*kn}
       _f.set(x,y,z);_q.setFromEuler(_e.set(rx,ry,0,'YXZ'));
       // off the ground the paws belong to her body instead: tucked for a leap, paddling on her side
-      if(free>.001){const k=P.belly>up?1:0,w=Math.sin(t*5+i*1.7)*.07*P.belly,rise=clamp(this.vy/3,-1,1);if(k)_g.set(side*(front?.22:.26),-.47-w*.4,(front?.44:-.36)+w);else _g.set(side*.25,front?-.4+.06*rise:-.43,front?.52+.1*rise:-.5-.1*rise);_g.applyMatrix4(_m);_f.lerp(_g,free);_r.setFromEuler(_e.set(k?.5+w*3:front?.45+.3*rise:.95,0,0)).premultiply(T3.quaternion);_q.slerp(_r,free)}
+      if(free>.001){const k=P.belly>up?1:0,w=Math.sin(t*5+i*1.7)*.07*P.belly,rise=clamp(this.vy/3,-1,1);if(k)_g.set(side*(front?.22:.26),-.47-w*.4,(front?.44:-.36)+w);else _g.set(side*.25,front?-.4+.06*rise:-.43,front?.52+.1*rise:-.5-.1*rise);if(gr>.001&&!k)_g.lerp(_u.set(side*.62,-.2,front?.62:-.62),gr);_g.applyMatrix4(_m);_f.lerp(_g,free);_r.setFromEuler(_e.set(k?.5+w*3:front?.45+.3*rise:.95,0,0)).premultiply(T3.quaternion);_q.slerp(_r,free)}
       // while she rolls over, a paw that would dip into the grass is lifted clear of it
       if(P.belly>.001){const F=this.flip,dip=.17*Math.sin(Math.min(1.57,Math.abs(F.rotation.z)))+.01-(F.position.y+_g.copy(_f).add(this.rig.position).multiply(F.scale).applyQuaternion(F.quaternion).y+this.root.position.y/Z-this.pos.y/Z);if(dip>0)_f.add(_g.set(0,dip,0).applyQuaternion(_r.copy(F.quaternion).invert()).divide(F.scale))}
       if(i===1&&P.paw>.001){_g.set(.36,.58+Math.sin(t*13)*.05*P.paw,.8);if(sit<.5)_g.y-=.17*(1-sit);if(this.baby)_g.y-=.07;_f.lerp(_g,P.paw);_r.setFromEuler(_e.set(-1.25,.1,0));_q.slerp(_r,P.paw)}
@@ -182,7 +184,7 @@ export class Pet{
     {const g=this.tailG,pp=g.attributes.position.array,nn=g.attributes.normal.array,c=this._c||(this._c=new V3()),d=this._d||(this._d=new V3()),nx=this._n||(this._n=new V3()),bx=this._b||(this._b=new V3());let o=0;nx.set(1,0,0).transformDirection(this.torso.matrixWorld);
       // each ring is turned only as far as the tail bends, so it can't twist
       for(let i=0;i<=this.tR;i++){const k=i/this.tR;this.curve.getPoint(k,c);this.curve.getTangent(k,d);nx.addScaledVector(d,-nx.dot(d)).normalize();bx.copy(d).cross(nx).normalize();
-      let r=.128-.03*smooth(0,.5,k);if(k>.62){const b=(k-.62)/.38;r=lerp(r,.175*Math.sqrt(Math.max(0,1-(b*1.5-.5)**2))*(1-.22*b),smooth(0,.16,b))}if(i===this.tR)r=0;r*=Math.max(.001,pop)*Z;
-      for(let j=0;j<=this.tQ;j++){const a=j/this.tQ*TAU,ca=Math.cos(a),sa=Math.sin(a);const X=nx.x*ca+bx.x*sa,Y=nx.y*ca+bx.y*sa,Q=nx.z*ca+bx.z*sa,e=k>.8?smooth(.8,1,k):0;pp[o]=c.x+X*r;pp[o+1]=c.y+Y*r;pp[o+2]=c.z+Q*r;const m=Math.hypot(X*(1-e)+d.x*e,Y*(1-e)+d.y*e,Q*(1-e)+d.z*e)||1;nn[o]=(X*(1-e)+d.x*e)/m;nn[o+1]=(Y*(1-e)+d.y*e)/m;nn[o+2]=(Q*(1-e)+d.z*e)/m;o+=3}}g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}
+      let r=.128-.03*smooth(0,.5,k);if(k>.62){const b=(k-.62)/.38;r=lerp(r,.175*Math.sqrt(Math.max(0,1-(b*1.5-.5)**2))*(1-.22*b),smooth(0,.16,b))}if(i===this.tR)r=0;/* a fright makes a bottle brush of it */if(P.puff>.02&&i<this.tR)r=k<.66?lerp(r,.205-.02*k,P.puff*smooth(.06,.3,k)):r*(1+.3*P.puff);r*=Math.max(.001,pop)*Z;
+      const r0=r;for(let j=0;j<=this.tQ;j++){if(P.puff>.05)r=r0*(1+.09*P.puff*Math.sin((j%this.tQ)*2.4+i*2.3));const a=j/this.tQ*TAU,ca=Math.cos(a),sa=Math.sin(a);const X=nx.x*ca+bx.x*sa,Y=nx.y*ca+bx.y*sa,Q=nx.z*ca+bx.z*sa,e=k>.8?smooth(.8,1,k):0;pp[o]=c.x+X*r;pp[o+1]=c.y+Y*r;pp[o+2]=c.z+Q*r;const m=Math.hypot(X*(1-e)+d.x*e,Y*(1-e)+d.y*e,Q*(1-e)+d.z*e)||1;nn[o]=(X*(1-e)+d.x*e)/m;nn[o+1]=(Y*(1-e)+d.y*e)/m;nn[o+2]=(Q*(1-e)+d.z*e)/m;o+=3}}g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}
     return landed}
 }
