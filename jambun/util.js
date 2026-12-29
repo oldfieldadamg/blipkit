@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {vinyl} from './gfx.js';
+import {fine} from './slim.js';
 export const mat=vinyl;
 export const TAU=Math.PI*2, V3=THREE.Vector3;
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
@@ -38,7 +39,7 @@ export function canvasTex(w,h,draw){const c=document.createElement('canvas');c.w
 // fold many still pieces into one mesh per material, so there is far less to draw
 export function bake(root,keep=new Set()){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),gone=[];
   (function walk(o){for(const c of o.children){if(keep.has(c))continue;if(c.isMesh&&!c.isInstancedMesh&&!c.count&&!c.material.map&&!c.geometry.attributes.seedA){const k=c.material.uuid+(c.castShadow?1:0)+(c.receiveShadow?1:0)+(c.geometry.attributes.color?1:0);if(!by.has(k))by.set(k,[]);by.get(k).push(c)}walk(c)}})(root);
-  for(const list of by.values()){if(list.length<2)continue;const P=[],N=[],C=[],col=!!list[0].geometry.attributes.color;for(const m of list){const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld));P.push(g.attributes.position.array);N.push(g.attributes.normal.array);if(col)C.push(g.attributes.color.array);gone.push(m)}
+  for(const list of by.values()){if(list.length<2)continue;const P=[],N=[],C=[],col=!!list[0].geometry.attributes.color;for(const m of list){const g=(m.geometry.index?fine(m.geometry).toNonIndexed():m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld));P.push(g.attributes.position.array);N.push(g.attributes.normal.array);if(col)C.push(g.attributes.color.array);gone.push(m)}
     const join=a=>{const o=new Float32Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o},g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(join(P),3));g.setAttribute('normal',new THREE.BufferAttribute(join(N),3));if(col)g.setAttribute('color',new THREE.BufferAttribute(join(C),3));
     const o=new THREE.Mesh(g,list[0].material);o.castShadow=list[0].castShadow;o.receiveShadow=list[0].receiveShadow;root.add(o)}
   for(const m of gone)if(m.children.length){m.geometry=new THREE.BufferGeometry();m.visible=true;m.isMesh=false}else m.parent.remove(m)}

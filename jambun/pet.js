@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {Mouth,carve,bald,SMILE} from './mouth.js';
 import {TAU,V3,clamp,lerp,damp,smooth,angDiff,Spring,se,surface,mat,mesh,bake} from './util.js';
-import {U} from './gfx.js';
+import {U,LAYER} from './gfx.js';
 import {squishy,plush} from './squish.js';
 import {coatPaint,seedy,leafGeo,blossom,fuse,LEAF} from './berry.js';
 import {COAT} from './face.js';
@@ -104,7 +104,7 @@ export class Pet{
     for(const k of['position','normal','color'])tg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3));tg.setAttribute('seedA',new THREE.Float32BufferAttribute(sa,4));tg.setAttribute('seedB',new THREE.Float32BufferAttribute(sb,2));tg.setAttribute('rest',new THREE.Float32BufferAttribute(re,3));tg.setIndex(ix);tones.push([tg,tt]);this.tint(tg,tt);
     const tm=mesh(tg,M.skin);tm.frustumCulled=false;scene.add(tm);this.tail=[tm];if(!baby){const tf=this.shell(tg);tf.material=M.brush;tf.frustumCulled=false;scene.add(tf);this.tail.push(tf)}this.curve=new THREE.CatmullRomCurve3(this.chain);
     this.side=Math.random()<.5?-1:1;this.T={};this.P={...EMPTY};this.look=null;this.sq=new Spring(220,13);this.wagT=Math.random()*9;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.hug=new Spring(150,9);this.hugT=0;this.kneadT=Math.random()*9;this.hand=new V3();this.tip=null;this.pop=new Spring(170,11,1);this.popT=1;this.quality(12)}
-  shell(g){const f=new THREE.Mesh(g,this.M.fuzz);/* the renderer would otherwise prepare the plush once more for every paw and ear: these are all alike */f.uuid=PLUSH;f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
+  shell(g){const f=new THREE.Mesh(g,this.M.fuzz);/* the renderer would otherwise prepare the plush once more for every paw and ear: these are all alike */f.uuid=PLUSH;f.layers.set(LAYER);/* no fur in the pond's mirror */f.castShadow=false;f.receiveShadow=true;f.renderOrder=2;f.raycast=()=>{};this.fuzz.push(f);return f}
   quality(n){const c=this.baby?Math.round(n/2):n;for(const f of this.fuzz){f.count=Math.max(1,c);f.visible=c>0&&!f.off}}
   tint(g,t){const c=new THREE.Color(),{a,b,milk,cream}=this.pal,A=C(a),B=C(b),M=C(milk),K=C(cream),col=g.attributes.color,ao=g.userData.ao;for(let i=0;i<t.length;i++){const r=t[i];c.copy(K).lerp(M,smooth(-.12,.2,r)).lerp(A,smooth(.14,.28,r)).lerp(B,smooth(.5,1.2,r)*.6);const k=ao?ao[i]:1;col.setXYZ(i,c.r*k,c.g*k*(.92+.08*k),c.b*k)}col.needsUpdate=true}
   dye(coat){this.coat=COAT[coat]?coat:'berry';this.pal=COAT[this.coat];this.M.seed.value.set(...this.pal.seed);for(const[g,t]of this.tones)this.tint(g,t)}

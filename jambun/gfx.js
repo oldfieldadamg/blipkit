@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {Fn,uniform,uniformArray,instancedArray,instanceIndex,positionLocal,positionGeometry,positionWorld,normalView,normalWorld,normalLocal,positionViewDirection,cameraPosition,output,vertexColor,transformNormalToView,hash,Loop,varying,reflector,pass,screenUV,screenCoordinate,mx_noise_float,vec2,vec3,vec4,float,int,color,mix,smoothstep,sin,cos,exp,min,max,abs,dot,length,normalize,cross,clamp,fract,floor,pow,step,atan,select,acos,materialReference} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {K,L,floorAO,tintAO,grade} from './look.js';
+import {sharpener} from './sharp.js';
 
 export const U={t:uniform(0),dt:uniform(.016),night:uniform(0),pet:uniform(new THREE.Vector3()),petV:uniform(new THREE.Vector3()),prism:uniform(0),freeze:uniform(0),sun:new THREE.Vector3(-.55,.42,-.72).normalize()};
 const PUSH=12,push=uniformArray(Array.from({length:PUSH},()=>new THREE.Vector4(0,-99,0,0)),'vec4');
@@ -103,7 +104,9 @@ export function motes(n){const m=new THREE.MeshBasicNodeMaterial({transparent:tr
 // ---- the pond: a real mirror, bent by ripples
 const RIP=14,rip=uniformArray(Array.from({length:RIP},()=>new THREE.Vector4(0,0,-99,0)),'vec4');let ripI=0;
 export function ripple(x,z,amp=1){rip.array[ripI=(ripI+1)%RIP].set(x,z,U.t.value,amp)}
-export function pond(P){const mir=reflector({resolutionScale:.5});mir.target.rotateX(-Math.PI/2);
+// The mirror is a picture of its own, drawn before the real one (see reflect), without grass, sparks and fur. Its looks are the same as in the real
+// picture, down to the number of samples, so the chip learns them only once.
+export function pond(P){const mir=reflector({resolutionScale:.5,samples:4}),R=mir.reflector||mir._reflectorBaseNode;mir.target.rotateX(-Math.PI/2);R.updateBeforeType='none';{const get=R.getVirtualCamera.bind(R);R.getVirtualCamera=c=>{const v=get(c);v.isMirror=true;v.layers.mask=1;return v}}
   const w=positionWorld.xz,slope=Fn(()=>{const s=vec2(0,0).toVar();
     s.addAssign(vec2(cos(w.x.mul(5).add(U.t.mul(1.2)).add(sin(w.y.mul(3)))),cos(w.y.mul(6).sub(U.t.mul(1)).add(w.x.mul(2)))).mul(.045));
     Loop(RIP,({i})=>{const q=rip.element(i),d=w.sub(q.xy),l=length(d).add(.001),age=U.t.sub(q.z),front=l.sub(age.mul(1.15)),env=exp(front.mul(front).mul(-9)).mul(exp(age.mul(-1.05))).mul(q.w).mul(step(age,6));s.addAssign(d.div(l).mul(cos(front.mul(17))).mul(env).mul(.42))});return s})().toVar();
@@ -112,7 +115,13 @@ export function pond(P){const mir=reflector({resolutionScale:.5});mir.target.rot
   const depth=mix(vec3(.95,.42,.56),vec3(1,.72,.78),smoothstep(.2,1,r)),body=mix(depth,depth.mul(vec3(.3,.24,.5)),U.night);
   const spark=pow(max(dot(normalize(vec3(-.45,.8,.4)),n),0),mix(float(500),float(260),U.night)).mul(1.6),foam=smoothstep(.93,.975,r.add(sin(atan(w.y.sub(P.z),w.x.sub(P.x)).mul(9).add(U.t.mul(1.4))).mul(.013)));
   const m=new THREE.MeshBasicNodeMaterial({transparent:true});m.colorNode=mix(mix(body,mir.rgb,clamp(fr.mul(.7),0,.7)),vec3(1),foam.mul(mix(float(.7),float(.25),U.night))).add(spark).add(length(slope).sub(.09).max(0).mul(.5));m.opacityNode=mix(float(.9),float(.97),foam);
-  const o=new THREE.Mesh(new THREE.CircleGeometry(P.r+.12,56).rotateX(-Math.PI/2),m);o.position.set(P.x,-.12,P.z);o.userData.always=1;mir.target.position.copy(o.position);return{mesh:o,mirror:mir}}
+  const o=new THREE.Mesh(new THREE.CircleGeometry(P.r+.12,56).rotateX(-Math.PI/2),m);o.position.set(P.x,-.12,P.z);o.userData.always=1;mir.target.position.copy(o.position);
+  const ball=new THREE.Sphere(),fr3=new THREE.Frustum(),pm=new THREE.Matrix4();
+  // only when the pond is really in the picture; all: also when it is not (while the looks are being learned)
+  const reflect=(renderer,scene,camera,all,scale=1)=>{if(!o.layers.test(camera.layers))return false;for(let p=o;p;p=p.parent)if(!p.visible||!p.parent&&p!==scene)return false;camera.updateMatrixWorld();o.updateWorldMatrix(true,false);mir.target.updateWorldMatrix(true,false);
+    if(!all&&!fr3.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem).intersectsSphere(ball.set(o.position,P.r+.2).applyMatrix4(o.parent.matrixWorld)))return false;
+    R.resolutionScale=.5*scale;R.updateBefore({scene,camera,renderer,material:m});return true};
+  return{mesh:o,mirror:mir,reflect}}
 
 // ---- pixel hop: the pet breaks into thousands of cubes that swirl over the island and rebuild it
 export function burst(n){const S=new Float32Array(n*4),K=new Float32Array(n*4),src=instancedArray(S,'vec4'),col=instancedArray(K,'vec4');
@@ -130,9 +139,11 @@ export function burst(n){const S=new Float32Array(n*4),K=new Float32Array(n*4),s
 export function finish(renderer,scene,camera){const post=new THREE.PostProcessing(renderer),sp=pass(scene,camera),tex=sp.getTextureNode(),glow=bloom(tex,.42,.35,1.2),sunUV=uniform(new THREE.Vector2(.5,.9)),shaft=uniform(0),dither=fract(sin(dot(screenCoordinate.xy,vec2(12.9898,78.233))).mul(43758.5453));
   const rays=Fn(()=>{const at=screenUV.toVar(),stepv=sunUV.sub(at).mul(.94/16),sum=vec3(0).toVar();at.addAssign(stepv.mul(dither));Loop(16,({i})=>{const c=tex.sample(clamp(at,.001,.999)).rgb;sum.addAssign(max(min(c,vec3(1.6).add(K.ray).sub(.8)).sub(K.ray),0).mul(float(1).sub(float(i).div(20))));at.addAssign(stepv)});return sum.div(16).mul(shaft)})();
   const full=()=>{const c=grade(tex.rgb.add(glow.rgb).add(rays)),v=smoothstep(1.25,.45,length(screenUV.sub(.5).mul(vec2(1,1.05)).mul(1.5)));return vec4(c.mul(mix(float(.8),float(1),v)),1)};
-  const light=()=>vec4(grade(tex.rgb.add(glow.rgb)),1);post.outputNode=full();const v=new THREE.Vector3();
+  const light=()=>vec4(grade(tex.rgb.add(glow.rgb)),1);const sharp=sharpener(renderer,sp);post.outputNode=sharp.look=full();const v=new THREE.Vector3();let dots=1,clear=false;
   // photo mode: no glow and no rays, and where nothing is the camera picture behind the canvas shows
   let was=true;const through=()=>vec4(grade(tex.rgb),tex.a);
-  return{post,glow,set(q){was=q;post.outputNode=q?full():light();post.needsUpdate=true},glass(on){post.outputNode=on?through():was?full():light();post.needsUpdate=true},track(night,k=1){v.copy(camera.position).addScaledVector(U.sun,60).project(camera);const front=v.z<1,far=Math.max(Math.abs(v.x),Math.abs(v.y));sunUV.value.set(v.x*.5+.5,.5-v.y*.5);shaft.value=front?Math.max(0,1-Math.max(0,far-1)/1.6)*(1-night)*L.shaft:0;glow.strength.value=(.2+night*.16)*k}}}
+  return{post,glow,sharp,set(q){was=q;post.outputNode=sharp.look=q?full():light();post.needsUpdate=true},glass(on){clear=on;sharp.scale=on?1:dots;post.outputNode=on?through():was?full():light();post.needsUpdate=true},
+    // how many dots the garden is drawn with (1: all of them)
+    get dots(){return dots},set dots(s){dots=s;if(!clear)sharp.scale=s},render(){dots<.99&&!clear?sharp.render():post.render()},track(night,k=1){v.copy(camera.position).addScaledVector(U.sun,60).project(camera);const front=v.z<1,far=Math.max(Math.abs(v.x),Math.abs(v.y));sunUV.value.set(v.x*.5+.5,.5-v.y*.5);shaft.value=front?Math.max(0,1-Math.max(0,far-1)/1.6)*(1-night)*L.shaft:0;glow.strength.value=(.2+night*.16)*k}}}
 
 export function bubbleMat(){const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false}),f=float(1).sub(abs(dot(normalView,positionViewDirection))),c=cos(vec3(0,.33,.67).add(f.mul(1.4)).add(positionLocal.y.mul(.4)).add(U.t.mul(.12)).mul(6.283)).mul(.4).add(.65),h=smoothstep(.93,.97,dot(normalView,normalize(vec3(-.45,.6,.65))));m.colorNode=c.add(h.mul(1.6));m.opacityNode=clamp(pow(f,2.2).mul(.8).add(.08).add(h.mul(.9)),0,1);return m}

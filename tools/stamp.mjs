@@ -3,6 +3,11 @@
 //   node tools/stamp.mjs [folder of the game]
 import {readdirSync,readFileSync,writeFileSync,statSync} from 'node:fs';import {createHash} from 'node:crypto';import {join,relative,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 const dir=process.argv[2]||join(dirname(fileURLToPath(import.meta.url)),'../jambun'),skip=/^(sw\.js|files\.json|database\.rules\.json)$|\.md$|\.txt$|(^|\/)\./,L=[];
+// Every page names all the scripts it will need, so that the phone fetches them at the same time instead of finding out one after the other
+const early=(page,first)=>{const f=join(dir,page);let s;try{s=readFileSync(f,'utf8')}catch{return}const home=dirname(f),map=JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(s)?.[1]||'{}').imports||{},seen=new Set();
+  const go=p=>{if(seen.has(p))return;let t;try{t=readFileSync(p,'utf8')}catch{return}seen.add(p);for(const m of t.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*(['"])([^'"\n]+)\1/g)){let q=m[2];const k=Object.keys(map).find(k=>k===q||k.endsWith('/')&&q.startsWith(k));if(k)q=join(home,map[k]+q.slice(k.length));else if(/^\.\.?\//.test(q))q=join(dirname(p),q);else continue;go(q.split('?')[0])}};go(join(home,first));
+  const L=[...seen].map(p=>relative(home,p)).sort(),tags='<!--early-->'+L.map(p=>`<link rel="modulepreload" href="${p}">`).join('')+'<!--/early-->',t=/<!--early-->.*?<!--\/early-->/s.test(s)?s.replace(/<!--early-->.*?<!--\/early-->/s,tags):s.replace(/(<script type="importmap">.*?<\/script>)/s,(m)=>m+tags);if(t!==s)writeFileSync(f,t);console.log(page+': '+L.length+' scripts at once')};
+early('index.html','main.js');if(!process.argv[2]){early('../blip.html','main.js');early('../duck.html','duck/app.js')}
 (function walk(d){for(const n of readdirSync(d).sort()){const f=join(d,n),p=relative(dir,f);if(statSync(f).isDirectory())walk(f);else if(!skip.test(p))L.push([p,createHash('sha256').update(readFileSync(f)).digest('hex').slice(0,16),statSync(f).size])}})(dir);
 const f=join(dir,'files.json'),now=JSON.stringify(Object.fromEntries(L.map(q=>q.slice(0,2)))).replaceAll('","','",\n"')+'\n';let old='';try{old=readFileSync(f,'utf8')}catch{}if(now!==old)writeFileSync(f,now);
 console.log(`${now===old?'unchanged':'stamped'}: ${L.length} files, ${(L.reduce((n,q)=>n+q[2],0)/1e6).toFixed(1)} MB`);

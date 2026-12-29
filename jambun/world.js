@@ -128,7 +128,7 @@ export function build(root,lite,blades){const scene=new THREE.Group(),deco=new T
     while(k<cnt){const cx=rnd(-R,R),cz=rnd(-R,R),c=cs[Math.floor(rnd(5))];for(let j=0;j<5&&k<cnt;j++){const x=cx+rnd(-.8,.8),z=cz+rnd(-.8,.8);if(!free(x,z)||Math.hypot(x,z)<2.4)continue;tmp.position.set(x,height(x,z)+rnd(.12,.2),z);tmp.rotation.set(rnd(0,.6),rnd(TAU),rnd(-.3,.3));tmp.scale.setScalar(rnd(.5,.85));tmp.updateMatrix();fl.setMatrixAt(k,tmp.matrix);loose.push({im:fl,k,m:tmp.matrix.clone(),x,z,r:.12});fl.setColorAt(k++,col.set(c))}}fl.receiveShadow=true;scene.add(fl)}
   // ---- pond
   const pd=gfx.pond(POND),water=pd.mesh;scene.add(water,pd.mirror.target);
-  {const m=pd.mirror.reflector||pd.mirror._reflectorBaseNode;if(m){const get=m.getVirtualCamera.bind(m);m.getVirtualCamera=c=>{const v=get(c);v.layers.disable(gfx.LAYER);return v}}}
+  W.reflect=pd.reflect;
   const padM=mat({color:'#4fb866',side:THREE.DoubleSide},.2);W.pads=[[.7,.5,.34],[-.6,-.75,.27],[.95,-.35,.2]].map(([x,z,s],i)=>{const p=mesh(new THREE.CircleGeometry(s,22,.3,TAU-.6).rotateX(-Math.PI/2),padM,POND.x+x,-.105,POND.z+z);p.rotation.y=i*2;scene.add(p);if(i<2){const f=mesh(surface(d=>se(.1,.09,.1,2)(d).multiplyScalar(1+.25*Math.cos(Math.atan2(d.z,d.x)*6)),30,12),i?cream:coral,0,.08,0);p.add(f)}return p});
   // ---- clouds, far islands
   const cloudG=surface(d=>{const p=d.clone();p.y*=p.y<0?.45:.85;return p},20,14),cloudM=new THREE.MeshLambertMaterial({color:'#fff6f6',emissive:'#f0b9cb',emissiveIntensity:.35,fog:false});W.cloudM=cloudM;W.clouds=[];
