@@ -1,11 +1,11 @@
-// five things to play with the pet. Nobody can lose, every one of them ends by itself, and there is nothing to read
+// ten things to play with the pet, five of them in more.js. Nobody can lose, every one of them ends by itself, and there is nothing to read
 import * as THREE from 'three';
 import {TAU,V3,clamp,lerp,damp,smooth,se,surface,mesh} from '../util.js';
-import {rbox,PIX} from './lab.js';
+import {rbox,PIX} from './lab.js';import {MORE,SIGN2} from './more.js';
 const C=h=>new THREE.Color(h),sm=o=>new THREE.MeshStandardMaterial({roughness:.4,envMapIntensity:.8,...o}),rand=(a,b)=>a+Math.random()*(b-a),pick=l=>l[Math.floor(Math.random()*l.length)];
 // how far in front of the pet the sparks fly
 const Z=1.2;
-export const PLAY=['spark','mix','song','hide','hop'];
+export const PLAY=['spark','mix','song','hide','hop','wire','glow','dance','ride','brew'];
 const COL=['#ffe14a','#ff7ab8','#6df4ff','#7dff8a','#c79bff'];
 // the colours of the keys, like the buttons on the desk
 export const KEYS=['#ff4f6d','#ffd23f','#3fe07a','#3fb8ff','#c46bff'];
@@ -18,14 +18,14 @@ function ling(c){const g=new THREE.Group(),m=sm({color:c,emissive:c,emissiveInte
 // a hand that shows where to tap, for the first time
 function hand(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const p=()=>{x.beginPath();x.roundRect(48,14,22,62,11);x.roundRect(48,56,58,52,20);x.roundRect(66,46,20,40,10);x.roundRect(84,50,20,40,10);x.roundRect(24,62,46,20,10)};x.lineJoin='round';x.strokeStyle='#3b2a84';x.lineWidth=12;p();x.stroke();x.fillStyle='#fff';p();x.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 // ---------- the pictures on the buttons
-export const SIGN={
+export const SIGN={...SIGN2,
  spark(){const g=new THREE.Group();for(const[c,x,y,s]of[['#ffe14a',-.04,-.08,1.25],['#6df4ff',.2,.2,.62],['#ff7ab8',-.23,.23,.55]]){const l=ling(c);l.position.set(x,y,s);l.scale.setScalar(s);l.rotation.y=-.35;g.add(l)}return g},
  song(){const g=new THREE.Group();KEYS.forEach((c,i)=>{const b=mesh(rbox(.115,.52-i*.055,.09,.04),sm({color:c,emissive:c,emissiveIntensity:.25,roughness:.25}),-.26+i*.13,0,0);b.add(mesh(surface(se(.022,.022,.012,2),12,8),sm({color:'#fff'}),0,.17-i*.024,.05,false));g.add(b)});const s=mesh(new THREE.CylinderGeometry(.018,.018,.42,12),sm({color:'#fff6e0'}),.08,-.1,.17);s.rotation.z=-.7;const h=mesh(surface(se(.07,.07,.07,2),20,14),sm({color:'#ff9d3f'}),-.06,.06,.17);g.add(s,h);return g},
  pad(){const g=new THREE.Group(),w=sm({color:'#8d6bff'}),k=sm({color:'#2a2150'});g.add(mesh(rbox(.5,.27,.14,.09),w));for(const s of[-1,1])g.add(mesh(surface(se(.13,.16,.09,2.3),26,18),w,s*.21,-.06,0));g.add(mesh(rbox(.15,.05,.04,.015),k,-.17,.03,.085),mesh(rbox(.05,.15,.04,.015),k,-.17,.03,.085));[[0,.065,'#ffd23f'],[.055,.01,'#ff5a7a'],[-.055,.01,'#3fe07a'],[0,-.045,'#3fb8ff']].forEach(([x,y,c])=>g.add(mesh(surface(se(.03,.03,.02,2),14,10),sm({color:c,emissive:c,emissiveIntensity:.4}),.17+x,.02+y,.085)));return g}};
 
 export class Games{constructor(A,scene,cam,api){Object.assign(this,{A,scene,cam,api});this.k='';this.sn=Math.floor(Math.random()*SONGS.length);this.g=new THREE.Group();scene.add(this.g);
    this.halo=[0,1,2,3].map(i=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:A.gl,color:COL[i],blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));s.visible=false;this.g.add(s);return s});
-   this.finger1=new THREE.Sprite(new THREE.SpriteMaterial({map:hand(),transparent:true,depthTest:false,depthWrite:false}));this.finger1.renderOrder=9;this.finger1.center.set(.46,.88);this.finger1.visible=false;this.g.add(this.finger1);this.known=new Set()}
+   this.finger1=new THREE.Sprite(new THREE.SpriteMaterial({map:hand(),transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));this.finger1.renderOrder=9;this.finger1.center.set(.46,.88);this.finger1.visible=false;this.g.add(this.finger1);this.known=new Set()}
   get root(){return this.A.crit.root}
   // half of what can be seen across, and the height of the upper edge, z in front of the middle
   wide(z=0){const c=this.cam;return Math.tan(c.fov*Math.PI/360)*c.aspect*((this.A.dist||9)-z)}
@@ -35,12 +35,14 @@ export class Games{constructor(A,scene,cam,api){Object.assign(this,{A,scene,cam,
   off(p,r,px,py){const c=this.cam,v=p.clone().project(c),q=new V3(r,0,0).applyQuaternion(c.quaternion).add(p).project(c);return Math.hypot((px-v.x)*c.aspect,py-v.y)/Math.abs((q.x-v.x)*c.aspect||1e-3)}
   // the place under the finger, z in front of the middle
   spot(px,py,z){const c=this.cam,d=new V3(px,py,.5).unproject(c).sub(c.position).normalize();return c.position.clone().addScaledVector(d,(z-c.position.z)/d.z)}
-  show(p){const f=this.finger1;f.visible=!!p&&!this.known.has(this.k);if(f.visible){const b=.08*Math.abs(Math.sin(this.t*3.4));f.position.copy(p);f.position.y-=.12+b;f.position.z+=.5;f.scale.setScalar(.85-b)}}
+  ling(i){return ling(COL[i%5])}
+  // always: also for somebody who has done it before
+  show(p,always){const f=this.finger1;f.visible=!!p&&(!!always||!this.known.has(this.k));if(f.visible){const b=.08*Math.abs(Math.sin(this.t*3.4));f.position.copy(p);f.position.y-=.12+b;f.position.z+=.5;f.scale.setScalar(.85-b)}}
   start(k){this.k=k;this.t=0;this.quiet=0;this.n=0;this.fin=0;this.over=null;this.A.L.count=null;this[k+'0']?.();this.A.on?.('game',k,'start')}
   point(n=1){this.n+=n;this.A.on?.('game',this.k,'point')}
   // ok: played to the end
-  end(ok){if(!this.k||this.over)return;if(this.k==='hop'){this.H.out=1;return}this.over={t:0,ok,p:this.root.position.clone(),y:this.root.rotation.y,s:this.root.scale.x};this.clear()}
-  clear(){const al=this.A.al;al.far=null;al.openT=0;this.finger1.visible=false;for(const h of this.halo)h.visible=false;for(const l of this.L||[])this.g.remove(l.g);this.L=null;this.A.L.count=null;this.A.L.flash=-1;this.root.rotation.z=0;this.root.visible=true}
+  end(ok){if(!this.k||this.over)return;if(this.k==='hop'){this.H.out=1;return}this[this.k+'X']?.();this.over={t:0,ok,p:this.root.position.clone(),y:this.root.rotation.y,s:this.root.scale.x};this.clear()}
+  clear(){const al=this.A.al;al.far=null;al.openT=0;this.finger1.visible=false;for(const h of this.halo)h.visible=false;for(const l of this.L||[])this.g.remove(l.g);this.L=null;this.A.L.count=null;this.A.L.flash=-1;this.A.L.sleep=0;this.A.ptT=.1;this.root.rotation.z=0;this.root.visible=true}
   step(dt){this.t+=dt;this.quiet+=dt;const o=this.over,A=this.A;if(o){/* home again */o.t+=dt;const u=smooth(0,.45,o.t),R=this.root;R.position.lerpVectors(o.p,A.home0,u);if(o.p.distanceTo(A.home0)>.3)R.position.y+=Math.sin(u*Math.PI)*.4;R.rotation.y=lerp(o.y,A.yaw0,u);R.scale.setScalar(lerp(o.s,1,u));if(o.t>=.45){const k=this.k;this.k='';this.over=null;A.finish(o.ok);A.on?.('game',k,o.ok?'done':'stop')}return}
     this[this.k](dt,this.t)}
   finger(e,px,py){if(!this.k||this.over)return;if(e==='down')this.quiet=0;this[this.k+'F']?.(e,px,py)}
@@ -83,7 +85,7 @@ export class Games{constructor(A,scene,cam,api){Object.assign(this,{A,scene,cam,
   song0(){this.S=SONGS[this.sn%SONGS.length];this.sn++;this.i=0;this.rep=null;this.mouth=0;this.A.L.count=[0,this.S.length];this.A.feel('idle',999);this.hint(this.S[0][0])}
   hint(i){this.A.on?.('game','song','next',i)}
   note(i,by){const A=this.A,al=A.al;this.api.ev('n'+i,1);this.mouth=.24;const h=.9+.35*i;al.kick('head',0,h*1.5,.2);al.kick(['foot','tail','body','tail','foot'][i],0,h*1.6,0);if(i===4)al.kick('body',0,1.2,0);A.L.flash=i;this.fl=.26;A.L.pulse(KEYS[i]);A.L.icon='note';A.L.iconT=1;this.api.burst(A.beak(new V3(),.75),5,[KEYS[i],'#fff'],{v:1.2,up:1.6,life:.7,size:.07});if(!by)this.quiet=0}
-  key(i){if(this.k!=='song'||this.over)return;this.note(i);if(this.rep)return;if(i===this.S[this.i][0]){this.i++;this.A.L.count=[this.i,this.S.length];this.hint(this.i<this.S.length?this.S[this.i][0]:-1);if(this.i>=this.S.length)this.rep={t:-.9,j:0}}}
+  key(i){if(this.k==='glow'&&!this.over){this.col=i;this.quiet=0;this.api.ev('key'+i,.8);this.A.on?.('game','glow','next',i);return}if(this.k!=='song'||this.over)return;this.note(i);if(this.rep)return;if(i===this.S[this.i][0]){this.i++;this.A.L.count=[this.i,this.S.length];this.hint(this.i<this.S.length?this.S[this.i][0]:-1);if(this.i>=this.S.length)this.rep={t:-.9,j:0}}}
   song(dt,t){const A=this.A,R=this.root,al=A.al;R.rotation.y=damp(R.rotation.y,-.55,4,dt);this.mouth-=dt;al.openT=this.mouth>0?.9:0;if(this.fl>0&&(this.fl-=dt)<=0)A.L.flash=-1;al.look={x:.25*Math.sin(t*.9),y:.1};const r=this.rep;
     if(r){/* all of it once more, as a concert */r.t+=dt;if(r.t>0&&r.j<this.S.length){if(!r.on){r.on=1;A.feel('happy',99)}const[n,b]=this.S[r.j++];this.note(n,1);A.on?.('game','song','play',n);r.t=-.27*b}else if(r.t>.5&&r.j>=this.S.length&&!r.end){r.end=1;A.feel('joy',99);this.api.ev('happy');this.api.burst(R.position.clone().add(new V3(0,2,0)),44,KEYS,{v:3,up:1.6,life:1.2});this.point();A.on?.('game','song','sung')}else if(r.t>2.9){if(this.A.gifts.due.length||this.n>2)this.end(true);else this.song0()}}
     else if(this.quiet>30)this.end(this.n>0)}
@@ -127,3 +129,4 @@ export class Games{constructor(A,scene,cam,api){Object.assign(this,{A,scene,cam,
     else if(!h.taps&&t>.8)x.drawImage(this.finger1.material.map.image,104,24+(t%.8<.4?0:6),44,44);
     this.tx.needsUpdate=true;if(h.t>70&&!h.fin)h.fin=.001;return h.out||h.fin>3}
 }
+Object.defineProperties(Games.prototype,Object.getOwnPropertyDescriptors(MORE));

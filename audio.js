@@ -49,7 +49,33 @@ export const sfx={
   sneeze(){tone(500,900,.16,.12,'triangle');hiss(.18,.3,2600,.7,.2)},
   ui(){tone(700,900,.05,.08,'triangle')},
   yawn(){tone(420,760,.35,.1,'triangle');tone(760,300,.6,.1,'triangle',.35)},
-  splash(){hiss(.35,.25,1500,.7,0,500)}};
+  splash(){hiss(.35,.25,1500,.7,0,500)},
+  plip(){tone(r(700,900),1500,.06,.12);tone(1200,700,.07,.07,'sine',.05)},
+  scratch(){hiss(.07,.2,r(1100,1900),1.1)},
+  // finds go up the scale, one step each
+  gem(n=0){const m=[72,74,76,79,81,84,86,88,91][n%9];tone(hz(m),hz(m),.35,.15,'triangle');tone(hz(m+12),hz(m+12),.5,.07,'sine',.06);tone(hz(m+19),hz(m+19),.4,.04,'sine',.12)},
+  strike(){for(let i=0;i<9;i++){const f=r(420,900);tone(f,f*.75,.08,.15,'triangle',i*.028);hiss(.03,.13,r(1500,3000),3,i*.028)}},
+  roll(){for(let i=0;i<5;i++){tone(150,95,.07,.16,'triangle',i*.12);hiss(.06,.1,420,1.2,i*.12)}},
+  tada(){[67,72,76,79].forEach((m,i)=>{tone(hz(m),hz(m),.7-.1*i,.12,'triangle',i*.11);tone(hz(m+12),hz(m+12),.5,.04,'square',i*.11)});[84,88,91].forEach(m=>tone(hz(m),hz(m),.9,.07,'sine',.46))},
+  grow(){tone(180,720,.55,.2,'triangle');tone(90,360,.6,.18);tone(720,1080,.18,.1,'triangle',.55)},
+  shrink(){tone(1100,240,.5,.16,'triangle');tone(1600,2400,.09,.1,'triangle',.55)},
+  knock(){for(const t of[0,.14])tone(210,120,.07,.32,'triangle',t),hiss(.03,.16,900,2,t)},
+  beep(n=0){tone(1180+n*160,1180+n*160,.09,.1,'square');tone(1570+n*160,1570+n*160,.12,.08,'square',.11)},
+  mini(n=0){const f=[1320,1480,1660,1980,1760][n%5]*r(.98,1.02);tone(f,f*1.35,.07,.09,'triangle')},
+  hoot(){tone(430,360,.2,.22);tone(430,330,.42,.24,'sine',.32);tone(860,700,.3,.03,'triangle',.34)},
+  whale(){tone(210,520,.7,.2);tone(520,260,.8,.18,'sine',.65);tone(420,1040,.7,.05,'triangle',.02)},
+  spout(){hiss(1.5,.24,1400,.6,0,3400);hiss(.5,.2,500,.8)},
+  ufo(){for(let i=0;i<14;i++)tone(i%2?520:700,i%2?700:520,.12,.09,'sine',i*.115)},
+  beam(){tone(300,900,1.5,.09,'sine');tone(304,912,1.5,.09,'sine');tone(600,1800,1.5,.03,'triangle')},
+  rain(){hiss(1.3,.09,3600,.5);hiss(1.3,.05,1500,.6)},
+  shine(){[72,76,79,83,86,91].forEach((m,i)=>tone(hz(m),hz(m),1,.07,'sine',i*.13))},
+  bell(){[96,91,100,96,103].forEach((m,i)=>tone(hz(m),hz(m),.5,.06,'sine',i*.1))},
+  fall(){tone(2400,700,.55,.05,'sine');tone(3200,1100,.5,.025,'triangle',.05)},
+  croak(){for(let i=0;i<2;i++)for(let j=0;j<5;j++){tone(r(170,190),130,.045,.2,'square',i*.3+j*.034);hiss(.03,.05,700,3,i*.3+j*.034)}},
+  mew(){tone(720,1050,.12,.13,'triangle');tone(1050,640,.3,.14,'triangle',.11);tone(2100,1300,.28,.03,'sine',.12)},
+  bleep(){[84,88,91,96,91].forEach((m,i)=>tone(hz(m),hz(m),.07,.07,'square',i*.075))},
+  sniff(){for(let i=0;i<4;i++)hiss(.045,.13,3100,1.4,i*.11)},
+  tiny(){for(let i=0;i<4;i++)tone(r(1500,2100),r(1900,2600),.05,.06,'triangle',i*.07)}};
 // A gentle wandering tune; the music box plays a bouncy one the pet dances to.
 const scale=[60,62,64,67,69,72,74,76,79,81],chords=[[48,55,64],[45,52,60],[41,48,57],[43,50,59]];let walk=4;
 const jig=[4,-1,5,7,5,4,2,-1, 3,-1,4,5,7,-1,5,-1, 4,-1,5,7,9,7,5,-1, 6,5,4,2,3,-1,5,-1];

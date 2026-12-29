@@ -38,6 +38,22 @@ export const S={
  bubble(){const b=make(.8);[0,.09,.16,.27,.34,.45].forEach((t,i)=>hit(b,t,380+i*70,{amp:.32,d:.1,dec:16,idx:.3,ratio:1,bend:1.1}));return fin(echo(b,.09,.3,.25),.45)},
  plasma(){const b=make(1.2);[84,91,87,94,89,96].forEach((n,i)=>hit(b,i*.075,N(n),{amp:.22,d:.45,dec:6,idx:3,ratio:3.01}));hiss(b,0,.6,2200,4400,{amp:.12,gate:45,dec:3});return fin(echo(b,.11,.42,.36),.45)},
  swap(){const b=make(1.1);arp(b,0,[72,76,79,83,84,88,91,95,96],.04,{amp:.24,d:.3,dec:9,idx:1.5,ratio:2});say(b,.36,.26,[1100,1560],{v:'ui',vib:.02,amp:.4});return fin(echo(b),.55)},
+ // the new games: a switch, the lamp, a rush of air, something small and soft, pouring, and what comes after drinking
+ tick(){const b=make(.2);hit(b,0,N(91),{amp:.4,d:.07,dec:34,idx:1.6,ratio:1.5});hit(b,.045,N(98),{amp:.24,d:.07,dec:36,idx:1.2,ratio:2});return fin(b,.42)},
+ lamp(){const b=make(.9);hit(b,0,N(79),{amp:.35,d:.08,dec:30,idx:2,ratio:1.4});arp(b,.06,[88,84,79,72],.09,{amp:.2,d:.3,dec:8,idx:.8,ratio:1});say(b,.36,.3,[700,520],{v:'uu',amp:.25});return fin(echo(b),.42)},
+ whoosh(){const b=make(.8);hiss(b,0,.55,700,3600,{amp:.4,dec:3.2,q:.8});arp(b,.04,[84,88,91,96,100],.04,{amp:.2,d:.25,dec:10,idx:1.2,ratio:2});return fin(echo(b,.09,.35,.3),.5)},
+ squeak(){const b=make(.45);say(b,0,.08,[1500,2200],{v:'ii',amp:.5});say(b,.11,.14,[2300,1500],{v:'ie',amp:.5});return fin(echo(b,.07,.2,.2),.45)},
+ pour(){const b=make(.75);for(let i=0;i<9;i++)hit(b,i*.055+.012*(i%3),330+i*62+40*(i%2),{amp:.26,d:.09,dec:17,idx:.25,ratio:1,bend:.9});hiss(b,0,.5,900,1700,{amp:.10,dec:2});return fin(b,.42)},
+ burp(){const b=make(.9);say(b,0,.42,[250,300,215,185],{v:'oaou',amp:.7,idx:2.6,ratio:.5,vib:.06});hiss(b,.02,.3,420,260,{amp:.22,gate:44});hit(b,.44,700,{amp:.3,d:.12,dec:15,idx:.3,ratio:1,bend:1.2});hit(b,.53,950,{amp:.26,d:.12,dec:15,idx:.3,ratio:1,bend:1.2});return fin(echo(b),.55)},
+ // the surprises: visitors, a yawn, breath, a copier, no gravity, and a nose that tickles
+ meow(){const b=make(.95);say(b,0,.5,[620,980,1120,900,700],{v:'ieau',vib:.018,amp:.55,att:.03,rel:.12,step:0,idx:.8});return fin(echo(b),.5)},
+ yip(){const b=make(.8);say(b,0,.1,[900,1500,1200],{v:'iae',amp:.5});say(b,.16,.17,[1050,1900,1450],{v:'iau',vib:.02,amp:.55});arp(b,.17,[91,96],.05,{amp:.1,d:.2,dec:12});return fin(echo(b),.5)},
+ yawn(){const b=make(1.6);say(b,0,1.05,[520,700,840,760,560,380],{v:'uoaaou',vib:.012,amp:.5,att:.16,rel:.3,idx:.7});return fin(echo(b,.13,.35,.3),.45)},
+ snore(){const b=make(1.5);say(b,0,.55,[210,250,235],{v:'uo',amp:.4,idx:1.8,ratio:.5,att:.2,rel:.2});say(b,.68,.6,[760,700,520],{v:'uu',amp:.3,att:.1,rel:.3,idx:.4});return fin(echo(b),.3)},
+ scan(){const b=make(1.6);say(b,0,1.3,[300,900,420,1100,500],{v:'ueiu',amp:.22,idx:1.6,ratio:2,att:.08,rel:.2});for(let i=0;i<14;i++)hit(b,i*.09,N([84,88,91,95,98,95,91][i%7]),{amp:.15,d:.12,dec:16,idx:1.4,ratio:2});return fin(echo(b,.1,.35,.3),.42)},
+ float(){const b=make(1.9);[60,64,67,71,74,78,81,86].forEach((n,i)=>hit(b,i*.11,N(n+12),{amp:.2,d:.7,dec:4,idx:.8,ratio:1,bend:.12}));say(b,.1,1.2,[380,560,820,1240],{v:'uuoi',amp:.26,vib:.03,att:.2,rel:.3});return fin(echo(b,.15,.45,.4),.48)},
+ ah(){const b=make(.7);say(b,0,.42,[560,720,980],{v:'uaa',amp:.5,att:.05,rel:.05});hiss(b,0,.36,900,2200,{amp:.08});return fin(echo(b,.09,.2,.18),.48)},
+ achoo(){const b=make(1.1);say(b,0,.1,[1100,1500],{v:'ai',amp:.4});hiss(b,.09,.42,5200,900,{amp:.6,dec:6});say(b,.1,.34,[1500,820,420],{v:'uuo',amp:.6,idx:1.8});[96,91,88,84,79].forEach((n,i)=>hit(b,.16+i*.05,N(n),{amp:.16,d:.2,dec:11,idx:1.8,ratio:2}));return fin(echo(b,.11,.4,.34),.62)},
  // C D E F G for the songs: a bell with its little voice on top
  ...Object.fromEntries([72,74,76,77,79].map((n,i)=>['n'+i,()=>{const b=make(.75);hit(b,0,N(n+12),{amp:.34,d:.45,dec:7,idx:1.4,ratio:2});say(b,.01,.26,[N(n),N(n)],{v:'ua',vib:.012,amp:.42,step:0});return fin(echo(b,.12,.3,.24),.5)}])),
  ...Object.fromEntries([72,74,76,79,81].map((n,i)=>['key'+i,()=>{const b=make(.5);hit(b,0,N(n+12),{amp:.4,d:.3,dec:9,idx:1.7,ratio:2});return fin(echo(b,.1,.3,.25),.42)}]))};

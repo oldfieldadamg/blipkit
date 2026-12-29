@@ -1,0 +1,12 @@
+// Blipkit and Jambun as little figures, for wherever they drop in on each other
+import * as THREE from 'three';
+import {TAU,clamp,se,surface,fuse} from './util.js';
+const once=f=>{let v;return()=>v||(v=f())};
+export const INK='#46296f',ball=(x,y,z,n=2,s=14,r=10)=>surface(se(x,y,z,n),s,r);
+// two big shiny eyes and rosy cheeks, the same for everybody
+export const eyes=(x,y,z,r,q=.35,ink='#2a1650')=>[-1,1].flatMap(s=>[[ball(r,r*1.2,r*.5),ink,s*x,y,z,0,s*q,0],[ball(r*.36,r*.42,r*.2),'#ffffff',s*x+s*r*.12-r*.2,y+r*.42,z+r*.46,0,s*q,0]]);
+export const cheeks=(x,y,z,r,c='#ff9db0',q=.6)=>[-1,1].map(s=>[ball(r,r*.65,r*.35),c,s*x,y,z,0,s*q,0]);
+export const smile=(y,z,r=.03,c=INK)=>[new THREE.TorusGeometry(r,r*.28,6,14,Math.PI),c,0,y,z,0,0,Math.PI];
+export const miniG=once(()=>fuse([[ball(.105,.1,.13,2.4),'#ffae2b',0,.13,-.01],[ball(.08,.07,.09,2.2),'#fff0d2',0,.11,.045],[ball(.185,.155,.16,2.5,22,16),'#ffae2b',0,.31,.05],[ball(.14,.075,.1,2.3),'#fff0d2',0,.235,.125],[ball(.145,.078,.05,4,20,12),'#120a22',0,.33,.175],...[-1,1].flatMap(s=>[[ball(.02,.032,.012),'#5ff0ea',s*.062,.335,.222],[ball(.058,.1,.024),'#ff8a2e',s*.115,.47,.02,0,0,s*-.35],[ball(.03,.055,.012),'#ff8d7c',s*.115,.465,.04,0,0,s*-.35],[ball(.045,.05,.05,2.4),INK,s*.065,.04,.075],[ball(.045,.05,.05,2.4),INK,s*.07,.04,-.07]]),[ball(.02,.015,.015),'#ff5d5d',0,.255,.23],[ball(.05,.05,.05,5),'#ff6f61',0,.2,-.2],[ball(.036,.036,.036,5),'#5ff0ea',0,.28,-.27]]));
+export const catG=once(()=>{const L=[[ball(.29,.25,.24,2.2,28,20),'#ff5a70',0,.3,0],[ball(.13,.085,.08,2.1),'#fff0ea',0,.21,.19],[ball(.026,.02,.018),'#ff8fa5',0,.245,.268],...eyes(.118,.305,.2,.046,.42),...cheeks(.2,.215,.175,.042,'#ffc0cc',.75)];for(const s of[-1,1]){L.push([surface(d=>{const p=se(.1,.13,.05,2.3)(d);p.x*=1-.5*clamp((p.y+.05)/.18);return p},16,12),'#ff5a70',s*.185,.53,0,0,0,s*-.3],[surface(d=>{const p=se(.055,.08,.02,2.2)(d);p.x*=1-.5*clamp((p.y+.03)/.11);return p},12,10),'#ffb6c3',s*.183,.525,.045,0,0,s*-.3],[ball(.06,.05,.055),'#fff0ea',s*.13,.07,.19],[new THREE.TorusGeometry(.02,.006,5,10,Math.PI),INK,s*.021,.222,.27,0,0,Math.PI])}
+  for(const[x,y]of[[-.07,.42],[.07,.42],[-.2,.36],[.2,.36],[0,.37]]){const z=Math.sqrt(Math.max(.02,1-(x/.29)**2-((y-.3)/.25)**2))*.24;L.push([ball(.011,.016,.008),'#ffe08a',x,y,z])}for(let i=0;i<6;i++){const q=i/6*TAU+.3;L.push([surface(d=>{const p=se(.05,.014,.1,2)(d);p.z+=.08;p.y-=p.z*p.z*1.6;return p},12,8),i%2?'#4fb866':'#66cf78',0,.555,-.01,.12,q,0])}L.push([new THREE.CylinderGeometry(.014,.018,.08,7),'#4fb866',0,.59,-.01,.2]);return fuse(L)});

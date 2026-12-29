@@ -63,9 +63,9 @@ export class Pet{
     this.hat=new THREE.Group();this.hat.position.set(0,.47,.02);head.add(this.hat);
     // floating tail cubes
     this.tail=[[.24,'#ffae2b'],[.31,'#ffae2b'],[.26,'#ff8a2e'],[.2,'#ff6f61'],[.14,'#5ff0ea']].map(([s,c],i)=>{const m=mesh(surface(se(s*.5,s*.5,s*.5,5),22,16),i===4?mat({color:c,emissive:c,emissiveIntensity:.7},.3):plain(c));scene.add(m);m.userData.i=i;m.position.copy(this.pos);return m});
-    this.T={};this.P={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,grab:0,loose:0,burst:0};this.look=null;this.sq=new Spring(220,13);this.wagT=0;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.pop=new Spring(170,11,1);this.popT=1}
+    this.T={};this.P={y:0,pitch:0,roll:0,sq:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,grab:0,loose:0,burst:0,dig:0};this.big=this.bigT=1;this.look=null;this.sq=new Spring(220,13);this.wagT=0;this.blinkT=2;this.flipA=0;this.rollA=0;this.spin=0;this.fxPrism=0;this.fxFreeze=0;this.pop=new Spring(170,11,1);this.popT=1}
   // targets are reset each frame, behaviour fills them, then the pose eases there
-  begin(){this.T={y:0,pitch:0,roll:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,grab:0,loose:0,burst:0};this.look=null;this.mood='open'}
+  begin(){this.T={y:0,pitch:0,roll:0,hx:0,hy:0,hz:0,sit:0,lie:0,jaw:0,ear:0,paw:0,wag:1,stretch:0,grab:0,loose:0,burst:0,dig:0};this.look=null;this.mood='open'}
   jump(v){if(this.air)return;this.vy=v;this.air=true;this.sq.v=5}
   mouth(o=new V3()){return this.head.localToWorld(o.set(0,-.2,.72))}
   headPos(o=new V3()){return this.head.getWorldPosition(o)}
@@ -78,13 +78,13 @@ export class Pet{
     this.ground=this.ground===undefined?g:damp(this.ground,g,18,dt);this.pos.y=this.ground;
     const v=this.speed,run=smooth(1.6,3.2,v);this.phase+=v*dt*lerp(7.2,4.6,run);const mv=clamp(v/1.1),ph=this.phase,bob=Math.abs(Math.sin(ph))*mv*lerp(.055,.13,run);
     const breathe=Math.sin(t*2.1)*.012*(1-mv),sq=this.sq.step(0,dt);
-    this.root.position.set(this.pos.x,this.pos.y+this.y+P.y+bob,this.pos.z);this.root.rotation.y=this.yaw+this.spin;const pop=this.pop.step(this.popT,dt);this.root.scale.setScalar(Math.max(.001,pop));
+    this.root.position.set(this.pos.x,this.pos.y+this.y+P.y+bob,this.pos.z);this.root.rotation.y=this.yaw+this.spin;this.big=damp(this.big,this.bigT,5,dt);if(Math.abs(this.big-this.bigT)<.002)this.big=this.bigT;const pop=this.pop.step(this.popT,dt)*this.big;this.root.scale.setScalar(Math.max(.001,pop));
     this.flip.rotation.set(this.flipA,0,this.rollA);this.flip.scale.set(1-sq*.5+breathe,1+sq+P.stretch*.05-breathe*.5,1-sq*.5+breathe);
     const sit=P.sit,lie=P.lie,tp=-.5*sit+P.pitch+Math.sin(ph*2+.6)*.1*mv*run;
     const gr=P.grab*(1-lie);this.torso.position.y=.5-.12*sit*(1-gr)-.2*lie-.13*gr*(this.y>.05?0:1);this.torso.position.z=-.04*sit;this.torso.rotation.set(tp,Math.sin(ph)*.05*mv,P.roll+Math.sin(ph)*.045*mv);
     this.legs.forEach((l,i)=>{const front=i<2,off=run>.5?(front?0:Math.PI*.9)+(i%2)*.5:(i===0||i===3?0:Math.PI),a=Math.sin(ph+off),lift=Math.max(0,Math.cos(ph+off))*.075*mv;let rx=-tp-a*lerp(.55,.95,run)*mv;
       rx+=front?-1.42*lie:-1.12*sit-1.3*lie;if(this.y>.05&&!lie)rx+=front?-.6:.7;if(i===1){rx-=P.paw*(1.9+Math.sin(t*13)*.28*P.paw)}if(i===0&&P.stretch)rx-=.9*P.stretch;if(i===1&&P.stretch)rx-=.9*P.stretch;
-      if(gr>.01)rx=lerp(rx,(front?-.95:.95)-tp,gr);l.rotation.set(rx,0,(i%2?1:-1)*(.04+.22*lie+(front?0:.2*sit)+.72*gr));l.position.y=-.17+lift+(i===1?P.paw*.1:0)+(front?0:.05*sit)});
+      if(P.dig>.01&&front)rx+=P.dig*(-.55-.75*Math.sin(t*21+i*Math.PI));if(gr>.01)rx=lerp(rx,(front?-.95:.95)-tp,gr);l.rotation.set(rx,0,(i%2?1:-1)*(.04+.22*lie+(front?0:.2*sit)+.72*gr));l.position.y=-.17+lift+(i===1?P.paw*.1:0)+(front?0:.05*sit)});
     // head tracks what it cares about
     if(this.look){const h=this.headPos(this._h||(this._h=new V3())),dx=this.look.x-h.x,dz=this.look.z-h.z,dy=this.look.y-h.y;T.hy=clamp(angDiff(this.yaw,Math.atan2(dx,dz)),-1.05,1.05);T.hx+=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.55,.6);T.hy=T.hy||0;P.hy=damp(P.hy,T.hy,7,dt);P.hx=damp(P.hx,T.hx,7,dt)}
     this.neck.rotation.set(P.hx-tp*.85-bob*.4,P.hy,P.hz,'YXZ');this.neck.position.y=.3-.1*lie;this.jaw.rotation.x=P.jaw*.75;this.jaw.position.y=-.29-P.jaw*.03;

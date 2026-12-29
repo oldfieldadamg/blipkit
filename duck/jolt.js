@@ -22,7 +22,7 @@ export class Jolt{
   // on: the phone moves this very moment, k: how hard
   step(dt,on,k){const A=this.A,al=A.al;this.k=damp(this.k,on?k:0,on?10:5,dt);this.on=on;if(on){A.L.party=Math.max(A.L.party,.8);if((this.beat-=dt)<0){this.beat=rand(.16,.26);A.L.flash=Math.floor(Math.random()*5);A.L.pulse(pick(['#ff7ab8','#5affea','#ffe14a']));if(this.f!=='fly')for(const n of N)al.kick(n,rand(-2,2)*k,rand(-.4,1.8)*k,rand(-1.4,1.4)*k);if(this.f==='fly'||Math.random()<.5)this.ev(pick(['clonk','clonk','crunch','key'+Math.floor(Math.random()*5)]),.5)}}else if(this.lit)A.L.flash=-1;this.lit=on;
    /* whoever shakes a present gets it open */const o=A.gifts.open;if(on&&o?.f==='wait'&&o.t>.4)A.gifts.tapped();
-   if(on&&this.f!=='fly'&&(A.state==='idle'||A.state==='quake')&&!A.next&&!A.gifts.busy)this.start();
+   /* and whoever shakes while a surprise is on has seen enough of it */if(on&&A.state==='egg'&&A.eggs.t>1)A.eggs.over();if(on&&this.f!=='fly'&&(A.state==='idle'||A.state==='quake')&&!A.next&&!A.gifts.busy)this.start();
    if(!this.f)return;this.t+=dt;const t=A.t,R=A.crit.root;
    if(this.f==='fly'){/* they stay in the picture, whatever its shape */const T=Math.tan(A.cam.fov*Math.PI/360),d=(A.dist||9)-.4,w=Math.min(1.9,T*A.cam.aspect*d-.7),h=Math.min(1.45,T*d-1.1),K=clamp(this.k,.45,1.2);this.a+=this.dir*dt*(3.2+2.6*K);
      for(const o of this.o){const a=this.a+o.a;o.w.set(Math.cos(a)*w*(.72+.28*Math.sin(t*o.v+o.y)),1.75+Math.sin(a)*h*(.7+.3*Math.cos(t*o.v*1.3+o.y)),.35+.4*Math.sin(t*2.3+o.y));o.w.y=Math.max(.75,o.w.y);al.far[o.n]=this.local(o.n,o.w);if(Math.random()<dt*5)al.kick(o.n,rand(-4,4)*K,rand(-3,4)*K,rand(-2,2)*K);al.p[o.n].rv.addScaledVector(new V3(rand(-1,1),rand(-1,1),rand(-1,1)),dt*170*K)}

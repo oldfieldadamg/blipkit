@@ -1,7 +1,7 @@
 // The phone is being shaken: Blipkit grabs the ground, its eyes come loose in the visor and its tail cubes fly about. Then everything goes back where it belongs.
 import {V3,clamp,damp,rand,pick} from './util.js';
 import {sfx} from './audio.js';
-const a=new V3(),FIXED=/^(trick|eat|effect|tramp)$/;
+const a=new V3(),FIXED=/^(trick|eat|effect|tramp|game|beam)$/;
 export class Jolt{
   constructor(G){this.G=G;this.live=false;this.k=0;this.t=0;this.last=-99}
   update(dt,on,k,brain){const G=this.G,p=brain.pet;
