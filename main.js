@@ -156,7 +156,9 @@ const photo=new Photo({canvas,name:()=>S.name,draw:()=>renderer.render(scene,cam
   tap(){sit.k=(sit.k+1)%POSES;sit.t=sit.j=0;[sfx.pop,sfx.chirp,sfx.giggle,sfx.whoosh,sfx.love][sit.k]();fx.emit(sit.k===3?'star':'heart',pet.headPos(v1),4,{spread:.5,out:.7})}});
 $('pic').onclick=()=>photo.open();
 function photoStep(dt){G.t+=dt;const t=G.t;pet.begin();only(pet.root);pose(pet,sit,dt,t,camera,cam.yaw+.12);const g=height(pet.pos.x,pet.pos.z);pet.update(dt,t,g);if(pet.prop)pet.prop.rotation.y+=dt*5;fx.update(dt);world.update(dt,t);under.visible=photo.live;under.position.set(pet.pos.x+Math.sin(cam.yaw)*.22,g+.02,pet.pos.z+Math.cos(cam.yaw)*.22);under.scale.setScalar(2.5*(1-.3*Math.min(1,pet.y)));U.pet.value.set(pet.pos.x,pet.y+pet.P.y,pet.pos.z);photo.aim(camera,pet.pos.x,g+.86,pet.pos.z,S.hat==='none'?1.75:1.95,1.5,cam.yaw,dt)}
-function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(raw>.5)return;const dt=Math.min(.05,raw);if(photo.on){photoStep(dt);renderer.render(scene,camera);return}step(dt);renderer.render(scene,camera);
+// whatever goes wrong inside a game: the game ends, the picture and the pet go on
+let oops=0;function safe(dt){try{step(dt);oops=0}catch(e){if(oops++%20)return;console.warn('step',e);for(const f of[()=>eggs.clear(),()=>{fun.end(false);if(fun.k)fun.end(false)},()=>brain.go('idle')])try{f()}catch{}}}
+function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(raw>.5)return;const dt=Math.min(.05,raw);if(photo.on){photoStep(dt);renderer.render(scene,camera);return}safe(dt);renderer.render(scene,camera);
   if(sayT&&now>sayT){$('say').classList.remove('on');sayT=0}if(frames++%40===0&&!intro)hud();
   // ease off the detail if a phone struggles
   if(frames>90&&raw>.026)slow++;else slow=Math.max(0,slow-.5);if(slow>50&&ratio>1){ratio=Math.max(1,ratio*.8);size();renderer.render(scene,camera);slow=0}else if(slow>90&&world.grass.count>world.grassN*.45){world.grass.count=Math.floor(world.grass.count*.75);slow=0}}
