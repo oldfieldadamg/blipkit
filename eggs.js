@@ -6,7 +6,7 @@ import {C,once,paint,starG,starM} from './fun.js';
 import {sfx} from './audio.js';
 import {INK,ball,eyes,cheeks,smile,miniG,catG} from './folk.js';
 const one=g=>mesh(g,paint()),UP=new V3(0,1,0),a=new V3(),b=new V3(),CREAM='#fff4df';
-const LAMP={x:HOUSE.x-1.75,z:HOUSE.z+1.45},FACE=-.42,DOOR=new V3(HOUSE.x+Math.sin(FACE)*1.25,.55,HOUSE.z+Math.cos(FACE)*1.25),YARD=new V3(2.05,0,-.75);
+const LAMP={x:HOUSE.x-1.2,z:HOUSE.z+1.6},FACE=-.42,DOOR=new V3(HOUSE.x+Math.sin(FACE)*1.25,.55,HOUSE.z+Math.cos(FACE)*1.25),YARD=new V3(2.05,0,-.75);
 // ---------- who and what can turn up
 const mini=()=>one(miniG());
 const ufoG=once(()=>{const L=[[ball(1,.17,1,2,44,18),'#8d5cf0'],[ball(.72,.17,.72,2.1,36,14),'#b79bff',0,-.09,0],[new THREE.TorusGeometry(.98,.055,10,56).rotateX(Math.PI/2),'#ffc13d',0,0,0],[new THREE.TorusGeometry(.5,.05,10,40).rotateX(Math.PI/2),'#ffc13d',0,.14,0]];for(let i=0;i<10;i++){const q=i/10*TAU;L.push([ball(.075,.075,.075),['#5ff0ea','#ff6f61','#ffe14a'][i%3===2?2:i%2],Math.cos(q)*.8,-.075,Math.sin(q)*.8])}

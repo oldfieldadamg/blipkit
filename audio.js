@@ -23,6 +23,7 @@ export const sfx={
   chirp(){const f=r(780,980);tone(f,f*1.5,.09,.16,'triangle');tone(f*1.35,f*1.9,.11,.14,'triangle',.1)},
   yip(){const f=r(900,1150);tone(f,f*1.7,.1,.2,'triangle');tone(f*2,f*3.2,.08,.05,'square')},
   ask(){tone(620,760,.14,.14,'triangle');tone(760,1180,.2,.14,'triangle',.15)},
+  hum(n=0){const m=[67,69,72,72,69,67,64,67,72][n%9];tone(hz(m)*.98,hz(m),.34,.15,'triangle');tone(hz(m)*2,hz(m)*2.01,.26,.03,'sine',.02)},
   aww(){tone(760,480,.32,.14,'triangle')},
   giggle(){for(let i=0;i<5;i++){const f=r(950,1300);tone(f,f*1.25,.06,.13,'triangle',i*.08)}},
   love(){[72,76,79,84].forEach((m,i)=>tone(hz(m),hz(m)*1.01,.28,.13,'triangle',i*.08))},
@@ -78,10 +79,14 @@ export const sfx={
   tiny(){for(let i=0;i<4;i++)tone(r(1500,2100),r(1900,2600),.05,.06,'triangle',i*.07)}};
 // A gentle wandering tune; the music box plays a bouncy one the pet dances to.
 const scale=[60,62,64,67,69,72,74,76,79,81],chords=[[48,55,64],[45,52,60],[41,48,57],[43,50,59]];let walk=4;
-const jig=[4,-1,5,7,5,4,2,-1, 3,-1,4,5,7,-1,5,-1, 4,-1,5,7,9,7,5,-1, 6,5,4,2,3,-1,5,-1];
+// four tunes over the same chords, two rounds each
+const jigs=[[4,-1,5,7,5,4,2,-1, 3,-1,4,5,7,-1,5,-1, 4,-1,5,7,9,7,5,-1, 6,5,4,2,3,-1,5,-1],
+  [5,-1,4,2,-1,2,4,-1, 5,-1,5,7,5,-1,-1,-1, 8,-1,7,5,-1,5,7,-1, 8,7,5,4,5,-1,-1,-1, 5,5,-1,8,-1,8,7,-1, 5,-1,4,5,-1,-1,2,-1, 6,-1,6,-1,4,6,8,-1, 6,4,3,1,3,-1,-1,-1],
+  [2,2,4,-1,5,5,4,-1, 7,-1,5,-1,4,2,-1,-1, 0,0,2,-1,5,5,7,-1, 5,-1,4,-1,2,-1,-1,-1, 5,7,8,-1,8,7,5,-1, 8,-1,7,-1,5,-1,-1,-1, 6,6,8,-1,6,4,3,-1, 4,-1,6,-1,8,-1,-1,-1],
+  [7,-1,-1,5,-1,-1,4,-1, 5,-1,7,-1,-1,-1,-1,-1, 5,-1,-1,4,-1,-1,2,-1, 4,-1,5,-1,-1,-1,-1,-1, 8,-1,-1,7,-1,-1,5,-1, 7,5,8,-1,-1,-1,7,-1, 6,-1,-1,4,-1,-1,3,-1, 4,6,8,-1,9,-1,-1,-1]];
 function schedule(){if(!ac||ac.state!=='running')return;if(next<ac.currentTime-1)next=ac.currentTime+.05;
   while(next<ac.currentTime+.2){const t=next-ac.currentTime,bar=chords[Math.floor(step/16)%4],s=step%16;
-    if(boxOn){const n=jig[step%32];if(n>=0)tone(hz(scale[n]+12),hz(scale[n]+12),.3,.17,'triangle',t,mus);
+    if(boxOn){const J=jigs[Math.floor(step/128)%jigs.length],n=J[step%J.length];if(n>=0)tone(hz(scale[n]+12),hz(scale[n]+12),.3,.17,'triangle',t,mus);
       if(s%4===0){tone(120,48,.16,.4,'sine',t,mus);beat.t=performance.now()/1000+t;beat.n++}if(s%4===2)hiss(.04,.08,7000,.8,t);
       if(s%8===4){hiss(.09,.16,1800,.7,t)}if(s%2===0)tone(hz(bar[s%4?1:0]),hz(bar[s%4?1:0]),.16,.2,'triangle',t,mus);next+=.125}
     else{if(s===0)bar.forEach((m,i)=>tone(hz(m+(night?-0:0)),hz(m),4.2,.05,'sine',t+i*.05,mus));

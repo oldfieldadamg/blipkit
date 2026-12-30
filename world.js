@@ -40,7 +40,7 @@ export function build(scene,lite){
   const hemi=new THREE.HemisphereLight(0xd8eeff,0xd9cfa8,1.5),sun=new THREE.DirectionalLight(0xffe2b0,3.1);
   sun.position.set(-7,12,6);sun.castShadow=true;sun.shadow.mapSize.setScalar(lite?1024:2048);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:32});sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;sun.shadow.radius=5;
   scene.add(hemi,sun);
-  const lamp=new THREE.PointLight(0xffb45c,0,7,1.6);lamp.position.set(HOUSE.x-1.75,1.75,HOUSE.z+1.45);scene.add(lamp);
+  const lamp=new THREE.PointLight(0xffb45c,0,7,1.6);lamp.position.set(HOUSE.x-1.2,1.75,HOUSE.z+1.6);scene.add(lamp);
 
   // ---- island top
   const seg=120,rg=46,P=[],K=[],I=[];
@@ -109,14 +109,14 @@ export function build(scene,lite){
   // bed cushion
   const bedG=new THREE.Group();bedG.position.set(BED.x,height(BED.x,BED.z),BED.z);bedG.add(mesh(new THREE.TorusGeometry(.62,.17,14,40).rotateX(Math.PI/2),mat({color:'#36b3b6',roughness:.9},.35),0,.14,0),mesh(surface(se(.6,.13,.6,2.2),32,12),mat({color:'#fff1d6',roughness:.95},.3),0,.1,0));W.bed=bedG;scene.add(bedG);
   // lamp post
-  const lp=new THREE.Group();lp.position.set(HOUSE.x-1.75,height(HOUSE.x-1.75,HOUSE.z+1.45),HOUSE.z+1.45);W.lampM=new THREE.MeshStandardMaterial({color:'#fff0c4',emissive:'#ffb347',emissiveIntensity:.15});
+  const lp=new THREE.Group();lp.position.set(HOUSE.x-1.2,height(HOUSE.x-1.2,HOUSE.z+1.6),HOUSE.z+1.6);W.lampM=new THREE.MeshStandardMaterial({color:'#fff0c4',emissive:'#ffb347',emissiveIntensity:.15});
   lp.add(mesh(new THREE.CylinderGeometry(.06,.1,1.25,12),plum,0,.62,0),mesh(new THREE.SphereGeometry(.2,20,16),W.lampM,0,1.4,0),mesh(new THREE.ConeGeometry(.3,.2,20),coral,0,1.62,0));scene.add(lp);
   // name sign
   const sign=new THREE.Group();sign.position.set(HOUSE.x+1.5,height(HOUSE.x+1.5,HOUSE.z+1.75),HOUSE.z+1.75);sign.rotation.y=-.5;
   W.signT=canvasTex(512,256,()=>{});sign.add(mesh(new THREE.CylinderGeometry(.06,.07,.8,10),dark,0,.35,0),mesh(surface(se(.62,.3,.07,6),36,20),wood,0,.78,0),mesh(new THREE.PlaneGeometry(1.08,.5),new THREE.MeshLambertMaterial({map:W.signT,transparent:true}),0,.78,.082,false));W.sign=sign;scene.add(sign);
   W.setName=nm=>{const{ctx:x}=W.signT.userData;x.clearRect(0,0,512,256);x.fillStyle='#fff3d9';x.textAlign='center';x.textBaseline='middle';let s=130;do{x.font=`700 ${s}px Fredoka, "Arial Rounded MT Bold", sans-serif`;s-=6}while(x.measureText(nm).width>470&&s>30);x.fillText(nm,256,134);W.signT.needsUpdate=true};
   // stepping stones
-  const stone=mat({color:'#fbeed2',roughness:.95},.1);for(let i=0;i<8;i++){const t=i/7,x=lerp(HOUSE.x-.35,-.5,t),z=lerp(HOUSE.z+1.45,1.2,t)+Math.sin(t*3.2)*.55;const s=mesh(surface(se(.27+rnd(.07),.06,.22+rnd(.06),2.6),24,10),stone,x+rnd(-.1,.1),height(x,z)+.015,z);s.rotation.y=rnd(3);scene.add(s)}
+  const stone=mat({color:'#fbeed2',roughness:.95},.1);for(let i=0;i<8;i++){const t=i/7,x=lerp(HOUSE.x-.35,-.5,t),z=lerp(HOUSE.z+1.6,1.2,t)+Math.sin(t*3.2)*.55;const s=mesh(surface(se(.27+rnd(.07),.06,.22+rnd(.06),2.6),24,10),stone,x+rnd(-.1,.1),height(x,z)+.015,z);s.rotation.y=rnd(3);scene.add(s)}
   // rocks and mushrooms
   W.rocks=[];const rk=mat({color:'#b9b4c9',roughness:.95},.2);for(const[x,z,s]of[[6.4,.4,.42],[6.1,2.9,.3],[3,3.3,.26],[2.75,2.75,.17],[-7.2,1.8,.4],[-3.1,-5.9,.36],[7.3,-1,.3]]){const m=mesh(surface(d=>se(1,.75,.9,2.6)(d).multiplyScalar(1+(noise(d.x*2+x,d.y*2,d.z*2)-.5)*.4),24,16),rk,x,height(x,z)+s*.25,z);m.scale.setScalar(s);m.rotation.y=x*9;scene.add(m);W.rocks.push(m)}
   W.mush=[];const capG=surface(d=>{const p=se(1,.8,1,2)(d);if(p.y<0)p.y*=.25;return p},28,18);for(const[x,z,s,c]of[[-3.3,-4.8,.26,coral],[-3,-4.45,.17,gold],[-5.8,-2.4,.24,gold],[5.1,-5.2,.24,coral],[-6.7,2.6,.22,coral]]){const q=new THREE.Group();q.position.set(x,height(x,z),z);q.add(mesh(new THREE.CylinderGeometry(s*.36,s*.5,s*1.2,12),cream,0,s*.5,0));const cp=mesh(capG,c,0,s*1.05,0);cp.scale.setScalar(s);q.add(cp);for(let i=0;i<4;i++){const a=i*1.7,b=mesh(new THREE.BoxGeometry(.2,.06,.2),cream,Math.sin(a)*.62,.5,Math.cos(a)*.62);b.rotation.set(Math.cos(a)*.75,0,-Math.sin(a)*.75);cp.add(b)}scene.add(q);W.mush.push({g:q,x,z,s,k:0})}
@@ -146,7 +146,7 @@ export function build(scene,lite){
   const fp=[];for(let i=0;i<34;i++){const a=rnd(TAU),r=rnd(2,8.5);fp.push(Math.cos(a)*r,rnd(.4,2.6),Math.sin(a)*r)}const fgeo=new THREE.BufferGeometry();fgeo.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));
   W.ff=new THREE.Points(fgeo,new THREE.PointsMaterial({size:.17,color:'#ffe680',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,map:canvasTex(64,64,x=>{const g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)})}));scene.add(W.ff);
 
-  W.colliders=[{...TREE,r:.75},{...HOUSE,r:1.62},{...POND,r:POND.r+.1},{x:HOUSE.x-1.75,z:HOUSE.z+1.45,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-6.6,z:-.6,r:.75},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{x:-7.2,z:1.8,r:.4}];
+  W.colliders=[{...TREE,r:.75},{...HOUSE,r:1.62},{...POND,r:POND.r+.1},{x:HOUSE.x-1.2,z:HOUSE.z+1.6,r:.22},{x:HOUSE.x+1.5,z:HOUSE.z+1.75,r:.4},{x:-6.6,z:-.6,r:.75},{x:-5.6,z:3.9,r:.7},{x:5.4,z:4.7,r:.65},{x:-7.2,z:1.8,r:.4}];
   const sD=C('#ffe2b0'),sN=C('#8ea0ff'),hD=C('#d8eeff'),hN=C('#5a62c8'),gD=C('#d9cfa8'),gN=C('#3b3a7c'),fD=C('#cfe6e4'),fN=C('#3b3570');let nt=0;W.target=0;
   W.update=(dt,t)=>{U.t.value=t;nt+=(W.target-nt)*(1-Math.exp(-dt*1.6));U.night.value=nt;
     sun.color.lerpColors(sD,sN,nt);sun.intensity=lerp(3.1,1.15,nt);hemi.color.lerpColors(hD,hN,nt);hemi.groundColor.lerpColors(gD,gN,nt);hemi.intensity=lerp(1.5,1,nt);scene.fog.color.lerpColors(fD,fN,nt);scene.environmentIntensity=lerp(.8,.22,nt);

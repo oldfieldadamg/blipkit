@@ -6,7 +6,7 @@ export const keyOf=(root,i)=>i?`${root}-p${i+1}`:root;
 // somebody lives here: the kitten was met, or this place belongs to a player of the start page (pals.js)
 export const begun=s=>!!(s&&(s.met||s.pal));
 // what the other pets, and the player, keep in the same place
-export const ALSO=['blipkit-1','quack-1','player-1'];
+export const ALSO=['blipkit-1','quack-1','player-1','mine-1','shelf-1'];
 export const load=k=>obj(json(k))||obj(json(k+'-safe'));
 // the games somebody has really begun
 export const games=root=>Array.from({length:MOST},(_,i)=>({i,s:load(keyOf(root,i))})).filter(g=>begun(g.s));
@@ -17,7 +17,7 @@ export function which(root){const w=get(root+'-who'),i=Math.min(MOST-1,Math.max(
   if(!L.length||L.some(g=>g.i===i)||neu===String(i))return i;const j=L.sort((a,b)=>(b.s.at||0)-(a.s.at||0))[0].i;try{localStorage.setItem(root+'-who',j)}catch{}return j}
 export const bin=root=>{const L=json(root+'-bin');return Array.isArray(L)?L.filter(q=>obj(q)&&obj(q.s)):[]};
 export const empty=k=>{for(const e of['','-safe','-lost','-share','-before'])localStorage.removeItem(k+e)};
-export function wipe(root,i){const k=keyOf(root,i),s=load(k),also={};if(root==='jambun-1')for(const a of ALSO){const o=json(keyOf(a,i));if(o)also[a]=o;localStorage.removeItem(keyOf(a,i))}empty(k);if(begun(s))toBin(root,s,also)}
+export function wipe(root,i){const k=keyOf(root,i),s=load(k),also={};if(root==='jambun-1')for(const a of ALSO){const o=json(keyOf(a,i));if(o)also[a]=o;localStorage.removeItem(keyOf(a,i));localStorage.removeItem(keyOf(a,i)+'-pic')}empty(k);if(begun(s))toBin(root,s,also)}
 // out of the bin again, into place i
 export function unbin(root,n,i){const L=bin(root),q=L[n];if(!q)return;const k=keyOf(root,i);empty(k);L.splice(n,1);localStorage.setItem(root+'-bin',JSON.stringify(L));localStorage.setItem(k,JSON.stringify(q.s));for(const a of ALSO)if(obj(q.also?.[a]))localStorage.setItem(keyOf(a,i),JSON.stringify(q.also[a]))}
 function toBin(root,s,also){const L=bin(root);for(const q of Array.isArray(s.pantry)?s.pantry:[])if(q)delete q.i;L.unshift({at:Date.now(),s,also});L.length=Math.min(L.length,4);while(L.length)try{localStorage.setItem(root+'-bin',JSON.stringify(L));return}catch{L.pop()}}

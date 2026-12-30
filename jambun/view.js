@@ -48,7 +48,7 @@ export class View{
   // is she in the picture?
   sees(p,m=.92){c0.set(p.x,p.y+.5,p.z).project(this.G.camera);return c0.z<1&&Math.abs(c0.x)<m&&c0.y<(this.G.top??.8)&&c0.y>-.6}
   // any touch: the tour stops on the spot and the touch does what it would always do
-  poke(){this.quiet=0;if(!this.tour)return;this.tour=null;this.v.set(0,0,0);this.rest=Math.max(this.rest,30);this.cam.zoom=this.dist/this.base;this.at.set(this.G.focus.x,0,this.G.focus.z);const p=this.api.star().pet.pos;if(Math.hypot(p.x-this.at.x,p.z-this.at.z)<Math.min(1.6,this.half*.6)&&this.cam.zoom<=CLOSE)this.lock()}
+  poke(){this.quiet=0;if(!this.tour)return;const was=this.tour.was;this.tour=null;this.v.set(0,0,0);this.rest=Math.max(this.rest,30);/* whoever was with her before the tour gets her back at once */if(!was.free){this.lock();return}this.cam.zoom=this.dist/this.base;this.at.set(this.G.focus.x,0,this.G.focus.z);const p=this.api.star().pet.pos;if(Math.hypot(p.x-this.at.x,p.z-this.at.z)<Math.min(1.6,this.half*.6)&&this.cam.zoom<=CLOSE)this.lock()}
   // where to look while following: she may move about in the middle of the picture before the view comes along, and kittens beside her are drawn in
   follow(dt,p,k,busy){const f=this.G.focus,hw=Math.min(this.half,4),run=p.speed>.25;this.still=run?0:this.still+dt;const rest=this.still>.7,near=smooth(.42,.85,this.cam.zoom);this.dz=damp(this.dz,rest?0:Math.min(.85,.24*hw)*near,rest?.9:6,dt);
     let mx=0,mz=0,n=0;for(const o of this.api.here()){const q=o.pet;if(q===p||q.hidden)continue;const x=q.pos.x-p.pos.x,z=q.pos.z-p.pos.z,d=Math.hypot(x,z);if(d<3.4){const w=1-d/3.4;mx+=x*w;mz+=z*w;n+=w}}

@@ -85,7 +85,7 @@ export class Thing{constructor(G,cat,type,obj,r,pos){this.G=G;this.cat=cat;this.
       v.y-=(glide?2.6:14)*dt;if(glide){v.x*=1-.35*dt;v.z*=1-.35*dt;this.spin.set(0,14,0);if(v.length()<1.2||this.age>4)this.fly=false}
       p.addScaledVector(v,dt);
       if(p.y<=g){const hard=-v.y;p.y=g;if(tr&&hard<3.4&&hard>0){v.y=3.6;v.x+=rand(-.5,.5);v.z+=rand(-.5,.5)}else if(hard>1.1){v.y=hard*bounce;if(this.cat==='ball')sfx.bounce(clamp(hard/7,.15,1));else if(box)sfx.clack();else if(hard>2)sfx.step()}else v.y=0;if(tr&&hard>2)sfx.boing();
-        this.fly=false;const f=Math.exp(-dt*(this.cat==='ball'?.75:box?9:3.2));v.x*=f;v.z*=f;
+        this.fly=false;const f=Math.exp(-dt*(this.stay?14:this.cat==='ball'?.75:box?9:3.2));v.x*=f;v.z*=f;
         if(isl&&!box){const e=.1,sx=(height(p.x+e,p.z)-height(p.x-e,p.z))/(2*e),sz=(height(p.x,p.z+e)-height(p.x,p.z-e))/(2*e);if(Math.hypot(sx,sz)>.13||Math.hypot(v.x,v.z)>.2){v.x-=sx*6*dt;v.z-=sz*6*dt}}
         if(this.cat==='ball')this.spin.set(v.z/this.r,0,-v.x/this.r);else this.spin.multiplyScalar(Math.exp(-dt*7));
         this.rest=Math.hypot(v.x,v.z)<.12&&Math.abs(v.y)<.3}else this.rest=false;

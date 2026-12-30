@@ -21,7 +21,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
   front(d=3.4){const c=this.G.camera.position,p=this.G.focus,x=c.x-p.x,z=c.z-p.z,l=Math.hypot(x,z)||1;a.set(p.x+x/l*Math.min(d,l-3),0,p.z+z/l*Math.min(d,l-3));const r=Math.hypot(a.x,a.z);if(r>6.6)a.multiplyScalar(6.6/r);if(Math.hypot(a.x-POND.x,a.z-POND.z)<2.6)a.x-=2.4;return a}
   call(){if(this.busy())return;this.awake=45;if(this.s==='carry')return;const f=this.front(1.4);this.go('come',{x:f.x,z:f.z})}
   trick(n){this.awake=45;if(n==='quake')return;if(this.s==='eat'||this.s==='trick')return;if(this.d.item?.carried)this.drop();this.go('trick',{n});if(n==='wave')sfx.chirp()}
-  drop(){const i=this.d.item;if(i){i.carried=false;i.v.set(Math.sin(this.pet.yaw)*1.1,1.6,Math.cos(this.pet.yaw)*1.1);i.thrown=false;i.fly=false}}
+  drop(){const i=this.d.item;if(i){i.carried=false;/* beside itself: in front of it the buttons would cover it */const s=this.pet.yaw+1.25;i.v.set(Math.sin(s)*1.3,1.6,Math.cos(s)*1.3);i.thrown=false;i.fly=false}}
   petted(on,where){this.awake=45;if(on&&!this.busy()&&this.s!=='petted')this.go('petted');if(on)this.touch=this.G.t;this.where=where}
   boop(where){this.awake=45;const G=this.G,p=this.pet;if(this.busy())return;if(this.s==='sleep'){sfx.yawn();G.say(`${G.save.name} woke up!`);this.go('idle');return}
     if(where==='head'&&Math.random()<.4)this.go('sneeze');else{p.jump(2.6);sfx.giggle();G.fx.emit('heart',p.headPos(a),2);this.go('giggle')}G.gain(1,{fun:2})}
@@ -36,6 +36,8 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if((G.world.target===1||S.rest<14)&&this.awake<=0&&S.rest<99)return this.go('toBed');
     const tower=G.things.filter(t=>t.cat==='block'&&!t.held&&t.p.y>height(t.p.x,t.p.z)+.45)[0];if(tower&&!this.off('block'))return this.go('stalk',{item:tower});
     if(G.world.target===1&&this.awake<=0&&S.rest<99.5)return this.go('toBed');
+    // nobody is doing anything with it: every now and then it comes and asks for its child
+    if(this.awake<38&&!this.off('hey')&&!G.fun?.next&&S.rest>15){this.rest('hey',rand(14,24));const K=['glass','glass','sing','tail','hop'].filter(k=>k!==this.last);const q=near(t=>t.cat==='ball');if(q&&Math.random()<.4){sfx.ask();return this.go('fetch',{item:q})}this.last=pick(K);const f=this.front(2.3);return this.go('hey',{w:this.last,x:f.x,z:f.z})}
     const o=['look','look','sit','sit','wander','wander','wander','scratch','stretch'];if(G.tramp&&!this.off('tramp'))o.push('tramp','tramp');const ball=near(t=>t.cat==='ball');if(ball&&!this.off('ball'))o.push('nudge','nudge');if(S.fun<60)o.push('butterfly','zoom');o.push('butterfly');
     const c=pick(o);if(c==='wander'){for(let i=0;i<20;i++){const x=rand(-5.5,5),z=rand(-3.2,5.2);if(G.solids().every(c=>Math.hypot(c.x-x,c.z-z)>c.r+.8))return this.go('wander',{x,z})}}
     if(c==='tramp')return this.go('toTramp');if(c==='nudge')return this.go('nudge',{item:ball});if(c==='butterfly')return this.go('butterfly',{f:pick(G.world.flies)});if(c==='zoom')return this.go('zoom',{n:1});this.go('idle');this.idleKind=c}
@@ -44,18 +46,24 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     if(G.held?.cat==='fruit'&&this.s!=='beg')return true;if(/toEat|beg|fetch/.test(this.s))return false;
     if(G.things.some(t=>!t.held&&!t.carried&&((t.cat==='fruit'&&t.age>.35)||(t.thrown&&(t.cat==='ball'||t.cat==='disc')))))return true;
     if((G.held?.cat==='ball'||G.held?.cat==='disc')&&this.s!=='watch')return true;
-    return/idle|wander|come|butterfly|gaze/.test(this.s)&&((G.bubs.length&&!this.off('bub'))||(G.music&&!this.off('dance')))}
+    return/idle|wander|come|butterfly|gaze|hey/.test(this.s)&&((G.bubs.length&&!this.off('bub'))||(G.music&&!this.off('dance')))}
   update(dt){const G=this.G,p=this.pet,T=p.T,S=G.save;this.t+=dt;this.awake=Math.max(0,this.awake-dt);let sp=0;
     if(!/trick|beam/.test(this.s)){p.flipA=0;p.rollA=0;p.spin=0}
     if(this.interrupt())this.think();
     const d=this.d,t=this.t; // read after any change of mind
     const moving=(x,z,s,st)=>{sp=1;return this.walk(x,z,s,st,dt)};
     switch(this.s){
-    case'idle':{const k=this.idleKind;p.look=G.camera.position;if(k==='sit'){T.sit=1;T.wag=.6;if(t>1)T.hz=Math.sin(t*.9)*.18}else if(k==='look'){p.look=null;T.hy=Math.sin(t*1.1)*.7;T.hx=Math.sin(t*.7)*.12}else if(k==='scratch'){T.sit=1;T.hz=.38;T.hy=.3;T.paw=clamp(Math.sin(t*1.3)*3);p.mood='happy'}else if(k==='stretch'){T.pitch=.32*clamp(Math.sin(t*1.1)*2);T.stretch=clamp(Math.sin(t*1.1)*2);T.hx=-.3*T.stretch;p.mood='closed'}
+    case'idle':{const k=this.idleKind;/* a pixel hop that was cut short must not leave it invisible */if(t>.2&&p.popT===0)p.popT=1;p.look=G.camera.position;if(k==='sit'){T.sit=1;T.wag=.6;if(t>1)T.hz=Math.sin(t*.9)*.18}else if(k==='look'){p.look=null;T.hy=Math.sin(t*1.1)*.7;T.hx=Math.sin(t*.7)*.12}else if(k==='scratch'){T.sit=1;T.hz=.38;T.hy=.3;T.paw=clamp(Math.sin(t*1.3)*3);p.mood='happy'}else if(k==='stretch'){T.pitch=.32*clamp(Math.sin(t*1.1)*2);T.stretch=clamp(Math.sin(t*1.1)*2);T.hx=-.3*T.stretch;p.mood='closed'}
       if(S.rest<25)p.mood='sleepy';else if(S.food<20||S.fun<15){p.mood='sad';T.ear=.7}
       if(t>rand(3,6))this.think();break}
     case'wander':{if(d.x===undefined||moving(d.x,d.z,1.25,.25)||t>9){this.go('idle');this.idleKind=pick(['look','sit','scratch'])}break}
     case'come':{p.mood='happy';T.ear=-.15;T.wag=2.4;if(moving(d.x,d.z,3.6,.4)||t>6){sfx.yip();G.fx.emit('heart',p.headPos(a),2);this.go('idle');this.idleKind='sit'}break}
+    // look at me! It comes up to the glass and waves, sings, chases its tail or hops about
+    case'hey':{p.look=G.camera.position;p.mood='happy';T.wag=2.2;if(!this.k){if(moving(d.x,d.z,2.6,.35)||t>5){this.k=1;this.t=0;p.speed=0}break}if(d.w!=='tail')this.face(dt);
+      if(d.w==='glass'){T.sit=1;T.hz=t<1.2?.32:-.28;T.paw=t>.5&&t<4.2?.75+.25*Math.sin(t*11):0;p.mood=t<1.4?'wow':t<4.2?'happy':'love';if(this.k===1&&t>.5){this.k=2;sfx.ask()}if(this.k===2&&t>2.4){this.k=3;sfx.giggle();G.fx.emit('heart',p.headPos(a),3,{out:.7})}if(t>5.4){this.go('idle');this.idleKind='sit'}}
+      else if(d.w==='sing'){T.sit=.5;const n=Math.floor(t/.42),u=t/.42%1;T.jaw=n<9?Math.sin(u*Math.PI)*.8:0;T.hx=-.18;T.roll=Math.sin(t*3.7)*.09;T.hz=Math.sin(t*3.7)*.2;if(n!==d.n&&n<9){d.n=n;sfx.hum?.(n);G.fx.emit(pick(['note1','note2','note3']),p.mouth(b),1,{size:.32,up:1,life:1.5,spread:.2})}if(t>4.4){sfx.love();this.go('giggle')}}
+      else if(d.w==='tail'){p.look=null;const e=clamp(t/2.6),q=e*e*(3-2*e);p.spin=q*TAU*3;T.hy=.75*(1-smooth(.85,1,e));T.ear=.4;p.mood=e<1?'focus':'dizzy';T.y=e<1?.06*Math.abs(Math.sin(t*9)):0;if(!d.n){d.n=1;sfx.yip()}if(e>=1){T.roll=Math.sin(t*7)*.16;if(d.n===1){d.n=2;sfx.aww();G.fx.emit('star',p.headPos(a),5,{out:.9})}}if(t>4){p.spin=0;this.go('giggle')}}
+      else{p.mood='star';if(!p.air&&t>(d.n||0)){d.n=t+.75;d.h=(d.h||0)+1;p.jump(d.h===4?4.4:2.9);if(d.h===4)sfx.boing();else sfx.yip()}if(t>3.1){this.go('giggle')}}break}
     case'beg':{const h=G.held;if(!h||h.cat!=='fruit'){this.go('idle');this.idleKind='look';t>.5&&0;break}p.look=h.p;T.wag=2.2;p.mood='star';const m=p.mouth(b),dd=Math.hypot(h.p.x-p.pos.x,h.p.z-p.pos.z);if(m.distanceTo(h.p)<.5&&!p.air){h.held=false;G.held=null;G.dragEnd?.();this.eat(h);break}if(dd>.95)moving(h.p.x,h.p.z,3,.85);else{this.turn(h.p.x,h.p.z,dt,9);T.sit=1;T.jaw=.45+.15*Math.sin(t*9);T.paw=.5}if(!this.k&&t>.2){this.k=1;sfx.ask()}break}
     case'toEat':{const i=d.item;if(!i.live||i.held||t>14){this.think();break}p.look=i.p;p.mood='wow';if(moving(i.p.x,i.p.z,3.2,.88)){if(this.turn(i.p.x,i.p.z,dt,10)&&(i.rest||t>4))this.eat(i)}break}
     case'eat':{const i=d.item;p.speed=damp(p.speed,0,12,dt);const m=p.mouth(b);i.p.lerp(m,1-Math.exp(-dt*12));T.sit=.7;this.face(dt);const c=t-.45,n=Math.floor(c/.5);p.mood=n%2?'happy':'open';T.jaw=c<0?.9:Math.max(0,Math.sin(c/.5*TAU))*.9;i.o.visible=n<3;i.s=lerp(1,.35,clamp((n+1)/3));if(n>this.k&&n<4){this.k=n;sfx.munch();G.fx.emit('crumb',m,5,{size:.09,out:.9,up:.8,g:5,life:.6,spread:.06});p.sq.v-=1.5}if(this.k===0&&c>0&&!d.b){d.b=1;sfx.munch();G.fx.emit('crumb',m,5,{size:.09,out:.9,up:.8,g:5,life:.6,spread:.06})}if(c>1.75){sfx.gulp();i.remove();this.ate(i.type)}break}
@@ -71,7 +79,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     case'watch':{const h=G.held;if(!h){this.go('idle');this.idleKind='look';this.t=1;break}p.look=h.p;p.mood='focus';T.pitch=.12;T.wag=2.4;T.roll=Math.sin(t*13)*.05;this.turn(h.p.x,h.p.z,dt);break}
     case'fetch':{const i=d.item;if(!i.live||i.held||t>14){this.think();break}p.look=i.p;p.mood='focus';const lead=i.cat==='disc'&&i.fly?.4:.15,x=i.p.x+i.v.x*lead,z=i.p.z+i.v.z*lead,m=p.mouth(b),near=Math.hypot(i.p.x-p.pos.x,i.p.z-p.pos.z),hi=i.p.y-p.pos.y;
       if(inside(x,z,.7))moving(x,z,4.7,.3);else this.turn(x,z,dt);if(hi>1&&hi<2.7&&near<1.3&&!p.air&&i.age>.5){p.jump(4.4+hi*.5);sfx.yip()}
-      if(i.age>.4&&(m.distanceTo(i.p)<.55||(near<.75&&hi<.75))){const air=p.air;i.carried=true;i.thrown=false;i.fly=false;sfx.pop();G.fx.emit(air?'star':'spark',m,air?9:4,{size:.2,out:1});G.gain(air?6:4,{fun:air?14:9,rest:-1.5});if(air)G.say('What a catch!');const f=this.front();this.go('carry',{item:i,x:f.x,z:f.z})}
+      if(i.age>.4&&(m.distanceTo(i.p)<.55||(near<.75&&hi<.75))){const air=p.air;i.carried=true;i.thrown=false;i.fly=false;sfx.pop();G.fx.emit(air?'star':'spark',m,air?9:4,{size:.2,out:1});G.gain(air?6:4,{fun:air?14:9,rest:-1.5});if(air)G.say('What a catch!');const f=this.front(1.9);this.go('carry',{item:i,x:f.x,z:f.z})}
       else if(Math.hypot(i.p.x-POND.x,i.p.z-POND.z)<POND.r&&near<2.4){p.speed*=.8;T.pitch=.15}break}
     case'carry':{const i=d.item;p.mood='happy';T.jaw=.5;T.wag=2.4;T.hx=-.12;i.p.copy(p.head.localToWorld(b.set(0,i.cat==='ball'?-.37:-.25,i.cat==='ball'?.76:.8)));if(i.cat==='disc')i.o.quaternion.copy(p.root.quaternion);if(!i.live||i.held){i.carried=false;this.go('idle');break}if(moving(d.x,d.z,3.1,.35)||t>7){if(this.face(dt)||t>8){this.drop();sfx.chirp();this.rest('ball',14);this.go('await',{item:i})}}break}
     case'await':{p.mood=t<1?'happy':'star';p.look=G.camera.position;T.sit=1;T.wag=2.2;this.face(dt);if(t>5)this.go('idle');break}
@@ -107,7 +115,7 @@ export class Brain{constructor(G,pet){this.G=G;this.pet=pet;this.go('idle');this
     else if(n==='fire'){T.sit=1;T.paw=Math.sin(t*9)>0?1:.4;T.hx=-.35;p.mood='star';const k=Math.floor(t/.36);if(k!==this.k&&t<3.2){this.k=k;(k%2?sfx.pop:sfx.star)();p.headPos(a);a.x+=rand(-1.3,1.3);a.y+=rand(.7,1.5);a.z+=rand(-.5,.3);G.fx.emit(['star','heart','spark'][Math.max(0,k)%3],a,9,{spread:.06,out:1.9,up:.5,g:1.1,size:.24,life:1.1})}}
     if(e>=1)fin()}
   eat(i){i.held=false;i.carried=true;this.go('eat',{item:i})}
-  ate(type){const G=this.G,S=G.save,F=FRUIT[type],p=this.pet,fav=S.fav===type;S.eaten[type]=(S.eaten[type]||0)+1;G.gain(fav?14:7,{food:F.food,fun:F.fun+(fav?12:0),rest:F.rest||0});G.fx.emit('heart',p.headPos(a),fav?12:4,{out:.8});if(fav){sfx.love();G.say(S.foundFav?`${F.name}! The best one!`:`${S.name} LOVES ${F.name}! That's the favourite!`);S.foundFav=true}else G.say(F.note);G.fruitChanged?.();this.go('effect',{type})}
+  ate(type){const G=this.G,S=G.save,F=FRUIT[type],p=this.pet,fav=S.fav===type;S.eaten[type]=(S.eaten[type]||0)+1;G.gain(fav?14:7,{food:F.food,fun:F.fun+(fav?12:0),rest:F.rest||0});G.fx.emit('heart',p.headPos(a),fav?12:4,{out:.8});if(fav){sfx.love();G.say(S.foundFav?`${F.name}! The best one!`:`${S.name} LOVES ${F.name}! That's the favourite!`);S.foundFav=true}else G.say(F.note);G.fruitChanged?.();G.granted?.('fruit'+type);this.go('effect',{type})}
   effect(dt){const G=this.G,p=this.pet,T=p.T,t=this.t,k=this.d.type;p.look=G.camera.position;p.mood='happy';this.face(dt);T.wag=2;const end=s=>{if(t>s){this.go('idle');this.idleKind='sit'}};const once=(at,f)=>{if(t>=at&&this.k<=at){this.k=at+.001;f()}};
     if(k==='sunplum'){once(0,()=>{sfx.star();p.jump(3.2);G.fx.emit('star',p.headPos(a),14,{out:1.6,up:1.4})});p.mood='star';p.look=null;p.spin=smooth(0,1,t/.9)*TAU;end(1.6)}
     else if(k==='fizzgrape'){once(0,()=>sfx.fizz());p.mood=t<.6?'wow':'happy';T.y=t<3.6?.95:0;T.roll=Math.sin(t*2)*.16;T.pitch=Math.sin(t*1.6)*.12;if(t<3.4&&Math.random()<dt*7)G.puffBubble(p.mouth(a));if(!this.d.h&&t>1.6){this.d.h=1;sfx.giggle()}end(4.6)}
