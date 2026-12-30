@@ -17,8 +17,13 @@ const nook=(i,n)=>{const f=.35;if(i<2){const s=i?-1:1,a=.86*s,b=-.28;return[BED.
 // on the way to a toy or a door they are still in each other's way; only once they sit in it they are not
 const walks=o=>/^(use|house)$/.test(o.s)&&!(o.k>0);
 const OWN=/^(mama|audience|born|follow|tag|nuzzle|tail|ride|hop|ball|pick|house|toBed|sleep)$/,TINY=/^(idle|antic|wander|zoom|butterfly|beg)$/;
+// a newborn is tiny. Stroking and feeding makes it grow, in three steps that everybody can see
+const zOf=d=>.43*(1-.27*clamp(+d.tiny||0));
 export class Kit extends Brain{
-  constructor(G,data,at){const p=new Pet(G.scene,{z:.43,baby:true,coat:data.coat,pitch:data.pitch});super(G,p);this.data=data;p.pos.copy(at);p.yaw=rand(TAU);p.root.userData.owner=this;this.pet=p;tot(p);dress(p,data.out||{});this.go('idle');this.d.wait=rand(.3,2)}
+  constructor(G,data,at){const p=new Pet(G.scene,{z:zOf(data),baby:true,coat:data.coat,pitch:data.pitch});super(G,p);this.data=data;p.pos.copy(at);p.yaw=rand(TAU);p.root.userData.owner=this;this.pet=p;tot(p);dress(p,data.out||{});this.go('idle');this.d.wait=rand(.3,2)}
+  cared(n=1){const d=this.data;if(!(d.tiny>0)||this.G.t-(this.careT??-9)<1.6)return;this.careT=this.G.t;const was=Math.ceil(d.tiny*3);d.tiny=Math.max(0,d.tiny-.042*n);if(d.tiny<.01)d.tiny=0;const left=Math.ceil(d.tiny*3);if(was===left)return;const p=this.pet;p.pop.x=.8;p.pop.v=5;p.sq.v+=5;sfx.level();sfx.mew(p.pitch);this.G.fx.emit('star',p.bodyPos(a),12,{out:1.2,up:1.4,spread:.2,size:.24});this.G.say(left?`Look, ${d.name} is growing!`:`${d.name} is big and strong now!`,3400);this.G.gain(4)}
+  petted(w){super.petted(w);this.cared()}
+  eat(i){super.eat(i);this.cared(2.5)}
   get me(){return this.data}
   get slot(){return this.G.kits.indexOf(this)}
   calm(){this.go('idle');this.d.wait=1.2}
@@ -36,7 +41,7 @@ export class Kit extends Brain{
     if(c==='pick'){const q=pick(G.world.plants.filter(q=>q.ripe));return this.go('pick',{q})}
     if(c==='play'){this.go('zoom');return}if(c==='nuzzle'&&/idle|antic/.test(mum.s)&&!mum.off('rub')&&!(G.t-(mum.touch??-9)<4)&&together(G,pick(['rub','rub','nose']),[this])){mum.rest('rub',20);return}this.go(c)}
   antic(n){this.last=n;this.go('antic',{n,s:{n:-1}});if(ANTIC[n].say)this.say(ANTIC[n].say,.22)}
-  update(dt){const G=this.G,p=this.pet,m=G.brain.pet,star=this.star;p.begin();const own=()=>OWN.test(this.s)||(!star&&TINY.test(this.s));
+  update(dt){const G=this.G,p=this.pet,m=G.brain.pet,star=this.star;p.z=damp(p.z,zOf(this.data),2.5,dt);p.begin();const own=()=>OWN.test(this.s)||(!star&&TINY.test(this.s));
     if(own())this.mine(dt);else{super.update(dt)}
     if((walks(this)||!/ride|hop|house|use|tramp|boxin|hopout|guest/.test(this.s))){const e=Math.min(1,dt*18),MS=this.s==='mama'&&this.d.S,late=MS&&MS.push&&!MS.play&&!MS.here.has(this)&&MS.t<7,act=MS&&(MS.push||MS.play&&!MS.K.line);/* in a scene everybody has her own place already */if(!m.hidden&&!act)p.aside(m,e);if(!act||late/* gently, on the last steps to her place */)for(const o of G.kits)if(o!==this&&!o.away&&(walks(o)||!/ride|hop|house|use|tramp|box/.test(o.s)))p.aside(o.pet,late?e*.4:e);{const S=!this.busy()&&!/toBed|sleep/.test(this.s);for(const c of G.solids()){const dx=p.pos.x-c.x,dz=p.pos.z-c.z,q=Math.hypot(dx,dz),r=c.r+.2;if(q<r&&q>0){p.pos.x=c.x+dx/q*r;p.pos.z=c.z+dz/q*r}}if(S&&!act)nose(p,G,this,dt)}keepIn(p.pos,p.z)}
     p.update(dt,G.t+this.slot*1.7,this.floor??G.floor(this));this.floor=null}

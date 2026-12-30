@@ -1,18 +1,21 @@
-# Blipkit, Jambun and ???
+# Blipkit, Jambun, ??? and your own pet
 
-Three 3D virtual pets in one place, for phones, tablets and computers. They run in the browser, with nothing to install, and are made for children from about 3 to 6: no reading needed, big buttons, nothing to lose.
+Four 3D virtual pets in one place, for phones, tablets and computers. They run in the browser, with nothing to install, and are made for children from about 3 to 6: no reading needed, big buttons, nothing to lose.
 
 ## Play
 
 ### 🐾 [Open the game](https://oldfieldadamg.github.io/blipkit/)
 
-Pick who is playing, then pick a pet. Every player has their own Blipkit, their own Jambun and their own ???, so several children can share one device.
+Pick who is playing, then pick a pet. Every player has their own Blipkit, their own Jambun, their own ??? and a pet they made themselves, so several children can share one device.
+
+Every pet brings one present a day. What is inside goes onto the treasure shelf on the start page: 36 little things to find. On New Year's Eve, New Year's Day and the Fourth of July there is a rocket button in every game, for fireworks.
 
 | Pet | |
 |---|---|
 | [![Blipkit chasing bubbles](screens/2-bubbles.png)](https://oldfieldadamg.github.io/blipkit/) | **Blipkit**, a chubby fox-kit with a glowing pixel face who lives on a floating island. Stroke it, feed it, throw toys, teach it tricks and dress it up. Four games (bowling, treasure hunt, fishing and flying) and fourteen hidden surprises: tap things and see |
 | [![Jambun and her kitties in their strawberry garden](screens/jambun-play.jpg)](https://oldfieldadamg.github.io/blipkit/) | **Jambun**, a plush strawberry cat to pet, squish, feed and dress up. Hatch kittens from berries and play as any of them, watch her wash, cuddle, carry and tickle them (or ask for it with a picture button), build and decorate their houses, and make ice cream, cookies, cupcakes and shakes in the Berry Parlour. Fly the strawberry balloon to Wobble Island or to Yum-Yum Grove |
 | ![The lab pet](art/duck.webp) | **???**, a little duck made of floating pieces who lives in a lab. It eats berries, computer chips and lightning, and travels through the cables into the machines. The gamepad button has ten games: catching sparks, putting its pieces back together, playing a song, hide and seek, hopping about inside the big screen, mending the wires, drawing with light, a dance floor, a flight through a cable and mixing colors. Nobody can lose them, and there is nothing to read. Twelve surprises are hidden in the lab, and the sticker book shows which ones have been found. It has no name until you give it one |
+| ![A painted egg](art/mine.webp) | **Your own pet.** Paint the egg, tap it until it hatches, and then make the pet that comes out: 14 colors, 10 patterns, ears, tail, wings, eyes, nose and voice, or roll the dice. It lives in a hollow tree with a garden, a kitchen, a bathroom and a bedroom. Plant seeds and harvest them, cook magic soup with silly effects, have a foam bath, brush the goblins off its teeth, use the potty, put it to bed, measure how tall it has grown. Blipkit, Jambun, ??? and the pets made by brothers and sisters come to visit |
 
 **To take a photo of a pet in your own room:** tap **…** and then the camera. Drag the pet to move it, pinch to change its size, tap it for a new pose. Photos stay on the device; nothing is uploaded.
 
@@ -37,7 +40,8 @@ There is no build step. Serve the folder and open the address it prints:
 |---|---|
 | top level | The start page (`index.html`, `hub.js`, `hub.css`, `pals.js` for the players and their saves, `still.js` against page zoom and accidental exits) and Blipkit: `blip.html`, `main.js`, `world.js`, `pet.js`, `brain.js`, `items.js`, `audio.js`, `fun.js` (the games), `eggs.js` (the hidden surprises). `pics.js` (the pictures on the buttons, ready-made by `tools/pics.cjs`). `folk.js` has Blipkit and Jambun as little figures, for when they visit each other |
 | `jambun/` | Jambun. The file names match, plus `deco.js` and `rooms.js` (furniture and rooms), `shop.js` (Berry Parlour), `style.js` (outfits), `kits.js` (kittens), `mama.js` (what Jambun and her kittens do together), `isles.js`, `rides.js`, `grove.js` and `way.js` (the islands), `view.js` (the camera), `sw.js` (offline play), `sync.js` and `family.js` (family codes) and `database.rules.json` (the rules of their Firebase Realtime Database; a change only counts once it is published in the Firebase console) |
-| `duck/` | ???, the lab pet (`duck.html`): `pal.js` and `toy.js` (the model), `alive.js` (how the pieces float), `lab.js` (the room), `play.js`, `sound.js`, `app.js` (`gifts.js`: one present for every heart: hats, toys and a new snack), `games.js` and `more.js` (the ten games), `eggs.js` (the hidden surprises) |
+| `duck/` | ???, the lab pet (`duck.html`): `pal.js` and `toy.js` (the model), `alive.js` (how the pieces float), `lab.js` (the room), `play.js`, `sound.js`, `app.js` (`gifts.js`: one present for every heart: hats, toys and a new snack), `games.js` and `more.js` (the ten games), `eggs.js` (the hidden surprises), `life.js` (what it does when nobody asks) |
+| `mine/` | The child's own pet (`mine.html`): `egg.js`, `creature.js` with `coat.js`, `parts.js` and `face.js` (the model and everything it can be made of), `home.js` (the hollow tree), `game.js` (everything that can be done there), `friends.js` (visitors), `icons.js` and `pics.js` (button pictures), `sound.js`, `app.js` |
 | `demo/` | The tech demo |
 | `check/` | The phone check |
 

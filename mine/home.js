@@ -50,7 +50,7 @@ const tag=(o,k)=>{o.traverse(q=>q.userData.tap=k);return o};
 const windowG=()=>fuse([[tor(.62,.09,TAU,40),'#fff6e6'],[box(.06,1.2,.06),'#fff6e6'],[box(1.2,.06,.06),'#fff6e6'],[box(1.5,.12,.3),'#fff6e6',0,-.68,.08]]);
 const glass=new THREE.MeshBasicMaterial({color:'#a9e2ff'});
 // ---------- the sky, painted by the clock
-const SKY={day:['#7cc8f5','#d8f2ff','#fff5d8',0],eve:['#8a7be0','#ffb7a8','#ffe0a8',.35],night:['#2a2a72','#5a56b0','#8f86dc',1]};
+const SKY={day:['#4fb0f2','#a9dffb','#e6f7ff',0],eve:['#8a7be0','#ffb7a8','#ffe0a8',.35],night:['#2a2a72','#5a56b0','#8f86dc',1]};
 export const daytime=(h=new Date().getHours())=>h>=7&&h<18?'day':h>=18&&h<20||h===6?'eve':'night';
 export function build(scene){
   const H={rooms:{},lit:1,when:daytime()},U=H.U={uA:{value:new THREE.Color()},uB:{value:new THREE.Color()},uC:{value:new THREE.Color()},uN:{value:0},uT:{value:0}};
@@ -74,7 +74,7 @@ export function build(scene){
     g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(.7,4.2,-3.6),new V3(1.4,4.6,-2.6),new V3(1.55,4.55,-1.6),new V3(1.7,4.8,-.9)]),20,.17,12),new THREE.MeshStandardMaterial({color:'#b07f58',roughness:.85})));g.add(M(leafy([[1.75,4.95,-.7,.55],[1.2,5,-1.9,.5],[2.1,4.9,-1.4,.5]])));
     const sw=H.swing=new THREE.Group();sw.position.set(1.12,4.45,-1.6);sw.add(M(fuse([[cyl(.022,.022,3.72,8),'#e9c48a',-.52,-1.86,0],[cyl(.022,.022,3.72,8),'#e9c48a',.52,-1.86,0],[box(1.3,.09,.52,4),'#ff7f8e',0,-3.72,0],...[-.52,.52].map(x=>[ball(.05,.05,.05),'#ffd84d',x,-3.66,0])])));tag(sw,'swing');g.add(sw);
     // flower beds
-    H.beds=[-1.02,0,1.02].map((x,i)=>{const b=new THREE.Group();b.position.set(x,0,2.02);b.add(M(fuse([[ball(.44,.11,.36,2.3,26,12),'#8a5a3c',0,.01,0],[tor(.43,.055,TAU,26),['#ffb0c4','#ffe08a','#a9dcff'][i],0,.05,0,1.57,0,0,[1,.84,1]]])));tag(b,'bed'+i);const pl=new THREE.Group();pl.position.y=.09;b.add(pl);g.add(b);return{o:b,pl,k:null}});
+    H.beds=[-1.02,0,1.02].map((x,i)=>{const b=new THREE.Group();b.position.set(x,0,2.16);b.add(M(fuse([[ball(.44,.11,.36,2.3,26,12),'#8a5a3c',0,.01,0],[tor(.43,.055,TAU,26),['#ffb0c4','#ffe08a','#a9dcff'][i],0,.05,0,1.57,0,0,[1,.84,1]]])));tag(b,'bed'+i);const pl=new THREE.Group();pl.position.y=.09;b.add(pl);g.add(b);return{o:b,pl,k:null}});
     // the flower that opens once a day
     const df=H.flower=new THREE.Group();df.position.set(-1.3,0,-.95);const st=M(fuse([[new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0,0,0),new V3(.05,.4,0),new V3(0,.85,.03)]),14,.04,10),'#58b862'],[leafG(.3,.13),'#6fcf72',0,.18,0,-.3,1.3],[leafG(.27,.12),'#7bd97e',0,.26,0,-.35,-1.4]]));const hd=new THREE.Group();hd.position.set(0,.88,.03);const pt=[];for(let i=0;i<7;i++){const q=new THREE.Group();q.rotation.y=i/7*TAU;const m=M(petalG(),plain,0,0,.06);q.add(m);hd.add(q);pt.push(m)}const heart=M(ball(.14,.1,.14),new THREE.MeshStandardMaterial({color:'#ffd84d',emissive:'#ffb800',emissiveIntensity:.5,roughness:.4}));hd.add(heart);df.add(st,hd);tag(df,'flower');g.add(df);Object.assign(df.userData,{petals:pt,head:hd,open:0,to:0,heart});
     // little things all around

@@ -32,3 +32,7 @@ body.shaking #hud *{pointer-events:none!important}
 #opts img{border-radius:26%}
 #places button img{width:min(46px,11.4vw);height:min(46px,11.4vw)}@media(max-height:480px){#places button img{width:40px;height:40px}}@media(min-width:740px) and (min-height:640px){#places button img{width:72px;height:72px}}
 #acts.n5 button{width:min(var(--big),17vw);height:min(var(--big),17vw)}#acts.n5{gap:min(10px,2vw)}#acts.n6 button{width:min(var(--big),14.4vw);height:min(var(--big),14.4vw)}#acts.n6{gap:min(10px,1.7vw)}@media(max-height:480px){#acts.n5 button,#acts.n6 button{width:min(60px,7.4vw);height:min(60px,7.4vw)}}
+
+#gift.open img{border-radius:26%}@media(max-height:480px){#acts{margin-left:auto}#start{justify-content:flex-end;align-items:center;padding-right:max(24px,env(safe-area-inset-right))}#start>div{width:min(46%,400px)}}
+#opts button:not(.dab){background:#e9dcf3}#opts .shut:not(.dab){background:#dccbe8}
+#start>div{grid-template-columns:minmax(0,1fr)}#rkt{top:calc(var(--t) + 74px)!important;left:var(--l)!important}.busy #rkt,.making #rkt{display:none}@media(min-width:740px) and (min-height:640px){#rkt{top:calc(var(--t) + 98px)!important;width:84px!important;height:84px!important}}
