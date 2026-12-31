@@ -1,0 +1,42 @@
+// The dino's music: old tunes everybody knows (all of them free to use), each played through once and then it is quiet again. The gears in its belly are the band:
+// the big one plays the bass, the middle one the chords, the small one the tune. No song comes back before all the others have had their turn.
+import {SR,cl,N,rn,sing,hit,pluck,bell} from '../mine/sound.js';
+const T=Math.PI*2,L={c:0,d:2,e:4,f:5,g:7,a:9,b:11},CH={C:[0,4,7],F:[5,9,12],G:[-5,-1,2,5],A:[-3,0,4]};
+// a note: letter, ' one octave up or , one down, how many beats. up: beats before the first bar. m 6: six quick beats in a bar
+export const SONGS={
+  wheels:{bpm:124,up:1,ch:'C C G C C C G C',mel:"g,1 c1 c.5 c.5 c1 e1 g1 e1 c2 d1 b,1 g,2 g1 e1 c1 g,1 c1 c.5 c.5 c1 e1 g1 e1 c2 d2 g,1 g,1 c3"},
+  tell:{bpm:130,up:.5,ch:'C C/G C G/C C C/G C G/C',mel:"g,.25 g,.25 g,.5 g,.25 g,.25 g,.5 g,.25 g,.25 c.5 d.5 e.5 g,.25 g,.25 g,.5 g,.25 g,.25 g,.5 c.25 e.25 d.5 b,.5 g,.5 g,.25 g,.25 g,.5 g,.25 g,.25 g,.5 g,.25 g,.25 c.5 d.5 e.5 c.25 e.25 g1.25 f.25 e.25 d.25 c.5 e.5 c.5 g,.25 g,.25 g,.5 g,.25 g,.25 g,.5 g,.25 g,.25 c.5 d.5 e.5 g,.25 g,.25 g,.5 g,.25 g,.25 g,.5 c.25 e.25 d.5 b,.5 g,.5 g,.25 g,.25 g,.5 g,.25 g,.25 g,.5 g,.25 g,.25 c.5 d.5 e.5 c.25 e.25 g1.25 f.25 e.25 d.25 c.5 e.5 c.5"},
+  farm:{bpm:126,ch:'C F/C C/G C C F/C C/G C C C C C C F/C C/G C',mel:"c1 c1 c1 g,1 a,1 a,1 g,2 e1 e1 d1 d1 c3 g,1 c1 c1 c1 g,1 a,1 a,1 g,2 e1 e1 d1 d1 c3 g,.5 g,.5 c1 c1 c1 g,.5 g,.5 c1 c1 c2 c.5 c.5 c1 c.5 c.5 c1 c.5 c.5 c.5 c.5 c1 c1 c1 c1 c1 g,1 a,1 a,1 g,2 e1 e1 d1 d1 c4",once:1},
+  cancan:{bpm:138,ch:'C/G C G C/G C/G C G C',mel:"c2 d.5 f.5 e.5 d.5 g1 g1 g.5 a.5 e.5 f.5 d1 d1 d.5 f.5 e.5 d.5 c.5 c'.5 b.5 a.5 g.5 f.5 e.5 d.5 c2 d.5 f.5 e.5 d.5 g1 g1 g.5 a.5 e.5 f.5 d1 d1 d.5 f.5 e.5 d.5 c.5 g.5 d.5 e.5 c2"},
+  oldman:{bpm:118,ch:'C C F G C C G C',mel:"g1 e1 g2 g1 e1 g2 a1 g1 f1 e1 d1 e1 f1 e.5 f.5 g1 c1 c.5 c.5 c1 c.5 d.5 e.5 f.5 g2 g1 d1 d1 f1 e1 d1 c2"},
+  weasel:{bpm:330,m:6,ch:'C/G C C/G C C/G C F/G C',mel:"c2 c1 d2 d1 e1 g1 e1 c2 g,1 c2 c1 d2 d1 e3 c2 g,1 c2 c1 d2 d1 e1 g1 e1 c3 a3 d2 f1 e3 c3"},
+  lou:{bpm:122,ch:'C G C G/C C G C G/C',mel:"e1 c1 e.5 e.5 g1 d1 b,1 d.5 d.5 f1 e1 c1 e.5 e.5 g1 d.5 e.5 f.5 e.5 d1 c1 e.5 e.5 c.5 c.5 e.5 e.5 g1 d.5 d.5 b,.5 b,.5 d.5 d.5 f1 e.5 e.5 c.5 c.5 e.5 e.5 g1 d.5 e.5 f.5 e.5 d1 c1"},
+  london:{bpm:116,ch:'C C G C C C G C',mel:"g1.5 a.5 g1 f1 e1 f1 g2 d1 e1 f2 e1 f1 g2 g1.5 a.5 g1 f1 e1 f1 g2 d2 g2 e1 c3"},
+  star:{bpm:104,calm:1,ch:'C F/C F/C G/C C/F C/G C/F C/G C F/C F/C G/C',mel:"c1 c1 g1 g1 a1 a1 g2 f1 f1 e1 e1 d1 d1 c2 g1 g1 f1 f1 e1 e1 d2 g1 g1 f1 f1 e1 e1 d2 c1 c1 g1 g1 a1 a1 g2 f1 f1 e1 e1 d1 d1 c2",once:1},
+  joy:{bpm:112,calm:1,ch:'C C/G C C/G C C/G C G/C G/C G/C G/A A/G C C/G C G/C',mel:"e1 e1 f1 g1 g1 f1 e1 d1 c1 c1 d1 e1 e1.5 d.5 d2 e1 e1 f1 g1 g1 f1 e1 d1 c1 c1 d1 e1 d1.5 c.5 c2 d1 d1 e1 c1 d1 e.5 f.5 e1 c1 d1 e.5 f.5 e1 d1 c1 d1 g,2 e1 e1 f1 g1 g1 f1 e1 d1 c1 c1 d1 e1 d1.5 c.5 c2",once:1},
+  row:{bpm:276,m:6,calm:1,ch:'C C C C C C G C',mel:"c3 c3 c2 d1 e3 e2 d1 e2 f1 g6 c'1 c'1 c'1 g1 g1 g1 e1 e1 e1 c1 c1 c1 g2 f1 e2 d1 c6"}};
+export const DRIVE=Object.keys(SONGS).filter(k=>!SONGS[k].calm),ALL=Object.keys(SONGS);
+const read=s=>{let t=0;return s.split(' ').map(w=>{const m=/^([a-g])([',]?)([\d.]+)$/.exec(w),o=[t,60+L[m[1]]+(m[2]==="'"?12:m[2]?-12:0),+m[3]];t+=o[2];return o})};
+// ---------- the players. All of them soft: no rattling, no hiss, nothing shrill
+const wave=(b,t,f,d,a,sh,att=.012,dec=0,vib=0)=>{const o=Math.floor(t*SR),n=Math.min(b.length-o,Math.floor(d*SR));let p=0;for(let i=0;i<n;i++){const x=i/SR;p+=f*(vib?1+vib*Math.sin(T*5.4*x)*cl(x*3):1)/SR;b[o+i]+=sh(T*p)*a*cl(x/att)*cl((n-i)/SR/.05)*(dec?Math.exp(-x*dec):1)}},S=Math.sin;
+const BASS={cog:(b,t,n,d)=>wave(b,t,N(n),d*.95,.5,p=>S(p)+.28*S(2*p)+.1*S(3*p),.008,3.2),flower:(b,t,n,d)=>pluck(b,t,N(n),Math.min(1.5,d*1.2),1.1),star:(b,t,n,d)=>wave(b,t,N(n),d*.8,.42,p=>S(p)+.33*S(3*p)*.5+.12*S(5*p)*.5,.01,2),heart:(b,t,n,d)=>hit(b,t,N(n),{d:Math.min(.6,d),dec:6,bend:-.12,idx:.35,ratio:1,amp:.6}),cookie:(b,t,n,d)=>wave(b,t,N(n),d*.62,.42,p=>Math.tanh(1.3*S(p)+.35*S(2*p)),.03,1.2)};
+// chords: g(b,t,notes,length,number of the beat). long: held for half a bar instead of played on the beat
+const CHORD={cog:{g:(b,t,c,d,k)=>(k%2?[...c].reverse():c).forEach((n,i)=>pluck(b,t+i*.014,N(n),.5,.34))},flower:{run:1,g:(b,t,c,d,k)=>bell(b,t,N(c[[0,1,2,1][k%4]]+12),.9,.2)},star:{long:1,g:(b,t,c,d)=>c.forEach(n=>wave(b,t,N(n),d*1.04,.11,p=>S(p)+S(p*1.004)*.8+.12*S(2*p),.09))},heart:{long:1,g:(b,t,c,d)=>c.forEach(n=>sing(b,{f:N(n),idx:.35,ratio:1,br:.012,big:1,vib:.01},t,d*.94,[1,1.003],'uo',.16))},cookie:{g:(b,t,c)=>c.forEach(n=>hit(b,t,N(n+12),{d:.24,dec:15,ratio:4,idx:.45,amp:.2}))}};
+const LEAD={cog:(b,t,n,d)=>wave(b,t,N(n+12),d*.94,.3,p=>S(p)+.06*S(2*p),.03,.5,.009),flower:(b,t,n,d)=>bell(b,t,N(n+12),Math.min(1.6,d+.7),.34),star:(b,t,n,d)=>wave(b,t,N(n+12),d*.86,.26,p=>S(p)-.111*S(3*p)+.04*S(5*p)+.18*S(2*p),.014,1.1,.005),heart:(b,t,n,d)=>sing(b,{f:N(n+(n<65?12:0)),idx:.42,ratio:1,br:.01,big:1.2,vib:.012},t,d*.93,[.98,1,1],'ea',.42),cookie:(b,t,n,d)=>hit(b,t,N(n+12),{d:Math.min(.7,d+.25),dec:8,ratio:3.99,idx:.55,amp:.4})};
+// how loud each has to play so that all fifteen sound equally strong (measured)
+const LOUD={big:{cog:.56,flower:.47,star:.57,heart:.68,cookie:.57},mid:{cog:.72,flower:.38,star:.21,heart:.03,cookie:.73},small:{cog:.35,flower:.44,star:.45,heart:.1,cookie:.61}};
+// one performance: a list of pieces of about four bars. Every piece is worked out in small steps, so that nothing on the screen ever waits for the music
+export function perform(id,[big,mid,small],{short=false,key=0,quick=1}={}){const s=SONGS[id],m=s.m||4,q=60/s.bpm/quick,bar=m*q,ch=s.ch.split(' '),notes=read(s.mel),up=s.up||0,ev=[],put=(t,f,v)=>ev.push([t,f,v]);
+  const passes=short?1:s.once?1:2,len=short?4:ch.length,t0=short?up*q:bar,half=m/2;
+  const back=(at,c,tr,pass,k)=>{const at2=h=>CH[(c.split('/')[h?1:0]||c)[0]],B=h=>{const x=at2(h),r=x[0]+48+tr;return r>52?r-12:r};
+    if(big){const f=BASS[big],g=LOUD.big[big]||1;if(m===6){put(at,b=>f(b[0],b[1],B(0),q*2.6),g);put(at+3*q,b=>f(b[0],b[1],B(1)+(c.includes('/')?0:7),q*2.4),g*.85)}else{put(at,b=>f(b[0],b[1],B(0),q*1.7),g);put(at+2*q,b=>f(b[0],b[1],B(1)+(c.includes('/')?0:7),q*1.5),g*.88);if(pass&&k%2)put(at+3*q,b=>f(b[0],b[1],B(1)+(c.includes('/')?4:4),q*.8),g*.7)}}
+    if(mid){const P=CHORD[mid],g=LOUD.mid[mid]||1,V=h=>at2(h).slice(0,3).map(n=>60+tr+(n<-2?n+12:n)).sort((a,b)=>a-b);if(P.long)for(const h of[0,1]){if(h&&!c.includes('/')&&m===4&&!pass)continue;const d=(h||c.includes('/')||pass||m===6?half:m)*q;put(at+h*half*q,b=>P.g(b[0],b[1],V(h),d,h),g)}
+      else if(P.run)for(let i=0;i<(m===6?6:pass?8:4);i++){const u=m===6?i:pass?i/2:i;put(at+u*q,b=>P.g(b[0],b[1],V(u>=half),q,i),g*(i%2?.8:1))}else for(const u of m===6?(pass?[1,2,4,5]:[2,5]):pass?(k%2?[1,1.5,3]:[1,2.5,3]):[1,3])put(at+u*q,b=>P.g(b[0],b[1],V(u>=half),q,Math.floor(u)),g*(u%1?.75:1))}};
+  if(!short)back(0,'C',key,0,0);
+  for(let p=0;p<passes;p++){const a=t0+p*len*bar,tr=key+(p?2:0);for(let k=0;k<len;k++)back(a+k*bar,ch[k],tr,p||(s.once&&k>=len/2?1:0),k);if(small)for(const[t,n,d]of notes){const x=t-up;if(x>=len*m-up-.01&&(short||p===passes-1))continue;if(x>=len*m)continue;const f=LEAD[small],g=(LOUD.small[small]||1)*(x%half<.01?1:.86);put(a+x*q,b=>f(b[0],b[1],n+tr,d*q),g);if(p&&small!=='flower'&&d>=1)put(a+x*q,b=>bell(b[0],b[1],N(n+tr+24),.6,.05),1)}}
+  // and a proper ending: tam, tam!
+  const e=t0+passes*len*bar,tr=key+(passes>1?2:0);for(const[u,v]of m===6?[[0,.8],[3,1]]:[[0,.8],[1,1]]){if(big)put(e+u*q,b=>BASS[big](b[0],b[1],(48+tr>52?36:48)+tr,q*1.6),(LOUD.big[big]||1)*v);if(mid)put(e+u*q,b=>CHORD[mid].g(b[0],b[1],[60+tr,64+tr,67+tr],q*1.6,0),(LOUD.mid[mid]||1)*v);if(small&&u)put(e+u*q,b=>LEAD[small](b[0],b[1],72+tr-(small==='heart'?12:0),q*1.8),(LOUD.small[small]||1)*.8)}
+  const end=e+bar*.75,size=bar*4,count=Math.ceil(end/size),TAIL=2.6,tmp=new Float32Array(Math.ceil(TAIL*2*SR));
+  return{id,end,size,count,piece(i){const o=new Float32Array(Math.ceil((size+TAIL)*SR)),L=ev.filter(([t])=>t>=i*size-1e-6&&t<(i+1)*size-1e-6);let k=0;
+    // every note is played on a scratch pad first and then laid into the piece as loud as it should be
+    return{o,step(ms=5){const t0=performance.now();while(k<L.length){const[t,f,v]=L[k++],a=Math.floor((t-i*size)*SR);tmp.fill(0);f([tmp,0]);const n=Math.min(tmp.length,o.length-a);for(let j=0;j<n;j++)o[a+j]+=tmp[j]*v;if(performance.now()-t0>ms)break}return k>=L.length}}}}}
