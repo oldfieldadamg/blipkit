@@ -21,7 +21,7 @@ const OWN=/^(mama|audience|born|follow|tag|nuzzle|tail|ride|hop|ball|pick|house|
 const zOf=d=>.43*(1-.27*clamp(+d.tiny||0));
 export class Kit extends Brain{
   constructor(G,data,at){const p=new Pet(G.scene,{z:zOf(data),baby:true,coat:data.coat,pitch:data.pitch});super(G,p);this.data=data;p.pos.copy(at);p.yaw=rand(TAU);p.root.userData.owner=this;this.pet=p;tot(p);dress(p,data.out||{});this.go('idle');this.d.wait=rand(.3,2)}
-  cared(n=1){const d=this.data;if(!(d.tiny>0)||this.G.t-(this.careT??-9)<1.6)return;this.careT=this.G.t;const was=Math.ceil(d.tiny*3);d.tiny=Math.max(0,d.tiny-.042*n);if(d.tiny<.01)d.tiny=0;const left=Math.ceil(d.tiny*3);if(was===left)return;const p=this.pet;p.pop.x=.8;p.pop.v=5;p.sq.v+=5;sfx.level();sfx.mew(p.pitch);this.G.fx.emit('star',p.bodyPos(a),12,{out:1.2,up:1.4,spread:.2,size:.24});this.G.say(left?`Look, ${d.name} is growing!`:`${d.name} is big and strong now!`,3400);this.G.gain(4)}
+  cared(n=1){const d=this.data;if(!(d.tiny>0)||this.G.t-(this.careT??-9)<1.6)return;this.careT=this.G.t;const was=Math.ceil(d.tiny*3);d.tiny=Math.max(0,d.tiny-.042*n);if(d.tiny<.01)d.tiny=0;const left=Math.ceil(d.tiny*3);if(was===left)return;const p=this.pet;p.pop.x=.8;p.pop.v=5;p.sq.v+=5;sfx.level();sfx.mew(p.pitch);this.G.fx.emit('star',p.bodyPos(a),12,{out:1.2,up:1.4,spread:.2,size:.24});this.G.say(left?`Look, ${d.name} is growing!`:`${d.name} is big and strong now!`,3000,[this,'heart']);this.G.gain(4)}
   petted(w){super.petted(w);this.cared()}
   eat(i){super.eat(i);this.cared(2.5)}
   get me(){return this.data}

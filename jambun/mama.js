@@ -166,4 +166,4 @@ export function please(G,n){const S=G.brain.s==='mama'&&G.brain.d.S;if(S&&!S.ove
 export function pleased(G,dt){const q=want;G.wanted=!!q;if(!q)return;if(G.brain.away||place.room?.id==='shop'){want=null;return}q.t-=dt;if((q.w-=dt)>0)return;q.w=.2;const m=G.brain,S=m.s==='mama'&&m.d.S;/* tapping through all the pictures: each one is there for a moment at least */if(S&&!S.over&&S.t+S.u<1.2)return;
   const L=G.kits.filter(k=>!k.away);for(const o of[m,...L]){o.awake=Math.max(o.awake,45);if(/^(sleep|toBed)$/.test(o.s))o.go('idle');/* off mama's head, off the sofa */else if(o.s==='ride'||(o===m||L.length<3||o===G.star))o.hurry()}
   /* the one you play with is on her way: wait for her */if(q.t>4.5&&G.star!==m&&!G.star.away&&!able(G.star))return;
-  again.on=!!q.again;if(together(G,q.n,L,16)||q.t<5&&['pile','wash','copy','nose','rub'].some(n=>together(G,n,L,16))){want=null;return}if(q.t<0){want=null;sfx.aww();G.say('Not enough room here!')}}
+  again.on=!!q.again;if(together(G,q.n,L,16)||q.t<5&&['pile','wash','copy','nose','rub'].some(n=>together(G,n,L,16))){want=null;return}if(q.t<0){want=null;sfx.aww();G.say('Not enough room here!',2000,['no'])}}

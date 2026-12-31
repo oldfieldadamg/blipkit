@@ -18,8 +18,10 @@ export const clean=t=>JSON.parse(t.replace(/[<>]|\\u003[ce]/gi,''));
 const still=o=>{const q={...o};for(const k of[...MOOD,'by'])delete q[k];return q};
 export const differs=(a,b)=>!same(still(a),still(b));
 
+// strawberries used to be money: what somebody had saved up became hearts, once, and the same on every device
+export const hearts=o=>!o||o.hearts?o:{...o,hearts:1,berries:0,xp:(+o.xp||0)+Math.max(0,Math.min(600,Math.round((+o.berries||0)*2)))};
 // ---------- three saves into one: base is what both sides started from
-export function merge(base,mine,theirs){base=roomy(base);mine=roomy(mine);theirs=roomy(theirs);const b=base||{},late=(mine.at||0)>=(theirs.at||0);
+export function merge(base,mine,theirs){base=roomy(hearts(base));mine=roomy(hearts(mine));theirs=roomy(hearts(theirs));const b=base||{},late=(mine.at||0)>=(theirs.at||0);
   const three=(b,m,t)=>same(m,b)?t:same(t,b)||same(m,t)?m:plain(m)&&plain(t)?both(plain(b)?b:{},m,t):late?m:t;
   const both=(b,m,t)=>{const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=three(b[k],m[k],t[k]);if(v!==undefined)o[k]=v}return o};
   const o=both(b,mine,theirs);
