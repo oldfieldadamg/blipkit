@@ -6,7 +6,7 @@ export const keyOf=(root,i)=>i?`${root}-p${i+1}`:root;
 // somebody lives here: the kitten was met, or this place belongs to a player of the start page (pals.js)
 export const begun=s=>!!(s&&(s.met||s.pal));
 // what the other pets, and the player, keep in the same place
-export const ALSO=['blipkit-1','quack-1','player-1','mine-1','shelf-1'];
+export const ALSO=['blipkit-1','quack-1','player-1','mine-1','shelf-1','dino-1'];
 export const load=k=>obj(json(k))||obj(json(k+'-safe'));
 // the games somebody has really begun
 export const games=root=>Array.from({length:MOST},(_,i)=>({i,s:load(keyOf(root,i))})).filter(g=>begun(g.s));

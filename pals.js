@@ -2,7 +2,7 @@
 // Blipkit, the lab pet, the pet they made themselves, the shelf of treasures and the player's own picture are kept under the same number. With a family code all of it goes online, next to the
 // kitten's entry and under the same name, so the household's list of games (jambun/house.js) is the list of players too.
 import {MOST,keyOf,json,load,begun,ALSO} from './jambun/saves.js';import {getDoc,putDoc,good,CLOUD} from './jambun/sync.js';
-export const ROOT='jambun-1',[BLIP,DUCK,WHO,MINE,SHELF]=ALSO;
+export const ROOT='jambun-1',[BLIP,DUCK,WHO,MINE,SHELF,DINO]=ALSO;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:null;
 export const now=()=>{let w=0;try{w=+localStorage.getItem(ROOT+'-who')|0}catch{}return Math.min(MOST-1,Math.max(0,w))},keyFor=(k,i=now())=>keyOf(k,i);
 export const read=(k,i)=>obj(json(keyOf(k,i))),write=(k,i,o)=>{try{localStorage.setItem(keyOf(k,i),JSON.stringify(o))}catch{}};
